@@ -11,8 +11,9 @@ const { open } = require('./lib');
   await p.keyboard.down('w'); let ok = true;
   if (test === 'drive') { for (let i = 0; i < 4; i++) { await wait(20); const s = await log(`${(i + 1) * 2} s`); ok &&= Object.values(s).every(v => v === null || Number.isFinite(v)) && Math.abs(s.roll) < 1.2 && Math.abs(s.pitch) < 1.2; } ok &&= await p.evaluate(() => __qa.K.u > 1); }
   else {
+    // a tack counts once the boat is out of the shaded wedge on the other side
     await wait(12); const s0 = (await log('before')).side; await p.keyboard.down((s0 > 0) === (test === 'tack') ? 'd' : 'a');
-    ok = await until(`__qa.rig.s !== ${s0} && Math.abs(__qa.rig.ss) > .9`); await log('after');
+    ok = await until(`__qa.rig.s !== ${s0} && Math.abs(__qa.rig.ss) > .9${test === 'tack' ? ' && Math.abs(__qa.rig.from) > .87' : ''}`); await log('after');
   }
   const bad = [...g.errors, ...await p.evaluate(() => __qa.errors.map(String))]; if (bad.length) console.log(bad[0]);
   console.log(`${test} ${craft}: ${ok && !bad.length ? 'passed' : 'FAILED'}`); await g.close(); process.exit(ok && !bad.length ? 0 : 1);
