@@ -9,16 +9,17 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0c2436">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer and a sailing boat you sail with real wind and sail forces, by keyboard or touch. Switch the art style between realistic, bold inked comic and warm hand-painted adventure at any time. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
+<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer and a sailing boat you sail with real wind and sail forces, by keyboard or touch. Switch the art style between realistic, bold inked comic and dark hand-painted fantasy at any time. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
 <style>
 :root{color-scheme:light;--paper:#fff;--ink:#14262e;--soft:#51646c;--line:#14262e2e;--land:#f8dc82;--shoal:#c3e6f2;--mag:#ad1f6b;--on:#fff;--edge:1px solid #14262e24;--cast:0 2px 10px #06182040;--r:12px;--g:16px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--gap:0px;--sb:calc(env(safe-area-inset-bottom,0px) - var(--gap));--sl:env(safe-area-inset-left,0px)}
 :root.night{color-scheme:dark;--paper:#0f1d24;--ink:#dfe9ea;--soft:#9db0b6;--line:#dfe9ea2e;--land:#6d5a22;--shoal:#1b4a5b;--mag:#ff7ab8;--on:#2a0718;--edge:1px solid #dfe9ea24}
-:root.paint{--paper:#f5e6c4;--ink:#2b1c10;--soft:#6a5138;--line:#2b1c1040;--land:#e0ae4c;--shoal:#8fd3c6;--mag:#a3301c;--on:#fff3da;--edge:2px solid #6d4a26;--cast:0 5px 14px #2b1c1066;--r:9px}
-:root.paint.night{--paper:#1c2a2d;--ink:#f3e3c0;--soft:#b9a888;--line:#f3e3c040;--land:#8a6426;--shoal:#23595c;--mag:#f08a4b;--on:#24130a;--edge:2px solid #6d5a38;--cast:0 5px 14px #0009}
+:root.paint{--paper:#cdb98f;--ink:#1d130c;--soft:#45311e;--line:#1d130c4d;--land:#93794a;--shoal:#97a793;--mag:#741a0e;--on:#f3e4c4;--edge:2px solid #6b5228;--cast:0 5px 16px #0009,inset 0 0 16px #3a230d38;--r:9px}
+:root.paint.night{--paper:#1d1a1c;--ink:#e6d7b3;--soft:#b3a282;--line:#e6d7b340;--land:#6d5732;--shoal:#243c3d;--mag:#e08a4a;--on:#1c0f08;--edge:2px solid #86693a;--cast:0 5px 16px #000b,inset 0 0 16px #0007}
+:root.paint:not(.night) #ui [id=vs]{--bad:#8a1a05}
 :root.ink{--paper:#fff3d6;--ink:#170612;--soft:#5c3b47;--line:#17061255;--land:#ffb838;--shoal:#5fd0c4;--mag:#c8102e;--on:#fff3d6;--edge:3px solid #170612;--cast:4px 4px 0 #170612;--r:5px}
 :root.ink.night{--paper:#26102e;--ink:#ffe9c9;--soft:#d3aebd;--line:#ffe9c955;--land:#a8481c;--shoal:#2c5f7a;--mag:#ff6a3d;--on:#220712;--edge:3px solid #0a0310;--cast:4px 4px 0 #0a0310}
 *{box-sizing:border-box;min-width:0}
-html,body{height:calc(100% + var(--grow,0px))}html{background:#c3e6f2}html.ready{background:#0b2a35}
+html,body{height:calc(100% + var(--grow,0px))}html{background:#c3e6f2}html.ready{background:#0b2a35}:root.paint:not(.ready){background:#c7b389}:root.paint.ready{background:#06141a}
 body{margin:0;color:var(--ink);font:17px/1.35 "Sofia Sans Semi Condensed","Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
 #sea{position:absolute;left:0;top:0;width:100%!important;height:var(--sea,100%)!important;display:block;touch-action:none;outline:none}
 button,select{font:inherit;color:inherit}
@@ -135,6 +136,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 #load{width:min(70vw,300px);height:8px;border-radius:4px;background:#14262e26;overflow:hidden}
 #start{min-height:52px;padding:0 34px;border:0;border-radius:26px;background:#ad1f6b;color:#fff;font:inherit;font-size:21px;font-weight:650;cursor:pointer}
 #load i{display:block;height:100%;width:6%;background:#ad1f6b;transition:width .5s}
+.paint #msg svg{filter:sepia(.8) saturate(.85) brightness(.9)}.paint #msg{color:#1d130c;background:radial-gradient(90% 80% at 50% 45%,#d3c097,#a98f61)}.paint #start,.paint #load i{background:#741a0e}
 #msg.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 
 @media(min-width:1380px) and (min-height:600px){#hint{bottom:calc(var(--g) + 124px + var(--sb))}#strip:not(:empty){display:block}.open #strip{left:calc(50% - 176px)}}
@@ -170,6 +172,9 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 <body>
 <div id="box" aria-hidden="true"></div>
 <script>
+// the art style, before anything is drawn. Only a style the player picks is stored. The older key was written on every start, so 'real' in it says nothing, but 'ink' was a choice
+let firstStyle = 'paint'; try { const v = localStorage.getItem('storm-cruiser-style'); if (/^(real|ink|paint)$/.test(v)) firstStyle = v; else if (localStorage.getItem('open-ocean-style') === 'ink') firstStyle = 'ink'; } catch { /* storage blocked */ }
+if (firstStyle !== 'real') document.documentElement.classList.add(firstStyle);
 // an iPhone web app is told the page is shorter than the screen by the height of the status bar, which leaves a bare strip below. Stretch the page to the
 // screen, then measure where the controls are really anchored: once stretched, iOS may anchor them to the full screen while still reporting the short height
 let full = 0; const tall = () => full || innerHeight;
@@ -220,7 +225,7 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
     <div id="p-look" class="tab" role="tabpanel" aria-labelledby="t-look" hidden><h2>Art style</h2><div id="styles" class="pics" role="group" aria-label="Art style">
       <button type="button" value="real" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#7fb4d6"/><stop offset="1" stop-color="#f6e3bf"/></linearGradient><linearGradient id="gw" x2="0" y2="1"><stop stop-color="#2f8f95"/><stop offset="1" stop-color="#0c3b4c"/></linearGradient></defs><path fill="url(#gs)" d="M0 0h150v84H0z"/><path fill="#51704a" d="M84 46c12-16 30-22 66-20v20z"/><path fill="url(#gw)" d="M0 46h150v38H0z"/><path fill="#ecece4" d="M30 58h54l-7 12H37z"/><path fill="#c9d0cf" d="M42 46h22v12H42z"/><path fill="#22343c" d="M46 49h14v5H46z"/></svg><span>Realistic</span></button>
       <button type="button" value="ink" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#f0561d" d="M0 0h150v84H0z"/><circle cx="34" cy="38" r="20" fill="#ffc64a"/><path fill="#b01238" d="M0 0h150v12C100 22 60 8 0 20z"/><path fill="#1c6b4b" stroke="#170612" stroke-width="4" d="M84 48c12-18 30-24 70-22v24z"/><path fill="#3a0f57" d="M0 46h150v38H0z"/><path fill="#ffc64a" d="M18 50h30v3H18zM24 57h16v3H24z"/><path fill="#fff3d6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M30 58h54l-7 13H37z"/><path fill="#b9a1e6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M42 44h22v14H42z"/></svg><span>Ink</span></button>
-      <button type="button" value="paint" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gp" x2="0" y2="1"><stop stop-color="#2f86c4"/><stop offset="1" stop-color="#bfe9e4"/></linearGradient><linearGradient id="gq" x2="0" y2="1"><stop stop-color="#37cdb4"/><stop offset="1" stop-color="#0a5c78"/></linearGradient></defs><path fill="url(#gp)" d="M0 0h150v84H0z"/><path fill="#fff6e2" d="M4 34c2-10 13-12 17-6 4-13 23-14 28-2 8-4 16 1 15 8z"/><path fill="#a9c8d8" d="M4 34h60c-6 5-50 6-60 0z"/><path fill="#5d8f2c" d="M92 50c8-16 26-25 58-23v23z"/><path fill="#f4cf82" d="M84 50c14-5 40-6 66-5v7H84z"/><path fill="#0d6f86" d="M0 48h150v36H0z"/><path fill="url(#gq)" d="M0 66c22-1 34-20 60-21 13 0 16 9 7 12 18 1 40 11 83 9v18H0z"/><path fill="#f2fffa" d="M38 52c8-6 15-8 23-8 12 0 16 9 6 13-3-6-14-8-29-5zM86 66c18 5 40 5 64 2v3c-26 4-48 3-64-5z"/></svg><span>Painted</span></button></div>
+      <button type="button" value="paint" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gp" x2="0" y2="1"><stop stop-color="#23222f"/><stop offset=".45" stop-color="#5a5862"/><stop offset=".58" stop-color="#b3a066"/></linearGradient><linearGradient id="gq" x2="0" y2="1"><stop stop-color="#2f8f84"/><stop offset=".45" stop-color="#0c3d47"/><stop offset="1" stop-color="#04161d"/></linearGradient></defs><path fill="url(#gp)" d="M0 0h150v84H0z"/><circle cx="104" cy="30" r="7" fill="#eadfb4"/><path fill="#1b1a26" d="M0 0h150v9c-14 8-26 1-38 7-16 8-30-3-47 3-20 8-42 3-65 7z"/><path fill="#34323f" d="M2 33c5-8 14-9 19-4 6-9 22-9 27 0 8-3 15 1 17 6z"/><path fill="none" stroke="#a59b83" stroke-width="1.500" d="M3 32c5-7 13-8 18-3 6-9 22-9 27 0 8-3 14 1 16 5"/><path fill="#0f1716" d="M92 50c6-14 14-12 18-19 10 3 16-8 24-3 6 1 10-2 16-1v23z"/><path fill="#6f675c" d="M84 50c14-4 40-5 66-4v6H84z"/><path fill="#07222b" d="M0 49h150v35H0z"/><path fill="url(#gq)" d="M0 66c22-1 34-20 60-21 13 0 16 9 7 12 18 1 40 11 83 9v18H0z"/><path fill="#cfc8b2" d="M38 52c8-6 15-8 23-8 12 0 16 9 6 13-3-6-14-8-29-5zM86 66c18 5 40 5 64 2v2c-26 4-48 2-64-4z"/></svg><span>Painted</span></button></div>
       <h2>Sound</h2><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
       <div class="act"><button id="bare" type="button">Hide the interface</button><button id="home" type="button">Go back to the start</button><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
     <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div>
@@ -652,24 +657,29 @@ fn inkLit(alb: vec3f, key: f32, ink: vec4f) -> vec3f {
   let cool = mix(mix(vec3f(0.26,0.27,0.52), vec3f(0.30,0.13,0.34), ink.z), vec3f(0.20,0.18,0.36), ink.w);
   return alb*mix(cool, warm, key)*ink.y;
 }
-// painted style: a clean graded sky, warm light, cool shade, soft brushed steps
+// painted style: a dark oil painting of a cursed sea. A brooding sky over a thin sickly horizon, light only where the sun hits, shade that falls to violet-black
+// ink.x runs from 2 to 2.5 as the sun nears the horizon, so that dawn is a ghost and not a second sunset
+fn mood(ink: vec4f, day: vec3f, dusk: vec3f, dawn: vec3f, gale: vec3f, night: vec3f) -> vec3f {
+  return mix(mix(mix(day, mix(dusk, dawn, clamp(ink.x*2.0-4.0, 0.0, 1.0)), ink.z), gale, smoothstep(0.0, 0.68, ink.w)), night, smoothstep(0.76, 1.0, ink.w));
+}
 fn paintSky(d0: vec3f, sun: vec3f, ink: vec4f) -> vec3f {
-  let d = normalize(d0); let y = max(d.y, 0.0); let a = max(dot(d, sun), 0.0); let side = 0.5+0.5*dot(normalize(d.xz+vec2f(1e-4)), normalize(sun.xz+vec2f(1e-4)));
-  let hor = mix(mix(vec3f(0.36,0.78,0.86), mix(vec3f(0.62,0.36,0.46), vec3f(1.30,0.62,0.24), side*side), ink.z), vec3f(0.150,0.260,0.265), ink.w);
-  let mid = mix(mix(vec3f(0.060,0.420,0.740), mix(vec3f(0.22,0.24,0.46), vec3f(0.72,0.36,0.34), side), ink.z), vec3f(0.060,0.125,0.140), ink.w);
-  let top = mix(mix(vec3f(0.012,0.130,0.420), vec3f(0.060,0.085,0.290), ink.z), vec3f(0.022,0.050,0.068), ink.w);
-  var c = mix(hor, mid, smoothstep(0.0, 0.26, y)); c = mix(c, top, smoothstep(0.16, 0.85, y));
-  return (c + mix(vec3f(0.55,0.46,0.28), vec3f(0.95,0.42,0.12), ink.z)*(0.45*pow(a, 7.0)+0.5*pow(a, 60.0))*(1.0-ink.w))*ink.y;
+  let d = normalize(d0); let y = max(d.y, 0.0); let a = max(dot(d, sun), 0.0); let side = 0.5+0.5*dot(normalize(d.xz+vec2f(1e-4)), normalize(sun.xz+vec2f(1e-4))); let s2 = side*side;
+  let hor = mood(ink, mix(vec3f(0.170,0.235,0.200), vec3f(0.600,0.430,0.170), s2), mix(vec3f(0.200,0.050,0.075), vec3f(0.900,0.135,0.022), s2), mix(vec3f(0.270,0.220,0.310), vec3f(0.540,0.380,0.390), s2), vec3f(0.225,0.250,0.205), vec3f(0.040,0.098,0.102));
+  let mid = mood(ink, mix(vec3f(0.048,0.058,0.086), vec3f(0.105,0.086,0.112), side), mix(vec3f(0.085,0.028,0.062), vec3f(0.270,0.034,0.038), side), mix(vec3f(0.140,0.125,0.205), vec3f(0.260,0.190,0.260), side), vec3f(0.072,0.082,0.092), vec3f(0.017,0.034,0.042));
+  let top = mood(ink, vec3f(0.018,0.030,0.050), vec3f(0.030,0.014,0.042), vec3f(0.050,0.048,0.096), vec3f(0.022,0.028,0.038), vec3f(0.005,0.010,0.016));
+  var c = mix(hor, mid, smoothstep(0.0, 0.14, y)); c = mix(c, top, smoothstep(0.08, 0.50, y));
+  return (c + mood(ink, vec3f(0.40,0.31,0.16), vec3f(0.46,0.066,0.012), vec3f(0.30,0.21,0.21), vec3f(0.0), vec3f(0.0))*(0.30*pow(a, 9.0)+0.45*pow(a, 70.0)))*ink.y;
 }
 fn paintLit(alb: vec3f, key: f32, ink: vec4f) -> vec3f {
-  let warm = mix(mix(vec3f(1.22,1.10,0.84), vec3f(1.45,0.88,0.50), ink.z), vec3f(0.50,0.64,0.66), ink.w); let cool = mix(mix(vec3f(0.24,0.36,0.52), vec3f(0.27,0.24,0.44), ink.z), vec3f(0.15,0.22,0.27), ink.w);
-  let edge = max(1.0-abs(key-0.5)*2.2, 0.0); return alb*(mix(cool, warm, key)+vec3f(0.16,0.045,0.0)*edge*(1.0-ink.w))*ink.y;      // a warm band where light turns to shade
+  let warm = mood(ink, vec3f(1.18,1.02,0.74), vec3f(1.50,0.62,0.28), vec3f(0.98,0.78,0.76), vec3f(0.58,0.62,0.58), vec3f(0.27,0.38,0.40)); let cool = mood(ink, vec3f(0.110,0.115,0.200), vec3f(0.140,0.080,0.180), vec3f(0.200,0.165,0.280), vec3f(0.130,0.145,0.180), vec3f(0.060,0.085,0.110));
+  let edge = max(1.0-abs(key-0.5)*2.2, 0.0); return alb*(mix(cool, warm, key)+vec3f(0.13,0.030,0.0)*edge*(1.0-ink.w))*ink.y;      // a warm band where light turns to shade
 }
 fn boatPaint(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f) -> vec3f {
-  let W = vec3f(0.25,0.60,0.15); let la = dot(alb0, W); let alb = max(mix(vec3f(la), alb0, 1.32), vec3f(0.0))*1.05+vec3f(0.010,0.008,0.006);
+  let W = vec3f(0.25,0.60,0.15); let la = dot(alb0, W); let alb = max(mix(vec3f(la), alb0, 1.12), vec3f(0.0))*1.05+vec3f(0.010,0.008,0.006);
   let L = dot(o, W)/(la+0.03)/ink.y; let V = normalize(cam-wp); let N = normalize(N0)*sign(dot(N0, V)+1e-4);
-  var c = paintLit(alb, smoothstep(0.10, 0.85, L), ink); c += mix(vec3f(1.0,0.92,0.72), vec3f(1.4,0.75,0.32), ink.z)*ink.y*0.35*smoothstep(1.9, 3.2, L);
-  let rim = smoothstep(0.55, 0.95, 1.0-max(dot(N,V),0.0))*(0.35+0.65*max(N.y, 0.0)); return mix(c, o, 0.18)+paintSky(vec3f(N.x, abs(N.y), N.z), sun, ink)*rim*0.30;
+  var c = paintLit(alb, smoothstep(0.10, 0.85, L), ink)*1.12 + alb*mix(vec3f(0.17,0.16,0.17), vec3f(0.24,0.27,0.27), ink.w)*ink.y;      // the boat stays the clearest thing in the dark
+  c += mix(vec3f(1.0,0.92,0.72), vec3f(1.4,0.75,0.32), ink.z)*ink.y*0.30*smoothstep(1.9, 3.2, L);
+  let rim = smoothstep(0.55, 0.95, 1.0-max(dot(N,V),0.0))*(0.35+0.65*max(N.y, 0.0)); return mix(c, o, 0.15)+paintSky(vec3f(N.x, abs(N.y), N.z), sun, ink)*rim*0.45;
 }
 fn boatInk(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f) -> vec3f {
   if (ink.x < 0.5) { return o; }
@@ -879,9 +889,9 @@ fn landColor(T: texture_2d<f32>, G: texture_2d<f32>, can: texture_2d<f32>, vis: 
   let nl = max(dot(N, sun), 0.0)*smoothstep(-0.02, 0.04, sun.y);
   var c = alb/3.14159*(sunE*nl*sh + amb*occ*(0.55+0.45*N.y) + sunE*max(sun.y,0.0)*0.10*(1.0-N.y));
   if (ink.x > 1.5) {
-    let b = smoothstep(0.30, 0.70, g2.x*0.6+g1.x*0.4); var a = mix(vec3f(0.80,0.58,0.32), vec3f(0.98,0.80,0.50), b); a = mix(a, vec3f(0.48,0.36,0.22), wet*0.8);
-    let gr = mix(mix(vec3f(0.070,0.210,0.050), vec3f(0.200,0.400,0.070), b), vec3f(0.440,0.560,0.110), smoothstep(0.50, 0.72, g2.x));
-    var ro = mix(vec3f(0.190,0.165,0.170), vec3f(0.440,0.370,0.300), smoothstep(0.35, 0.65, ra.x*0.7+g2.x*0.3)); ro = mix(ro, vec3f(0.62,0.53,0.40), smoothstep(0.62, 0.86, ra.x*0.5+N.y*0.4)); ro *= mix(0.40, 1.0, mix(1.0, smoothstep(0.12, 0.60, ra.w), nr)); ro = mix(ro, vec3f(0.16,0.27,0.07), smoothstep(0.80, 0.95, N.y)*smoothstep(0.45, 0.6, g2.x)*smoothstep(2.0, 4.0, y)*0.7);
+    let b = smoothstep(0.30, 0.70, g2.x*0.6+g1.x*0.4); var a = mix(vec3f(0.190,0.175,0.168), vec3f(0.320,0.295,0.262), b); a = mix(a, vec3f(0.085,0.082,0.092), wet*0.85);
+    let gr = mix(mix(vec3f(0.016,0.032,0.026), vec3f(0.050,0.066,0.040), b), vec3f(0.125,0.120,0.060), smoothstep(0.50, 0.72, g2.x));
+    var ro = mix(vec3f(0.046,0.046,0.060), vec3f(0.150,0.140,0.145), smoothstep(0.35, 0.65, ra.x*0.7+g2.x*0.3)); ro = mix(ro, vec3f(0.270,0.245,0.215), smoothstep(0.62, 0.86, ra.x*0.5+N.y*0.4)); ro *= mix(0.40, 1.0, mix(1.0, smoothstep(0.12, 0.60, ra.w), nr)); ro = mix(ro, vec3f(0.050,0.066,0.036), smoothstep(0.80, 0.95, N.y)*smoothstep(0.45, 0.6, g2.x)*smoothstep(2.0, 4.0, y)*0.7);
     a = mix(mix(a, gr, smoothstep(0.35, 0.65, veg)), ro, smoothstep(0.30, 0.62, rock));
     let N1 = normalize(vec3f(t.y, sqrt(max(1.0-t.y*t.y-t.z*t.z, 0.02)), t.z)-vec3f(ra.y,0.0,ra.z)*0.35*rock);
     return seaHaze(paintLit(a, smoothstep(0.02, 0.62+0.2*sun.y, max(dot(N1,sun),0.0)*sh+(g1.x-0.5)*0.16), ink)+a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y, V, dist, kz, sky, sm, fl, ink, sun);
@@ -929,11 +939,11 @@ fn plantColor(G: texture_2d<f32>, vis: texture_2d<f32>, sky: texture_2d<f32>, sm
   let amb = 3.14159*0.5*(textureSampleLevel(sky, sm, vec2f(0.25,0.72), 7.0).rgb+textureSampleLevel(sky, sm, vec2f(0.75,0.72), 7.0).rgb)+vec3f(0.62,0.72,1.0)*fl.x*0.6;
   let open = lf.z; let sunny = mix(vs.r, vs.b, clamp(open*1.3, 0.0, 1.0)); let up = smoothstep(-0.02, 0.04, sun.y)*sunny; var c: vec3f;
   if (ink.x > 1.5) {
-    let nl = dot(N, sun); var a = mix(vec3f(0.27,0.170,0.090), vec3f(0.42,0.275,0.140), g.x);
-    if (lf.y > 1.5) { a = mix(vec3f(0.20,0.175,0.180), vec3f(0.52,0.440,0.350), smoothstep(0.35, 0.70, g.x*0.5+gt.x*0.3+N.y*0.2)); }
+    let nl = dot(N, sun); var a = mix(vec3f(0.090,0.074,0.068), vec3f(0.190,0.155,0.130), g.x);
+    if (lf.y > 1.5) { a = mix(vec3f(0.050,0.050,0.062), vec3f(0.230,0.210,0.195), smoothstep(0.35, 0.70, g.x*0.5+gt.x*0.3+N.y*0.2)); }
     else if (lf.y > 0.5) {
-      let hue = tint.r/tint.g; a = mix(vec3f(0.035,0.215,0.075), vec3f(0.250,0.430,0.055), clamp((hue-0.5)*3.0+0.30+0.35*(vary0-0.5), 0.0, 1.0)); a *= 0.80+0.45*lf.w*step(lf.w, 1.5); a = mix(a, vec3f(0.42,0.24,0.08), step(1.5, lf.w));
-      let k = smoothstep(0.05, 0.85, (nl*0.55+0.35)*mix(0.35, 1.0, sunny)*(0.25+0.95*open)); c = paintLit(a, k, ink)*(0.45+0.65*open) + paintLit(vec3f(0.34,0.44,0.05), 1.0, ink)*pow(max(dot(-V, sun), 0.0), 3.0)*open*sunny*0.45*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
+      let hue = tint.r/tint.g; a = mix(vec3f(0.018,0.044,0.038), vec3f(0.086,0.098,0.046), clamp((hue-0.5)*3.0+0.30+0.35*(vary0-0.5), 0.0, 1.0)); a *= 0.80+0.45*lf.w*step(lf.w, 1.5); a = mix(a, vec3f(0.150,0.090,0.050), step(1.5, lf.w));
+      let k = smoothstep(0.05, 0.85, (nl*0.55+0.35)*mix(0.35, 1.0, sunny)*(0.25+0.95*open)); c = paintLit(a, k, ink)*(0.45+0.65*open) + paintLit(vec3f(0.150,0.115,0.030), 1.0, ink)*pow(max(dot(-V, sun), 0.0), 3.0)*open*sunny*0.45*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
       return seaHaze(c, V, dist, kz, sky, sm, fl, ink, sun);
     }
     return seaHaze(paintLit(a, smoothstep(0.0, 0.7, nl*sunny), ink), V, dist, kz, sky, sm, fl, ink, sun);
@@ -1139,26 +1149,29 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   c = mix(c, foamC, fm);
   c += scat*vec3f(0.8,1.6,1.4)*(amb+sunIn)*0.35*smoothstep(0.1,0.8,cov)*(1.0-fm);   // bubbles under the surface
 
-  if (ink.x > 1.5) {                                                           // deep water, a lit body colour that glows through thin crests, brushed foam
+  if (ink.x > 1.5) {                                                           // blue-black water, a murky body, cold light only inside thin crests, brushed bone foam
     let up = wy/max(k.w, 0.45); let sd = normalize(sun.xz+vec2f(1e-4)); let W3 = vec3f(0.25,0.60,0.15); let shade = clamp(1.0-sh*0.75, 0.0, 1.0)*mix(0.45, 1.0, vs);
-    var deep = mix(mix(vec3f(0.002,0.045,0.105), vec3f(0.010,0.045,0.110), ink.z), vec3f(0.005,0.032,0.043), ink.w);
-    var body2 = mix(mix(vec3f(0.003,0.185,0.255), vec3f(0.020,0.150,0.215), ink.z), vec3f(0.012,0.098,0.108), ink.w);
-    var lit2 = mix(mix(vec3f(0.050,0.720,0.560), vec3f(0.220,0.520,0.360), ink.z), vec3f(0.060,0.330,0.290), ink.w);
+    var deep = mood(ink, vec3f(0.0030,0.0170,0.0290), vec3f(0.0100,0.0100,0.0260), vec3f(0.0200,0.0230,0.0480), vec3f(0.0060,0.0190,0.0250), vec3f(0.0015,0.0085,0.0120));
+    var body2 = mood(ink, vec3f(0.0110,0.0680,0.0830), vec3f(0.0400,0.0330,0.0620), vec3f(0.0620,0.0700,0.1120), vec3f(0.0220,0.0600,0.0660), vec3f(0.0060,0.0330,0.0390));
+    let lit2 = mood(ink, vec3f(0.0550,0.3700,0.3300), vec3f(0.4600,0.1500,0.0800), vec3f(0.2100,0.2500,0.3000), vec3f(0.0800,0.2400,0.2150), vec3f(0.0350,0.2300,0.2150));
     let look = max(dot(sun, -V), 0.0); let face = dot(slope, V.xz)*-1.0;                                                             // faces turned to the eye show the water inside
-    let e = dep + (lb.z-0.5)*0.8 + (lc.z-0.5)*1.4; let sha = exp(-max(e, 0.0)*0.26);
-    deep = mix(deep, mix(vec3f(0.010,0.300,0.330), vec3f(0.010,0.090,0.095), ink.w), sha); body2 = mix(body2, mix(vec3f(0.060,0.620,0.560), vec3f(0.040,0.230,0.215), ink.w), sha);
-    let b = smoothstep(-0.10, 0.80, up*0.85+face*1.5+(lc.z-0.5)*0.35*(1.0-high)+0.18*(1.0-nv)); var w = mix(deep, body2, b);
-    let glowc = smoothstep(0.35, 1.25, up+0.45*length(slope)+face*0.8+(lb.z-0.5)*0.30)*(0.30+1.1*pow(look, 2.0)+0.25*max(sun.y, 0.0)); w = mix(w, lit2, clamp(glowc, 0.0, 0.85)*mix(0.45, 1.0, shade));
-    if (dep < 14.0) { let sandc = mix(vec3f(0.86,0.80,0.52), vec3f(0.30,0.34,0.27), ink.w)*(0.92+0.16*la.x); w = mix(w, sandc*vec3f(0.62,1.0,0.88), exp(-max(e,0.0)*0.75)*0.72); }
-    let st = dot(slope, normalize(vec2f(0.86,0.51)))+(la.x-0.5)*0.05; w *= 1.0+0.22*smoothstep(0.03, 0.09, st)*(1.0-far)-0.18*smoothstep(0.03, 0.10, -st)*(1.0-far);        // strokes along the faces
-    w *= mix(vec3f(0.42,0.56,0.70), vec3f(1.0), shade);
-    let Rp = reflect(-V, normalize(vec3f(-slope.x*0.8, 1.0, -slope.y*0.8))); let Fp = clamp(0.03+1.05*pow(1.0-nv, 3.6), 0.0, 0.72); w = mix(w, paintSky(vec3f(Rp.x, abs(Rp.y)+0.03, Rp.z), sun, ink)/ink.y, Fp*mix(0.75, 0.55, ink.w));
-    if (mk.a > 0.02) { let rc4 = mk.rgb/max(mk.a, 0.05)/max(ink.y, 1e-3); let g4 = dot(rc4, W3); w = mix(w, max(mix(vec3f(g4), rc4, 1.2), vec3f(0.0))*vec3f(0.62,0.82,0.86), smoothstep(0.15, 0.75, mk.a)*clamp(0.18+Fp*1.7, 0.0, 0.72)); }
-    w += vec3f(1.0,0.55,0.18)*smoothstep(0.25, 0.8, ba.w/ink.y*exp(-hd*1.3)+(lb.z-0.5)*0.3)*0.14;
-    let fo = cov*(0.60+0.70*tex)*mix(1.0, 0.85, far); let white = mix(mix(vec3f(0.94,1.02,0.96), vec3f(1.18,0.86,0.62), ink.z), vec3f(0.47,0.60,0.60), ink.w)*mix(vec3f(0.50,0.66,0.78), vec3f(1.0), shade);
-    w = mix(w, lit2*0.85+body2*0.35, smoothstep(0.10, 0.42, fo)*0.60); w = mix(w, white*vec3f(0.66,0.86,0.86), smoothstep(0.36, 0.44, fo)); w = mix(w, white, smoothstep(0.54, 0.66, fo+(la.x-0.5)*0.12));
-    w += mix(vec3f(1.25,1.15,0.85), vec3f(1.8,0.95,0.35), ink.z)*smoothstep(0.7, 2.4, spec*vs*dot(sunE,W3)/ink.y)*(1.0-ink.w)*0.9;
-    c = w*ink.y*(1.0+vec3f(0.9,1.1,1.5)*fl.x*0.6);
+    let e = dep + (lb.z-0.5)*0.9 + (lc.z-0.5)*1.4; let sha = exp(-max(e, 0.0)*0.20);
+    // the shelf: murky, with one brushed step where a keel should turn away and a paler one at the beach
+    let shelf1 = smoothstep(4.3, 3.7, e); let shelf2 = smoothstep(1.5, 1.0, e); let murk = mix(body2*vec3f(1.5,1.2,1.0), lit2, 0.07)*(1.0-0.14*high);
+    deep = mix(deep, murk*0.62, sha*0.8); body2 = mix(body2, murk*1.25, sha*0.8); deep = mix(deep, murk*0.95, shelf1*0.8); body2 = mix(body2, murk*1.45, shelf1*0.8);
+    let b = smoothstep(-0.10, 0.80, up*0.85+face*1.5+(lc.z-0.5)*0.35*(1.0-high)+0.18*(1.0-nv)+high*(0.10+2.2*dot(slope, sd))); var w = mix(deep, body2, b)*(1.0+0.95*high);      // from above, waves are told by the side that faces the light
+    let glowc = smoothstep(0.55, 1.35, up+0.45*length(slope)+face*0.8+(lb.z-0.5)*0.30)*(0.30+1.1*pow(look, 2.0)+0.25*max(sun.y, 0.0)); w = mix(w, lit2, clamp(glowc, 0.0, 0.85)*mix(0.45, 1.0, shade));
+    if (dep < 14.0) { w = mix(w, mix(murk*2.0, vec3f(dot(murk, W3))*vec3f(2.7,2.5,2.2), 0.55)*(0.88+0.24*la.x), max(shelf2*0.75, exp(-max(e,0.0)*0.9)*0.6)*(1.0-0.45*high)); }
+    let st = dot(slope, normalize(vec2f(0.86,0.51)))+(la.x-0.5)*0.05; w *= 1.0+0.30*smoothstep(0.03, 0.09, st)*(1.0-far)-0.26*smoothstep(0.03, 0.10, -st)*(1.0-far);        // strokes along the faces
+    w *= mix(vec3f(0.36,0.42,0.58), vec3f(1.0), shade);
+    let Rp = reflect(-V, normalize(vec3f(-slope.x*0.8, 1.0, -slope.y*0.8))); let Fp = clamp(0.02+1.05*pow(1.0-nv, 3.8), 0.0, 0.72); w = mix(w, paintSky(vec3f(Rp.x, abs(Rp.y)+0.05, Rp.z), sun, ink)/ink.y*vec3f(0.66,0.74,0.78), Fp*mix(0.75, 0.55, ink.w));
+    if (mk.a > 0.02) { let rc4 = mk.rgb/max(mk.a, 0.05)/max(ink.y, 1e-3); w = mix(w, max(rc4, vec3f(0.0))*vec3f(0.42,0.52,0.56), smoothstep(0.15, 0.75, mk.a)*clamp(0.16+Fp*1.7, 0.0, 0.72)); }
+    w += vec3f(1.0,0.46,0.12)*smoothstep(0.12, 0.9, ba.w/ink.y*exp(-hd*0.75)+(lb.z-0.5)*0.22)*0.17;      // lamplight on the black water
+    let calm = 1.0-0.62*high*smoothstep(9.0, 4.0, dep)*smoothstep(0.35, 1.1, dep);                                                   // seen from above, surf over the shelf is lace and not blotches
+    let fo = cov*(0.60+0.70*tex)*mix(1.0, 0.85, far)*calm; let white = mood(ink, vec3f(0.500,0.480,0.415), vec3f(0.700,0.360,0.230), vec3f(0.500,0.440,0.500), vec3f(0.390,0.410,0.385), vec3f(0.260,0.350,0.350))*mix(vec3f(0.42,0.46,0.60), vec3f(1.0), shade);
+    w = mix(w, lit2*0.30+body2*0.75, smoothstep(0.10, 0.42, fo)*0.55); w = mix(w, white*vec3f(0.40,0.50,0.54), smoothstep(0.36, 0.44, fo)); w = mix(w, white, smoothstep(0.54, 0.66, fo+(la.x-0.5)*0.16));
+    w += mood(ink, vec3f(0.85,0.74,0.50), vec3f(1.35,0.30,0.05), vec3f(0.62,0.48,0.47), vec3f(0.10,0.10,0.08), vec3f(0.0))*smoothstep(0.7, 2.6, spec*vs*dot(sunE,W3)/ink.y);
+    c = w*ink.y*(1.0+vec3f(0.9,1.1,1.5)*fl.x*0.9);
   }
   if (ink.x == 1.0) {
     let W3 = vec3f(0.25,0.60,0.15); let l = dot(mix(scat*2.6*ink.y, refl, clamp(F*1.25, 0.0, 1.0)), W3)/ink.y; let up = wy/max(k.w, 0.5);
@@ -1209,13 +1222,17 @@ fn rainRings(x: vec2f, t: f32, rain: f32) -> vec3f {
   let disc = (1.0-smoothstep(0.92, 1.0, a/0.0058))*(0.4+0.6*sqrt(1.0-q*q));
   let glow = 0.0035*exp(-a*38.0)+0.0006*exp(-a*9.0);
   var c = s.rgb + sunE*(min(disc*2500.0, 130.0) + glow*16.0)*s.a*s.a*smoothstep(-0.004, 0.003, d.y);
-  if (ink.x > 1.5) {                                                           // graded sky with big sculpted clouds, lit warm on top and cool below
+  if (ink.x > 1.5) {                                                           // brooding sky with heavy sculpted clouds: dark bellies, rims that catch the light
     let q1 = textureSampleLevel(lo, sm, uv, 1.0); let q2 = textureSampleLevel(lo, sm, uv, 2.6); let up1 = textureSampleLevel(lo, sm, skyUV(normalize(d+(sun-d*dot(sun,d))*0.035+vec3f(0.0,0.012,0.0))), 1.5);
-    let g = mix(q1, q2, 0.55); let dens = 1.0-g.a; let body = smoothstep(0.06, 0.30, dens); let Wl = vec3f(0.25,0.60,0.15);
-    let l = dot(mix(s.rgb, g.rgb, 0.6), Wl)/ink.y; let relief = clamp((g.a-(up1.a))*-1.6, -0.5, 0.5); let k = clamp(smoothstep(0.10, 0.95, l*(0.8+0.5*ink.z))-relief*0.9, 0.0, 1.0); let k3 = mix(k, floor(k*4.0+0.5)/4.0, 0.45);
-    let sha2 = mix(mix(vec3f(0.36,0.54,0.72), vec3f(0.40,0.27,0.46), ink.z), vec3f(0.045,0.075,0.088), ink.w); let hi2 = mix(mix(vec3f(1.12,1.06,0.94), vec3f(1.42,0.74,0.40), ink.z), vec3f(0.240,0.340,0.340), ink.w);
-    let sky2 = paintSky(d, sun, ink); c = mix(sky2, mix(mix(sha2, hi2, k3)*ink.y, sky2, 0.18+0.45*smoothstep(0.16, 0.0, d.y)), body*smoothstep(-0.01, 0.05, d.y));
-    let see = (1.0-body)*step(0.0, d.y)*(1.0-ink.w); let hot = mix(vec3f(1.7,1.5,1.05), vec3f(2.0,1.05,0.42), ink.z)*ink.y; c = mix(c, c+hot*0.10, smoothstep(0.16, 0.05, a)*see); c = mix(c, hot, smoothstep(0.036, 0.030, a)*see);
+    var bp = d.xz/(max(d.y, 0.0)+0.20)*vec2f(0.9, 1.1); var bank = 0.0; var ba = 0.5;      // a bank of smoke behind the clouds, painted with swirls of the brush
+    for (var i = 0; i < 4; i++) { bp += sin(bp.yx*1.25+vec2f(1.7, 0.4)+f32(i)*2.1)*0.85; bank += ba*sin(bp.x+f32(i)*1.3)*sin(bp.y*1.1+0.7); bp = vec2f(bp.x*1.3-bp.y*1.35, bp.x*1.35+bp.y*1.3); ba *= 0.52; }
+    bank = (0.5+0.62*bank)*smoothstep(0.0, 0.05, 1.0-textureSampleLevel(lo, sm, vec2f(0.5, 0.45), 7.0).a);
+    let g = mix(q1, q2, 0.55); let dens = 1.0-g.a; let body = smoothstep(0.03, 0.24, dens); let Wl = vec3f(0.25,0.60,0.15); let near = pow(max(dot(d, sun), 0.0), 5.0);
+    let l = dot(mix(s.rgb, g.rgb, 0.6), Wl)/ink.y; let relief = clamp((g.a-(up1.a))*-1.6, -0.5, 0.5); let k = clamp(smoothstep(0.25, 1.05, l*(0.8+0.5*ink.z))-relief*0.9, 0.0, 1.0); let k3 = mix(k, floor(k*4.0+0.5)/4.0, 0.5);
+    let sha2 = mood(ink, vec3f(0.034,0.036,0.060), vec3f(0.050,0.020,0.044), vec3f(0.098,0.084,0.140), vec3f(0.036,0.042,0.050), vec3f(0.006,0.013,0.018)); let hi2 = mood(ink, vec3f(0.330,0.300,0.270), vec3f(0.850,0.200,0.070), vec3f(0.460,0.350,0.390), vec3f(0.165,0.180,0.175), vec3f(0.050,0.086,0.092));
+    let rim = body*smoothstep(0.62, 0.20, dens)*(0.10+0.90*near)*smoothstep(0.04, -0.12, relief); var sky2 = paintSky(d, sun, ink); let b2 = smoothstep(0.34, 0.60, bank)*smoothstep(0.02, 0.12, d.y); sky2 = mix(sky2, mix(sha2*0.80, hi2, smoothstep(0.58, 0.36, bank)*(0.22+0.50*near))*ink.y, b2*0.90);
+    c = mix(sky2, mix((mix(sha2, hi2, k3*0.80)+hi2*rim*0.95)*ink.y, sky2, 0.06+0.55*smoothstep(0.13, 0.0, d.y)), body*smoothstep(-0.01, 0.04, d.y));
+    let see = (1.0-body*0.75)*step(0.0, d.y)*(1.0-smoothstep(0.0, 0.7, ink.w)); let hot = mood(ink, vec3f(0.98,0.90,0.66), vec3f(1.90,0.55,0.15), vec3f(0.95,0.78,0.76), vec3f(0.3), vec3f(0.0))*ink.y; c += hot*0.09*smoothstep(0.17, 0.04, a)*see; c = mix(c, hot, smoothstep(0.036, 0.031, a)*see);      // a pale disc behind the haze
   }
   if (ink.x == 1.0) {                                                           // flat cut-paper clouds, a big graphic sun with a halo
     let g = mix(s.rgb, textureSampleLevel(lo, sm, uv, 2.0).rgb, 0.45); c = inkSky(g, ink); let see = cut(0.30,0.05,s.a)*step(0.0, d.y)*(1.0-ink.w); let hot = mix(vec3f(1.5,1.3,0.8), vec3f(1.9,0.85,0.25), ink.z)*ink.y;
@@ -1518,9 +1535,9 @@ const resolveGfx = () => {
   return { ...PARTS.water[gfx.water], ...PARTS.plants[gfx.plants], ...PARTS.clouds[gfx.clouds], mirror: gfx.mirror, mirS: gfx.water === 'low' ? .42 : .6, skip: gfx.water === 'low' ? 2 : 1, shadows: gfx.shadows === 'on', aa: gfx.aa === 'on', glow: gfx.glow === 'on' };
 };
 let Q = resolveGfx(), style = 'real', restyle = () => {};
-const STYLES = ['real', 'ink', 'paint'], nextStyle = () => setStyle(STYLES[(STYLES.indexOf(style) + 1) % 3]);
-const setStyle = v => { if (!STYLES.includes(v)) return; style = v; for (const c of STYLES.slice(1)) root.classList.toggle(c, v === c); for (const b of $('styles').children) b.setAttribute('aria-pressed', b.value === v); try { localStorage.setItem('open-ocean-style', v); } catch { /* storage is blocked in some embeds */ } plotter.draw(); restyle(); };
-$('styles').addEventListener('click', e => setStyle(e.target.closest('button')?.value)); $('look').onclick = nextStyle;
+const STYLES = ['real', 'ink', 'paint'], nextStyle = () => setStyle(STYLES[(STYLES.indexOf(style) + 1) % 3], true);
+const setStyle = (v, chosen) => { if (!STYLES.includes(v)) return; style = v; for (const c of STYLES.slice(1)) root.classList.toggle(c, v === c); for (const b of $('styles').children) b.setAttribute('aria-pressed', b.value === v); if (chosen) try { localStorage.setItem('storm-cruiser-style', v); } catch { /* storage is blocked in some embeds */ } plotter.draw(); restyle(); };
+$('styles').addEventListener('click', e => setStyle(e.target.closest('button')?.value, true)); $('look').onclick = nextStyle;
 const flip = o => o === onOff, trio = o => o === lmh;
 $('opts').innerHTML = Object.entries(CHOICES).map(([k, [n, o]]) => `${k === 'water' ? '<h2>Fine tuning</h2>' : ''}${trio(o) ? `<div class="row" role="radiogroup" aria-label="${n}"><span>${n}</span><div class="seg">${o.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>` : `<label class="row" for="g-${k}">${n}${flip(o) ? `<input type="checkbox" id="g-${k}" name="${k}">` : `<select id="g-${k}" name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`}</label>`}`).join('');
 const showGfx = () => { for (const k in CHOICES) { const o = CHOICES[k][1]; if (trio(o)) $('opts').querySelector(`[name=${k}][value=${gfx[k]}]`).checked = true; else if (flip(o)) $('g-' + k).checked = gfx[k] === 'on'; else $('g-' + k).value = gfx[k]; } $('g-quality').options[0].textContent = `Auto (${level})`; };
@@ -1529,7 +1546,7 @@ showGfx();
 // other graphics for a while: not stored, and the returned function gives the player's own back
 const borrowGfx = quality => { borrowed ??= { ...gfx }; gfx.quality = quality; retune(); return () => { if (!borrowed) return; Object.assign(gfx, borrowed); borrowed = null; retune(); }; };
 { let v, t; try { v = localStorage.getItem('open-ocean-craft'); t = localStorage.getItem('open-ocean-trim'); } catch { /* storage blocked */ } setTrim(QA.trim ?? !!t); setCraft(QA.craft || window.claude?.hot?.data?.craft || v || 'cruiser'); }
-{ let v; try { v = localStorage.getItem('open-ocean-style'); } catch { /* storage blocked */ } setStyle(QA.style || window.claude?.hot?.data?.style || v || 'real'); }
+setStyle(QA.style || window.claude?.hot?.data?.style || firstStyle);
 
 main().catch(e => { console.error(e); $('load').hidden = $('start').hidden = true; $('msg').classList.remove('gone'); say(e.userText || 'The simulation could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.'); });
 
@@ -1695,13 +1712,13 @@ async function main() {
   Object.assign(sunL.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 70 });
   const glossF = wgslFn(src('wgsl-gloss'), [lib]); scene.add(sunL, sunL.target); sunL.layers.enable(1);
 
-  const inkF = wgslFn('fn boatStyle(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f) -> vec3f { return boatInk(o, alb0, N0, wp, cam, sun, ink); }', [lib]);
+  const inkF = wgslFn('fn boatStyle(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f, lamp: vec4f) -> vec3f { let c = boatInk(o, alb0, N0, wp, cam, sun, ink); if (ink.x < 1.5) { return c; } let q = wp-lamp.xyz; return c+max(alb0, vec3f(0.02))*vec3f(1.0,0.50,0.16)*(lamp.w*1.5/(1.0+dot(q, q)*0.55)); }', [lib]);      // painted: a warm lamp in the cockpit
   const aoF = wgslFn('fn boatShade(p: vec3f) -> f32 { return boatAO(p); }', [glossF]);
   // every solid material: sun from three.js, sky light and reflection from the live sky map, clipped at the waterline in the mirror pass
   const lit = (m, alb, o = {}) => {
     m.colorNode = alb; m.maskNode = positionWorld.y.greaterThan(U.clip);
     m.emissiveNode = glossF({ sky: nLo, sm: sampler(nLo), n0: normalWorld, wp: positionWorld, cam: cameraPosition, alb, f0: o.f0 ?? float(.04), lod: o.lod ?? float(2), sea: U.sea, ao: o.ao ?? float(1), fl: vec3(.62, .72, 1).mul(U.fl.x).mul(.35), glow: vec3(...(o.glow || [0, 0, 0])) });
-    m.outputNode = vec4(inkF({ o: output.rgb, alb0: vec3(alb), N0: normalWorld, wp: positionWorld, cam: cameraPosition, sun: U.sun, ink: U.ink }), output.a);
+    m.outputNode = vec4(inkF({ o: output.rgb, alb0: vec3(alb), N0: normalWorld, wp: positionWorld, cam: cameraPosition, sun: U.sun, ink: U.ink, lamp: vec4(U.bc, U.ba.w) }), output.a);
     return m;
   };
 
@@ -2310,7 +2327,7 @@ async function main() {
       const dt = sp.getTextureNode('depth'), z = (x, y) => perspectiveDepthToViewZ(dt.sample(screenUV.add(vec2(x, y).mul(U.nf.zw))).r, U.nf.x, U.nf.y).negate();
       img = vec4(wgslFn(src('wgsl-line'))({ c: img.rgb, z0: z(0, 0), l: z(-1, 0), r: z(1, 0), u: z(0, -1), d: z(0, 1), a: z(-.7, -.7), b: z(.7, .7), e: z(.7, -.7), f: z(-.7, .7), lens: U.lens, ink: U.ink }), 1);
     }
-    post.outputNode = img.mul(style === 'ink' ? vig.mul(vig) : vig); post.needsUpdate = true;
+    post.outputNode = img.mul(style === 'ink' ? vig.mul(vig) : style === 'paint' ? vec4(vig.pow(1.9), vig.pow(1.7), vig.pow(1.35), 1) : vig); post.needsUpdate = true;
   };
   setPost(); buildLand(Q.step); restyle = setPost;
 
@@ -2502,8 +2519,8 @@ async function main() {
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
     meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = ({ ink: 1.5, paint: 1.35 }[style] || 1.15) / expo;
-    const e = U.sunE.value; sunny += (sunAt(K.x, K.y + 1.5, K.z, sunDir) - sunny) * (QA.manual ? 1 : Math.min(1, real * 5)); sunL.color.setRGB(e.x, e.y, e.z).multiplyScalar(sunny); U.ba.value.w = craft === 'sail' ? 0 : dusk / Math.max(expo, .1);
-    { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(STYLES.indexOf(style), 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.nf.value.z = px / (innerWidth * scale); U.nf.value.w = px / (innerHeight * scale); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position); if (craft === 'yacht') { sunL.position.y += 4; sunL.target.position.y += 4; }
+    const e = U.sunE.value; sunny += (sunAt(K.x, K.y + 1.5, K.z, sunDir) - sunny) * (QA.manual ? 1 : Math.min(1, real * 5)); sunL.color.setRGB(e.x, e.y, e.z).multiplyScalar(sunny); U.ba.value.w = craft === 'sail' ? 0 : Math.max(dusk, style === 'paint' ? .55 : 0) / Math.max(expo, .1);
+    { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(style === 'paint' ? 2.5 - .5 * ss(y, .055, .1) : STYLES.indexOf(style), 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.nf.value.z = px / (innerWidth * scale); U.nf.value.w = px / (innerHeight * scale); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position); if (craft === 'yacht') { sunL.position.y += 4; sunL.target.position.y += 4; }
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
     U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
