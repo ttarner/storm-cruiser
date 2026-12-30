@@ -55,4 +55,4 @@ three.js and the typeface load from public CDNs, so you need to be online.
 
 ## Working on it
 
-The game is `index.html`, with no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/environment.md` is a Claude Code agent that knows the sea, weather, wind, islands and boats.
+The game is `index.html`, with no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/` holds a team of Claude Code agents (planning, design, levels, world, code, interface, testing, review), and `/studio` explains how they work together. Design pages are in `docs/design/`, and work is tracked in GitHub milestones and issues with `node tools/tickets.js`.
