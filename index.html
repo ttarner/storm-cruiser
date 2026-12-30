@@ -1239,7 +1239,7 @@ const presets = {
   'Trade wind': { wind: 11, swell: 1.6, chop: 1.05, foam: 1, sun: 38, az: 62, cloud: .42, rain: 0, bolt: 0 },
   'Glassy dawn': { wind: 2.6, swell: .8, chop: .9, foam: .6, sun: 2.5, az: 10, cloud: .38, rain: 0, bolt: 0 },
   'Gale': { wind: 20, swell: 4, chop: 1.1, foam: 1.1, sun: 22, az: 40, cloud: .82, rain: .12, bolt: 0 },
-  'Giant waves': { wind: 23, swell: 13, chop: 1.15, foam: 1.1, sun: 24, az: 48, cloud: .74, rain: .05, bolt: 0 },
+  'Giant waves': { wind: 24, swell: 13, chop: 1.2, foam: 1.2, sun: 32, az: 48, cloud: .58, rain: .03, bolt: 0 },
   'Rain shower': { wind: 8, swell: 1.2, chop: 1, foam: .9, sun: 30, az: 70, cloud: .72, rain: .55, bolt: 0 },
   'Thunderstorm': { wind: 17, swell: 3, chop: 1.1, foam: 1.1, sun: 16, az: 35, cloud: .92, rain: 1, bolt: 7 },
 };
@@ -2341,7 +2341,8 @@ async function main() {
     Hs = 4 * Math.sqrt(m + S.swell ** 2 / 16); shelf = U.shelf.value = Math.min(27, Math.max(9, Hs * 1.7));
     dSea.set([S.chop, .32], 2); dSea.set(LS, 4);
     dSea.set([0, ...LS.slice(1).map(l => 5 * 2 * Math.PI / l)], 8);
-    dSea.set([u, wind.sea, F, Math.min(.92, .8 + u * .006) - .13 * T.MathUtils.smoothstep(S.swell, 5, 12)], 12); dSea.set([S.swell, turnTo(0, -.25 + turnTo(-.25, wind.sea + .2) * T.MathUtils.smoothstep(S.swell, 5, 10)), 9.5 + Math.min(S.swell, 4.5) * .7 + Math.max(0, S.swell - 4.5) * .13, 4], 16);     // a big swell is steep and runs with the wind
+    dSea.set([u, wind.sea, F, Math.min(.92, .8 + u * .006) - .07 * T.MathUtils.smoothstep(S.swell, 5, 12)], 12); dSea.set([S.swell, turnTo(0, -.25 + turnTo(-.25, wind.sea + .2) * T.MathUtils.smoothstep(S.swell, 5, 10)), 9.5 + Math.min(S.swell, 4.5) * .7 + Math.max(0, S.swell - 4.5) * .13, 4], 16);     // a big swell is steep and runs with the wind
+    { const b = T.MathUtils.smoothstep(S.swell, 5, 11); U.scat.value.set(.0026 - .0004 * b, .0170 - .0030 * b, .0215 + .0085 * b); }              // open-ocean blue under a big swell
     U.k.value.set(.0004 + .00012 * u, S.foam, (15000 - S.cloud ** 3 * 8000) * (.05 + .95 * (1 - S.rain) ** 2), Hs);
     return true;
   };
