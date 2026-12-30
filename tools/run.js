@@ -37,7 +37,7 @@ let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t)
   {
     const s = sea().go(8.5, at(0, 0, { dodge: -1 })), d = s.of('dodge'); check(d.length === 3 && d.every(e => e.side === -1) && near(d[1].at - d[0].at, 4), `held down it goes every ${(d[1].at - d[0].at).toFixed(2)} s, with its side`);
     const hit = wait => { const s = quietGun(sea()); s.go(wait, press(at(0), { dodge: 1 })); put(s, 'longboat', 0, 0, 15); s.go(STEP, at(0)); return [s.run.hull, s.run.foes.length]; };
-    check(hit(.25).join() === '100,1' && hit(.35).join() === '94,0', 'no damage lands for 0.3 s, and it does after');
+    check(hit(.25).join() === '100,1' && hit(.35).join() === `${100 - LONGBOAT.harm},0`, 'no damage lands for 0.3 s, and it does after');
     const g = sea().go(.2, press(at(0, 0, { aground: true }), { dodge: 1 })), safe = g.run.hull === 100; g.go(.3, at(0, 0, { aground: true })); check(safe && g.run.hull === 100 - ROCKS.harm, 'the ground does not hurt during it either, but does when still aground after it');
   }
 
@@ -46,7 +46,7 @@ let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t)
     let s = sea(); put(s, 'longboat', 40, 0, 15); s.go(8, at(0)); const shots = s.of('shot'); check(s.of('hit').length === 2 && s.of('sunk').length === 1 && s.run.hull === 100, `two bolts sink a longboat, ${s.of('sunk')[0]?.at.toFixed(1)} s after the first is fired at 40 m`); check(near(shots[1].at - shots[0].at, .9), 'one bolt every 0.9 s');
     s = sea(); put(s, 'longboat', 90, 0, 15, { h: -N }); s.go(1, at(0)); check(!s.of('shot').length, 'no bolt beyond 45 m');
     s = sea(); const under = put(s, 'tentacle', 20, 0, 40, { state: 'shadow', t: -99 }), boat = put(s, 'longboat', 42, 0, 15); s.go(1.7, at(0)); check(under.hp === 40 && boat.hp === 5, 'bolts pass over a shadow');
-    s = quietGun(sea()); put(s, 'longboat', 20, 0, 15); s.go(12, at(0)); check(s.run.hull === 94 && s.of('hurt').length === 1 && !s.run.foes.length, 'one contact costs 6 hull once, and the boat is lost');
+    s = quietGun(sea()); put(s, 'longboat', 20, 0, 15); s.go(12, at(0)); check(s.run.hull === 100 - LONGBOAT.harm && s.of('hurt').length === 1 && !s.run.foes.length, `one contact costs ${LONGBOAT.harm} hull once, and the boat is lost`);
     s = quietGun(sea()); put(s, 'longboat', 60, 0, 15); let shift = 0, went = false; s.go(14, () => { const f = s.run.foes[0]; if (f && toKeel(s.run.ship, f.x, f.z) < 9) went = true; if (went) shift = Math.min(17, shift + .8); return at(s.run.t * 4, shift, { dodge: went ? 1 : 0 }); }); check(went && s.run.hull === 100, 'a dodge at the last moment gets away from one');
     let land = 0, over = -99, close = 99, seen = 0, pair = 99; const sizes = new Set();
     for (const limit of [40, 7]) for (let seed = 0; seed < 60; seed++) {
@@ -72,9 +72,9 @@ let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t)
     check(b.hp === 60 && s.of('hit').length === 1, '40 damage, once to each foe'); check(side.hp === 100, 'only what it rolls over');
     const run = cast => { const s = quietGun(sea()), f = put(s, 'longboat', 40, 0, 100); s.go(4.5, press(at(0), { cast })); return alongOf(f.x, f.z); }, back = run(0) - run(-1); check(back > 5 && back < 9, `pushes a boat back ${back.toFixed(1)} m`);
     const again = (slot, id) => { const s = sea(); s.go(30, at(0, 0, { cast: slot })); const e = s.of(id); return e[1].at - e[0].at; }; check(near(again(0, 'wave'), 12) && near(again(1, 'shield'), 14), 'recharge 12 s and 14 s');
-    s = quietGun(sea()); s.go(STEP, at(0, 0, { cast: 1 })); for (let i = 0; i < 6; i++) { put(s, 'longboat', 0, 0, 15); s.go(.1, at(0)); } check(s.run.hull === 94 && s.of('shieldBroke').length === 1, 'the shield takes 30, breaks once, and the next blow lands');
+    s = quietGun(sea()); s.go(STEP, at(0, 0, { cast: 1 })); for (let i = 0; i < 4; i++) { put(s, 'longboat', 0, 0, 15); s.go(.1, at(0)); } check(s.run.hull === 90 && s.of('shieldBroke').length === 1, 'the shield takes 30, breaks once, and the next blow lands');
     s = sea(); s.go(3.9, press(at(0), { cast: 1 })); const up = s.run.shield.left > 0; s.go(.2, at(0)); check(up && s.run.shield.left === 0 && s.run.shield.hp === 0, 'it lasts 4 s');
-    s = quietGun(sea()); s.go(STEP, at(0, 0, { cast: 1 })); s.run.shield.hp = 4; put(s, 'longboat', 0, 0, 15); s.go(.1, at(0)); check(s.run.hull === 98, 'what is left of a blow goes through');
+    s = quietGun(sea()); s.go(STEP, at(0, 0, { cast: 1 })); s.run.shield.hp = 4; put(s, 'longboat', 0, 0, 15); s.go(.1, at(0)); check(s.run.hull === 94, 'what is left of a blow goes through');
   }
 
   console.log('\nTentacles (#15)');
@@ -148,7 +148,7 @@ let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t)
     console.log(`      hull lost on average: ${Object.entries(r.lost).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') || 'none'}; sunk by ${JSON.stringify(r.causes)}; islands ${r.seen.toFixed(1)}`);
   }
   const [bare, , hands, full] = T; console.log(`  both islands cost ${(full.time - hands.time).toFixed(0)} s more than the straight way`);
-  check(full.won >= 80, 'a careful player who visits both islands usually wins'); check(hands.won > bare.won, 'dodging and casting is worth it'); check(T.every(r => r.most <= 40), 'the limit holds in every voyage');
+  check(bare.won < 50, 'a player who does nothing usually sinks'); check(full.won >= 80, 'a careful player who visits both islands usually wins'); check(hands.won > bare.won, 'dodging and casting is worth it'); check(T.every(r => r.most <= 40), 'the limit holds in every voyage');
 
   console.log('\nThe same careful player, both islands, on a slower ship: 5 voyages each'); const now = { ...STORM };
   for (const storm of [{ from: -120, slow: .8, fast: .95 }, { from: -90, slow: .85, fast: .95 }, now]) {

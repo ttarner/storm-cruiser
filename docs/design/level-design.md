@@ -29,7 +29,7 @@ On today's map, in `game/route.js`. `node tools/route.js` checks it on the real 
 | Tentacle | 712 | -48 | On the way back |
 | Tentacle | 850 | 7 | On the lane, shallows to the left |
 
-Both islands cost 14 to 18 s, and the storm leaves about 52 s (it starts 90 m behind, at 0.85 rising to 0.95 `Vref`). That is sailing time only, without fights or mistakes. **To test:** the time may not press at all. On an upright phone both islands are off the screen from the lane, so the arrows must show in time to turn.
+The real boat needs about 237 s straight and 11 to 13 s more for both islands. The storm (70 m behind, at 0.94 rising to 1.0 `Vref`) reaches the goal at about 266 s. That is sailing time only, without fights or mistakes. **To test:** the time may not press at all. On an upright phone both islands are off the screen from the lane, so the arrows must show in time to turn.
 
 ## Shape of a route
 

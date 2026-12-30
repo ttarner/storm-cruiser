@@ -123,6 +123,9 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 @media(min-width:641px){.open #tally{right:calc(var(--g) + var(--sr) + 356px)}}
 #show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 16px}
 .bare #ui>:not(#show){display:none}
+#go{left:calc(180px + var(--sl));bottom:calc(16px + var(--sb));padding:0 14px;background:var(--mag);color:var(--on);line-height:1.15}.open #go{display:none}
+#note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));margin:0;padding:14px 18px;z-index:3}
+.voyage :is(#nav,#bar,#lens,#hint,#strip,#sheet,#tally,#show,#go){display:none!important}
 
 /* opening screen */
 #msg{position:fixed;left:0;right:0;top:0;height:var(--sea,100%);box-sizing:border-box;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;color:#14262e;background:#c3e6f2;transition:opacity .9s}
@@ -145,6 +148,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
   #bar button{padding:0 9px}#bar .sq{width:44px;padding:0}.surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr}
   #stick{left:calc(18px + var(--sl))}
   #hint{left:12px;bottom:calc(176px + var(--sb))}
+  #go{left:calc(170px + var(--sl));right:calc(76px + var(--sr));bottom:calc(24px + var(--sb));min-height:52px;padding:4px 8px}
   #sheet{left:12px;right:12px;width:auto;top:auto;max-height:58%}
   .open #stick{display:none}
 }
@@ -157,6 +161,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
   #stick{bottom:calc(14px + var(--sb));width:128px;height:128px}#hint{bottom:calc(50px + var(--sb))}
   #lens{grid-template-columns:repeat(3,44px)}#sheet{top:calc(70px + var(--st));max-height:calc(100% - 80px)}
 }
+@media(max-height:480px) and (max-width:640px){#go{left:calc(210px + var(--sl));right:auto;padding:4px 14px}}@media(max-height:480px) and (min-width:641px){#go{left:calc(376px + var(--sl))}}
 @media(pointer:coarse){#c-left,#c-right,#t-keys{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -194,6 +199,7 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
   </div>
   <div id="stick" class="card" role="group" aria-label="Helm: up for power, down to slow, sideways to steer. Or use the arrow keys."><svg id="dial" viewBox="-70 -70 140 140" aria-hidden="true"><g id="d-wind"><path id="d-no" d="M0 0-46.2-46.2A65.3 65.3 0 0 1 46.2-46.2z"/><path id="d-arrow" d="M0-37-9-53h5v-14h8v14h5z"/></g><circle id="d-ring" r="65.5" pathLength="100"/><circle id="d-hub" r="34"/></svg><div id="knob"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M12 3 8.5 7M12 3l3.5 4M3 12h18"/></svg></div></div>
   <p id="hint" class="card">Drag the helm to drive</p>
+  <button id="go" class="card" type="button">Start a voyage</button><p id="note" class="card" role="status" hidden></p>
   <div id="strip" class="card" role="group" aria-label="Weather"></div>
   <div id="lens" class="card" role="group" aria-label="Camera position">
     <button id="c-in" type="button" aria-label="Zoom in" title="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -1383,6 +1389,7 @@ const pause = () => { playing = !playing; const t = playing ? 'Pause' : 'Play'; 
 $('play').onclick = pause;
 const sheet = on => { $('sheet').hidden = !on; document.body.classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); if (on) grow(false); };
 const grow = on => { $('nav').classList.toggle('big', on); $('chart').setAttribute('aria-expanded', on); $('chart').setAttribute('aria-label', on ? 'Shrink the chart' : 'Enlarge the chart'); if (on) sheet(false); plotter.draw(); };
+const tidy = () => { sheet(false); grow(false); };
 const bare = on => { sheet(false); document.body.classList.toggle('bare', on); $('show').hidden = !on; if (on) $('show').focus({ preventScroll: true }); };
 $('menu').onclick = () => sheet($('sheet').hidden); $('chart').onclick = () => grow(!$('nav').classList.contains('big'));
 $('bare').onclick = () => bare(true); $('show').onclick = () => bare(false);
@@ -1390,7 +1397,8 @@ const tabs = [...$('tabs').children], openTab = t => { for (const b of tabs) { c
 for (const t of tabs) t.onclick = () => openTab(t);
 $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const v = tabs.filter(t => t.offsetParent), t = v[(v.indexOf(document.activeElement) + d + v.length) % v.length]; openTab(t); t.focus(); });
 $('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['N', 'Sound on or off'], ['M', 'Enlarge the chart'], ['P', 'Pause'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyN') setSound(!sound.on); else if (e.code === 'KeyB') setCraft(CRAFTS[craft][0]); else if (e.code === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
+const away = () => root.classList.contains('voyage');          // in a voyage the page keeps only the helm, sound and pause keys
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT' || away() && e.code !== 'KeyP' && e.code !== 'KeyN') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyN') setSound(!sound.on); else if (e.code === 'KeyB') setCraft(CRAFTS[craft][0]); else if (e.code === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
 const wide = matchMedia('(min-width:1380px) and (min-height:600px)'), place = () => $(wide.matches ? 'strip' : 'setbox').append($('sets')); wide.addEventListener('change', place); place();
 
 // the chart: drawn from the real sea bed, buff land, blue shoals, north up
@@ -1992,7 +2000,7 @@ async function main() {
   /* helm: hold to drive */
   const keys = {}, KM = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   const press = (k, on) => { keys[k] = on; nudge(); };
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && /^(range|radio|select-one)$/.test(e.target.type))) { press(k, true); e.preventDefault(); } else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); else if (!e.repeat && e.code === 'KeyX') resetView(); else if (!e.repeat && e.code === 'KeyV') nextStyle(); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && /^(range|radio|select-one)$/.test(e.target.type))) { press(k, true); e.preventDefault(); } else if (away()) return; else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); else if (!e.repeat && e.code === 'KeyX') resetView(); else if (!e.repeat && e.code === 'KeyV') nextStyle(); });
   addEventListener('keyup', e => { if (KM[e.code]) press(KM[e.code], false); if (CM[e.code]) hold(CM[e.code], false); });
   // thumb stick: up is throttle, sideways is the wheel, both proportional
   const stick = { on: false, x: 0, y: 0 }, pad = $('stick'), knob = $('knob');
@@ -2015,7 +2023,7 @@ async function main() {
   const VIEWS = ['chase', 'deck', 'iso'], ISO_FOV = 8, ISO_POLAR = Math.acos(1 / Math.sqrt(3)), tan = d => Math.tan(d * Math.PI / 360);   // true isometric: 35.26 degrees above the horizon
   const CM = { KeyQ: 'left', KeyE: 'right', KeyR: 'up', KeyF: 'down', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' };
   const cam = { left: false, right: false, up: false, down: false, in: false, out: false, turn: 0 };
-  let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1, isoTall = 0;                        // isoTall: metres of sea an isometric view shows from top to bottom, 0 for the usual
+  let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1, isoTall = 0, led = false;           // isoTall: metres of sea an isometric view shows from top to bottom, 0 for the usual. led: a game file places the camera, no gesture or key does
   const lens = () => {
     camera.fov = iso ? ISO_FOV : (camera.aspect < 1 ? 56 : 42) * (deck ? deckZoom : 1);
     U.lens.value = iso ? tan(ISO_FOV) / tan(42) : 1; camera.near = iso ? 40 : .4; camera.updateProjectionMatrix(); U.nf.value.x = camera.near;
@@ -2031,20 +2039,21 @@ async function main() {
     if (!VIEWS.includes(v)) return;
     view = v; deck = v === 'deck'; iso = v === 'iso';
     // flush leftover drag momentum so it does not carry into the next camera
-    ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; ctl.enabled = !deck;
+    ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; ctl.enabled = !deck && !led;
     ctl.minPolarAngle = iso ? ISO_POLAR : .05; ctl.maxPolarAngle = iso ? ISO_POLAR : 1.62; ctl.minDistance = iso ? 9 / (2 * tan(ISO_FOV)) : craft === 'sail' ? 3.5 : 7; ctl.maxDistance = iso ? 170 / (2 * tan(ISO_FOV)) : 160;
     for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); { const t = $('v-' + v).textContent; $('cam').setAttribute('aria-label', `Camera: ${t}. Change camera`); }
     resetView();
   };
   // another view for a while; the returned function goes back to the player's view, angle and zoom
-  const borrowView = (v, tall = 0) => {
-    const w = { view, isoTall, h: K.h, off: camera.position.clone().sub(ctl.target), lookX, lookY, deckZoom }; isoTall = tall; setView(v);
-    return () => { isoTall = w.isoTall; setView(w.view); if (deck) { ({ lookX, lookY, deckZoom } = w); lens(); } else { camera.position.copy(ctl.target).add(w.off.applyAxisAngle(camera.up, iso ? 0 : w.h - K.h)); ctl.update(); } };
+  const borrowView = (v, tall = 0, lead = false) => {
+    const w = { view, isoTall, h: K.h, off: camera.position.clone().sub(ctl.target), lookX, lookY, deckZoom }; isoTall = tall; led = lead; if (lead) for (const k in cam) cam[k] = k === 'turn' ? 0 : false; setView(v);
+    return () => { isoTall = w.isoTall; led = false; setView(w.view); if (deck) { ({ lookX, lookY, deckZoom } = w); lens(); } else { camera.position.copy(ctl.target).add(w.off.applyAxisAngle(camera.up, iso ? 0 : w.h - K.h)); ctl.update(); } };
   };
   // held buttons and keys turn, tilt and zoom; in isometric each press turns an eighth of a circle
   const hold = (k, on, repeat) => { if (on && iso && !repeat && !cam[k] && (k === 'left' || k === 'right')) cam.turn += (k === 'left' ? 1 : -1) * Math.PI / 4; cam[k] = on; const b = $('c-' + k); if (b) b.classList.toggle('on', on); };
   const off = new T.Vector3(), sph = new T.Spherical();
   const moveCam = dt => {
+    if (led) return;
     let yaw = (cam.left - cam.right) * 1.3 * dt; const tilt = (cam.up - cam.down) * .8 * dt, zoom = Math.exp((cam.out - cam.in) * 1.2 * dt);
     if (deck) { lookX += yaw; lookY = T.MathUtils.clamp(lookY + tilt, -.7, .7); if (zoom !== 1) { deckZoom = T.MathUtils.clamp(deckZoom * zoom, .3, 1.5); lens(); } return; }
     if (iso) { yaw = cam.turn * (1 - Math.exp(-dt * 9)); if (Math.abs(cam.turn) < 1e-4) yaw = cam.turn; cam.turn -= yaw; }
@@ -2071,9 +2080,9 @@ async function main() {
     sail: { spec: boardSpec, drag: boardDrag, side: 2.6, grav: 4.2, roll: 2, k: 60, c: 11, rest: .01, pk: 60, pc: 11, pg: .9, trim: .02, rk: 50, rc: 10, rg: .6, turn: .055, heel: 0, len: 1.1, nose: .12, back: 1.6, easy: 4 },
     yacht: { spec: yachtSpec, drag: hullDrag, side: 1.9, grav: 2.4, roll: .5, k: 16, c: 5.5, rest: .02, pk: 12, pc: 4.6, pg: .75, trim: 0, rk: 9, rc: 3.4, rg: .45, turn: .02, heel: .40, len: 3.6, nose: .55, back: .35, easy: 1.8 },
   };
-  // for a voyage only: with pace 0 and wind null the boats sail exactly by the real wind. pace is the speed wanted straight downwind; wind the angle it must blow towards; gust throws the sailing boat sideways, side < 0 to port
+  // for a voyage only: with pace 0 and wind null the boats sail exactly by the real wind. pace is the speed wanted straight downwind; wind the angle it must blow towards; gust throws the sailing boat sideways, side < 0 to port, and 0 ends a throw; idle lets go of the helm
   let toss = null;
-  const magic = QA.magic = { pace: 0, wind: null, gust(side) { if (!side || craft !== 'yacht' || toss && toss.t < .35) return false; const k = Math.sign(side); toss = { t: 0, k, x: -Math.sin(K.h) * k, z: Math.cos(K.h) * k }; return true; } };
+  const magic = QA.magic = { pace: 0, wind: null, idle: false, gust(side) { if (!side) toss = null; if (!side || craft !== 'yacht' || toss && toss.t < .35) return false; const k = Math.sign(side); toss = { t: 0, k, x: -Math.sin(K.h) * k, z: Math.cos(K.h) * k }; return true; } };
   // the throw moves the boat but not its own speed, so the course and pace are still there when it ends. It stops short of ground or the buoy, unless that lies behind
   const slide = d => {
     const p = t => { t = Math.min(1, t / .35); return t * t * (3 - 2 * t); }, m = 17 * (p(toss.t + d) - p(toss.t)), c = Math.cos(K.h), s = Math.sin(K.h); if ((toss.t += d) > .8) return void (toss = null); if (!m) return;
@@ -2081,14 +2090,14 @@ async function main() {
     const x = K.x + toss.x * m, z = K.z + toss.z * m, n = near(x, z); if (n > 0 && n > near(K.x, K.z)) toss.t = Math.max(toss.t, .35); else { K.x = x; K.z = z; }
   };
   const sail = (dt, thr, rud, hb, hs, avg, sp, sr, dw) => {
-    const F = FEEL[craft], keel = craft === 'yacht';
+    const F = FEEL[craft], keel = craft === 'yacht', hand = rigTrim && !magic.pace;       // in a voyage the sails always set themselves
     const ss = T.MathUtils.smoothstep, real = rig.tw += (windAt(K.x, K.z) - rig.tw) * Math.min(1, dt * 1.5), d = dt / 6;
     const tw = magic.pace ? Math.max(real, magic.pace * 3.35 + real * .2) : real, quick = magic.pace && keel ? 1.5 : 1;       // magic: the sails feel a stronger wind than there is, and the helm answers faster
     for (let i = 0; i < 6 && dt; i++) {
       K.rud += (rud - K.rud) * Math.min(1, d * (keel ? 2.6 : 5) * quick); K.thr += (thr - K.thr) * Math.min(1, d * (keel ? 1.6 : 4));
       const c = Math.cos(K.h), s = Math.sin(K.h); let u = K.vx * c + K.vz * s, w = -K.vx * s + K.vz * c; const wa = WX * tw * c + WZ * tw * s, wb = -WX * tw * s + WZ * tw * c, dry = ss(K.y - avg, .3, .7);
-      rig.from = Math.atan2(-wb, -wa); const [fx, fz] = sailStep(rig, wa - u, wb - w, tw, rig.from, rigTrim ? thr : Math.max(0, K.thr), rigTrim, d, F.spec); rig.fx = fx; rig.fz = fz;
-      u += (fx - F.drag(u) * (1 - dry) - F.grav * K.pit * (1 - dry) + (rigTrim ? 0 : Math.min(0, K.thr) * (u > -.6 ? F.back : 0))) * d; w += (fz - (F.side + .9 * Math.abs(u)) * w * (1 - dry) - F.roll * sr) * d;
+      rig.from = Math.atan2(-wb, -wa); const [fx, fz] = sailStep(rig, wa - u, wb - w, tw, rig.from, hand ? thr : Math.max(0, K.thr), hand, d, F.spec); rig.fx = fx; rig.fz = fz;
+      u += (fx - F.drag(u) * (1 - dry) - F.grav * K.pit * (1 - dry) + (hand ? 0 : Math.min(0, K.thr) * (u > -.6 ? F.back : 0))) * d; w += (fz - (F.side + .9 * Math.abs(u)) * w * (1 - dry) - F.roll * sr) * d;
       rig.plane = keel ? 0 : ss(u, 3.2, 6); const bite = keel ? .13 + .36 * Math.tanh(Math.abs(u) / 2.2) : .55 * (1 - Math.tanh(Math.abs(u) / 2.5)) + (u < 0 ? .3 : .82) * Math.tanh(Math.abs(u) / 3.5) * (1 - .35 * ss(u, 7, 15));   // slow: swing the board round with the rig; fast: carve on the rail; blown backwards: still turns, or it would be stuck facing the wind
       K.r += (K.rud * bite * quick * (1 - .8 * dry) - K.r) * Math.min(1, d * F.easy * quick); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * d; K.z += K.vz * d; K.u = u; if (toss) slide(d);
       const hug = toss ? 5 : 1;                                                // thrown across the waves it has to follow them closely
@@ -2099,7 +2108,8 @@ async function main() {
     return Math.max(0, hb - K.y - F.len * Math.sin(K.pit) - F.nose);
   };
   const drive = dt => {
-    const D = QA.drive || {}, thr = D.thr ?? (stick.on ? stick.y * (stick.y < 0 ? .5 : 1) : (keys.fwd ? 1 : 0) - (keys.back ? .4 : 0)), rud = D.rud ?? (stick.on ? stick.x : (keys.right ? 1 : 0) - (keys.left ? 1 : 0));
+    // in a voyage the power stays full unless the helm is pulled well back, so that steering alone never stalls her
+    const D = QA.drive || {}, full = magic.pace || magic.idle, thr = magic.idle ? 0 : D.thr ?? (full ? (stick.on ? Math.min(1, 1 + 2.2 * (stick.y + .3)) : keys.back ? -.4 : 1) : stick.on ? stick.y * (stick.y < 0 ? .5 : 1) : (keys.fwd ? 1 : 0) - (keys.back ? .4 : 0)), rud = magic.idle ? 0 : D.rud ?? (stick.on ? stick.x : (keys.right ? 1 : 0) - (keys.left ? 1 : 0)); K.side = rud;
     const [hc, hb, hs, ht, hp] = [17, 21, 25, 29, 33].map(i => probe[i]), avg = hc * .3 + (hb + hs) * .25 + (ht + hp) * .1, surf = craft === 'sail', yot = craft === 'yacht', sp = (hb - hs) / (surf ? 2.2 : 7), sr = (ht - hp) / (surf ? 1 : 2.8);
     if (!K.on && probe[36]) { K.on = true; K.wl = avg; K.y = avg - (surf || yot ? 0 : .24); K.pit = sp; K.rol = -sr; }
     const x0 = K.x, z0 = K.z, h0 = K.h, dw = T.MathUtils.clamp((avg - K.wl) / Math.max(dt, .004), -6, 6); K.wl = avg;
@@ -2121,8 +2131,9 @@ async function main() {
     const c = Math.cos(K.h), s = Math.sin(K.h), along = T.MathUtils.clamp(-(K.x * c + K.z * s), surf ? -1.1 : -3.8, surf ? 1.1 : 3.6), nx = K.x + along * c, nz = K.z + along * s, gap = Math.hypot(nx, nz), lim = 1.25 + (surf ? .32 : yot ? .5 + .75 * T.MathUtils.smoothstep(3.6 - along, 0, 3) : along > 2 ? 1 : 1.55);
     if (gap < lim) { const ax = nx / (gap || 1), az = nz / (gap || 1), vn = K.vx * ax + K.vz * az; K.x += ax * (lim - gap); K.z += az * (lim - gap); if (vn < 0) { K.vx -= ax * vn * 1.3; K.vz -= az * vn * 1.3; B.wx += az * vn * .5; B.wz -= ax * vn * .5; } }
     // run aground: the keel meets the sand and slides back down the slope
+    if (dt) K.aground = false;
     for (const a of surf ? [1.1, 0, -1.1] : yot ? [3.7, 1.2, -.4, -3.6] : [4, 1.5, -2, -4.4]) {
-      const x = K.x + a * c, z = K.z + a * s, pen = groundAt(x, z) - (K.wl - (surf ? (a < 0 ? .38 : .12) : yot ? (a > 3 ? .25 : a < -3 ? .75 : 1.45) : a > 3 ? .45 : .7)); if (pen <= 0) continue;
+      const x = K.x + a * c, z = K.z + a * s, pen = groundAt(x, z) - (K.wl - (surf ? (a < 0 ? .38 : .12) : yot ? (a > 3 ? .25 : a < -3 ? .75 : 1.45) : a > 3 ? .45 : .7)); if (pen <= 0) continue; if (dt) K.aground = true;
       const [gx, gz] = slopeAt(x, z), l = Math.hypot(gx, gz) || 1, ax = -gx / l, az = -gz / l, out = Math.min(.3, pen * .5), vn = K.vx * ax + K.vz * az, rub = Math.exp(-dt * 3);
       K.x += ax * out; K.z += az * out; if (vn < 0) { K.vx -= ax * vn * 1.15; K.vz -= az * vn * 1.15; K.r += (c * az - s * ax) * Math.sign(a) * Math.min(1, -vn * .12) * .5; } K.vx *= rub; K.vz *= rub;
     }
@@ -2147,7 +2158,7 @@ async function main() {
     for (let i = 0; i < 3; i++) lamps[i].emissiveIntensity = (1 + dusk * 9) / Math.max(expo, .1); cabin.value = .1 + dusk * .55 / Math.max(expo, .1);
     // the view travels and turns with the boat
     const dx = K.x - x0, dz = K.z - z0; let turn = K.h - h0;
-    if (!deck) {
+    if (!deck && !led) {
       const ox = camera.position.x - x0, oz = camera.position.z - z0;
       if (iso) turn = 0;                                                      // isometric keeps its compass direction, like a chart
       const ct = Math.cos(turn), st = Math.sin(turn), ty = ctl.target.y + (K.y + (surf ? 1.7 : yot ? 3 : 1.4) - ctl.target.y) * Math.min(1, dt * 2.5);
@@ -2444,7 +2455,8 @@ async function main() {
   const host = {
     T, tsl, scene, camera, K, U, S, presets, groundAt, src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip, sky: nLo },
     get craft() { return craft; }, get view() { return view; }, get style() { return style; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
-    setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
+    setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
+    magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false,   // place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
     frame: null,                                                              // frame(dt, now), once for each frame drawn: dt in seconds, 0 while paused
   };
   let trial = null;
@@ -2453,7 +2465,18 @@ async function main() {
     try { trial ??= (await import('./game/trial.js')).createTrial(host, $('tally')); trial.set(want()); tip.textContent = 'Ships sail round you at low quality, to test this device.'; }
     catch (e) { console.warn('ship trial:', e.message); $('trial').querySelector('input').checked = true; tip.textContent = 'The ship trial could not load. The rest of the game works. Check your connection and try again.'; }
   };
-  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.renderer = renderer; }
+  // a voyage: its files are loaded at the first press. A second try asks under a new name, because a browser may remember a failed one
+  let voyage = null, tries = 0;
+  $('go').onclick = async () => {
+    const b = $('go'), note = $('note'); if (b.disabled) return; b.disabled = true; note.hidden = true;
+    try {
+      voyage ??= (await import('./game/voyage.js' + (tries ? '?' + tries : ''))).createVoyage(host, $('ui'));
+      if (trial?.count || $('trial').querySelector(':checked').value !== '0') { $('trial').querySelector('input').checked = true; trial?.set(0); } $('tally').hidden = true;
+      tidy(); b.blur(); voyage.start();
+    } catch (e) { tries++; console.warn('voyage:', e.message); note.textContent = 'The voyage could not load. Check your connection and try again.'; note.hidden = false; setTimeout(() => { note.hidden = true; }, 6000); }
+    b.disabled = false;
+  };
+  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; }
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
   // what the scene is doing, told to the sound about ten times a second
@@ -2475,7 +2498,7 @@ async function main() {
     const raw = now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
     if (dirtySky) { dirtySky = false; runSky(); }
     stepHi(); if (QA.n && !frames) { while (fresh) stepHi(); U.ready.value = 1; }
-    if (playing || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); sim(dt, time); fly(dt); } else moveCam(real);
+    const go = playing && !host.still; if (go || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); if (!QA.rest || frames % QA.rest === 0) sim(dt, time); fly(dt); } else moveCam(real);
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
     meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = ({ ink: 1.5, paint: 1.35 }[style] || 1.15) / expo;
@@ -2484,7 +2507,7 @@ async function main() {
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
     U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
-    if (host.frame) try { host.frame(playing ? dt : 0, now); } catch (e) { console.warn('game:', e.message); host.frame = null; }       // a fault there must not stop the sea
+    if (host.frame) try { host.frame(go ? dt : 0, now); } catch (e) { console.warn('game:', e.message); host.frame = null; }       // a fault there must not stop the sea
     const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 6 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !QA.hold && (QA.n ? frames >= QA.n - 1 : frames % Q.skip === 0)) mirror();
     if (!QA.hold && (!QA.n || frames >= QA.n - 1)) { post.render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
     slow += (Math.min(raw, 200) - slow) * .05;

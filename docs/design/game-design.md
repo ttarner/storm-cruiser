@@ -109,7 +109,7 @@ Upgrades should change what a spell does, not only its numbers. Examples: the ro
 
 | Enemy | Family | Behaviour | Hull | Damage | Speed | Experience |
 | --- | --- | --- | --- | --- | --- | --- |
-| Damned longboats | Ship | Come in groups of 4 to 6, straight at you | 15 | 6 on contact | 0.9 `Vref` | 1 |
+| Damned longboats | Ship | Come in groups of 4 to 6, straight at you | 15 | 10 on contact | 0.9 `Vref` | 1 |
 | Ghost galleon | Ship | Keeps its distance, fires broadsides | 90 | 5 a ball, 5 balls | 0.6 `Vref` | 8 |
 | Rammer | Ship | Takes aim for 1.2 s, then charges in a line | 50 | 20 | 1.8 `Vref` in a charge | 4 |
 | Predator pack | Monster | Circles, then bites the sides | 12 each, 5 in a pack | 5 a bite | 1.2 `Vref` | 1 each |

@@ -2,7 +2,7 @@
 // Screen north is the way to the goal, whichever way the ship points, so "ahead" here is always along the lane.
 import { alongOf, acrossOf, place } from './route.js';
 
-export const LONGBOAT = { hp: 15, harm: 6, speed: .9, turn: .5, r: 2.2, apart: 6.5 };     // speed in Vref, turn in rad/s: a circle of 7 m, so a late step aside beats it
+export const LONGBOAT = { hp: 15, harm: 10, speed: .9, turn: .5, r: 2.2, apart: 6.5 };     // speed in Vref, turn in rad/s: a circle of 7 m, so a late step aside beats it
 export const TENTACLE = { hp: 40, harm: 12, r: 6, far: 60, near: 45, rise: 20, shadow: 1.2, rearm: 1 };
 export const SHIP = { half: 3.2, beam: 1.3 };                                             // the ship is touched along its keel, not at its middle
 export const SAFE_GAP = 12, VIEW = { side: 23, ahead: 115, behind: 55 };                  // metres a phone shows round the ship

@@ -43,6 +43,20 @@ With "Trim the sail yourself" on, W pulls the sail in, S lets it out, and it sta
 
 Weather, art style and graphics quality are in the settings panel, top right. If it runs slowly, pick a lower quality under Graphics.
 
+## The voyage
+
+**Start a voyage** is the first playable version of the game. Sail to the goal before the storm behind you catches up. Longboats and tentacles stand in the way, and two islands off the straight line repair your ship or offer a new spell, if you dare to turn aside.
+
+| | Keyboard | Phone |
+|---|---|---|
+| Steer | A, D or the arrow keys | The helm |
+| Slow down | S | Pull the helm well back |
+| Spells | J, K | The two round buttons |
+| Dodge | Space | The large round button |
+| Pause, or leave | P | The pause button |
+
+Your ship's crew fires by itself. Free sailing comes back as you left it.
+
 ## Run it locally
 
 The sea, weather and boats are in `index.html`, and new game rules go in ES modules under `game/`; there is nothing to build. Serve the folder and open http://localhost:8000:

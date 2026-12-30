@@ -32,7 +32,10 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 **Magic.** `magic` (also `QA.magic`), next to `sail()`, is what a voyage may do to the sailing boat. With `pace` 0 and `wind` null, free sailing must come out exactly as if it were not there.
 - `pace`: the sails feel a stronger wind (`tw` in `sail()`), tuned at pace 4 for that speed straight downwind, and the helm answers 1.5 times faster. `rig.tw` stays the real wind.
 - `wind`: `vane()` holds `wind.dir` at this angle; the sea follows over some seconds.
-- `gust(side)`: `slide()` moves the boat 17 m (two hulls) in 0.35 s without touching `K.vx`, `K.vz`, so course, pace and wake carry on. It looks ahead for ground and the buoy each small step. Returns false if it could not start.
+- `idle`: lets go of the helm. With a `pace`, `drive()` holds full power unless the helm is pulled well back, and the sails always set themselves.
+- `gust(side)`: `slide()` moves the boat 17 m (two hulls) in 0.35 s without touching `K.vx`, `K.vz`, so course, pace and wake carry on. It looks ahead for ground and the buoy each small step. Returns false if it could not start. `gust(0)` ends a throw.
+
+**Game files.** `host` is all that the files under `game/` may use of this page; `borrowView` and `borrowQuality` change view or graphics for a while and return the function that gives the player's back. `game/fleet.js` draws many things on the water in one draw each: its `WATER` and `SEAT` repeat how `wgsl-vert` and `lull` place the sea, so change them together and run `node tools/fleet.js water`.
 
 ## Things that must stay in step
 
@@ -67,6 +70,7 @@ node tools/sail.js tack yacht
 
 - `physics.js`: speed at each angle to the wind with automatic and hand trim, the no-sail wedge, tacking and turning out of it, the wind over time, then the pace and the dodge in a voyage. Run it after any change to sails, drag or wind. Its limits describe today's intended behaviour, so change one only when the task changes that behaviour, and say so.
 - `shoot.js`: writes `tools/out/<name>.png`. Always open the picture with Read. The options are at the top of the file. `"orbit":3.14` looks from ahead, `1.57` from the side, but a long `warm` lets the camera swing back behind the boat. Start speed is capped at 5 m/s for the windsurfer and 4 for the sailing boat. `PAGE=/path/copy.html` renders an experiment without touching `index.html`.
+- `voyage.js`: the real boat in a voyage, a test a run, listed at its top. `shoot.js` takes `"voyage":"fight"` and other moments.
 - `sail.js`: `tack` and `gybe` for the two sailing craft, `drive` for any of the three, `gust` for the sailing boat's dodge in Gale (over a minute), with the page really running. Run it after any change to handling or waves, for each craft affected. It uses the Golden hour sea unless you add settings, such as `'{"swell":13,"wind":24}'`, so test rough water too.
 
 For a visual change, look at the case you changed, one calm and one rough weather, and the other two styles. For the boats, look from ahead and from the side as well as from behind, because reflections and waterlines fail there first. To judge a fix, render the case that showed the fault before and after.

@@ -50,7 +50,8 @@ const CSS = `
 #vs .track .front{color:var(--bad)}#vs.wet .front svg{visibility:hidden}#vs .track .front::after{content:"";position:absolute;left:0;top:-4px;border:7px solid transparent;border-left:8px solid var(--bad);border-right:0}
 #vs .track .goal svg{left:-6px;top:-21px;fill:var(--ink);width:18px;height:22px}
 #vs .halt{width:50px;height:48px}#vs .halt svg{width:26px;height:26px;margin:auto}
-#vs .still{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:8px 22px;font-size:24px;font-weight:700}
+#vs .still{position:absolute;z-index:1;left:50%;top:38%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 32px));padding:14px 18px 18px;text-align:center;pointer-events:auto}
+#vs .still b{font-size:24px}#vs .still p{margin:2px 0 12px;color:var(--soft);white-space:pre-line;font-variant-numeric:tabular-nums}
 #vs .pad{position:absolute;right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb) + var(--gap));width:158px;height:158px}
 #vs .pad button{position:absolute;width:68px;height:68px;padding:4px;border-radius:50%;touch-action:none;color:var(--pale)}
 #vs .pad .s0{right:90px;bottom:0}#vs .pad .s1{right:0;bottom:90px}#vs .pad .d{right:0;bottom:0;width:78px;height:78px}
@@ -78,9 +79,9 @@ const CSS = `
 #vs .opt{display:grid;grid-template-columns:30px 1fr auto;gap:0 12px;align-items:center;width:100%;min-height:68px;margin-top:10px;padding:8px 14px;text-align:left;border:1px solid var(--soft);line-height:1.25}
 #vs .opt svg{width:28px;height:28px}#vs .opt b{display:block;font-size:19px}#vs .opt small{font-size:16px;font-weight:400;color:var(--soft)}
 #vs dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 18px}#vs dt{color:var(--soft)}#vs dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-#vs .go{display:grid;grid-template-columns:1fr 1fr;gap:12px}#vs .go button{min-height:54px;border:1px solid var(--soft);font-size:19px}#vs .go .main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#vs .go{display:grid;grid-template-columns:1fr 1fr;gap:12px}#vs .go button{min-height:54px;padding:4px 8px;border:1px solid var(--soft);font-size:19px}#vs .go .main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 @media(hover:hover){#vs .opt:hover,#vs .go button:not(.main):hover,#vs .halt:hover{background:var(--shoal)}}
-@media(max-height:480px){#vs .choice{max-width:760px}#vs .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#vs .opt{margin:0;grid-template-columns:1fr auto;gap:4px 8px;align-content:start}#vs .opt span{grid-column:1/-1}}
+@media(max-height:480px){#vs .still{top:58%}#vs .choice{max-width:760px}#vs .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#vs .opt{margin:0;grid-template-columns:1fr auto;gap:4px 8px;align-content:start}#vs .opt span{grid-column:1/-1}}
 `;
 
 const el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; into?.append(e); return e; };
@@ -89,7 +90,7 @@ const pic = (d, into) => sv('path', { d }, sv('svg', { viewBox: '0 0 24 24', cla
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export function createScreen(ui, hooks) {
-  const out = { dodge: 0, cast: -1, pick: null }, next = { dodge: 0, cast: -1, pick: null }, calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const out = { dodge: 0, cast: -1, pick: null }, next = { dodge: 0, pick: null }, casts = [], calm = matchMedia('(prefers-reduced-motion:reduce)');
   let shown = false, paused = false, phase = '', openAt = 0, answered = false, last = null, was = 0, flashAt = -1e9, fresh = true;
   const root = el('div'), sheet = el('style'); root.id = 'vs'; sheet.textContent = CSS;
 
@@ -104,7 +105,7 @@ export function createScreen(ui, hooks) {
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
   const free = () => phase === 'sailing' && !paused;
-  const press = slot => { if (free()) next.cast = slot; }, jump = () => { if (free()) next.dodge = 1; };
+  const press = slot => { if (free() && !casts.includes(slot)) casts.push(slot); }, jump = () => { if (free()) next.dodge = 1; };
   const awake = () => !answered && performance.now() - openAt >= WAIT;
 
   const wetEdge = el('div', 'edge on', root), flash = el('div', 'edge', root); wetEdge.ariaHidden = flash.ariaHidden = 'true';
@@ -117,7 +118,8 @@ export function createScreen(ui, hooks) {
   const foul = el('i', 'foul', track), goal = el('div', 'goal', track), front = el('div', 'front', track), ship = el('div', 'ship', track);
   goal.style.left = '100%'; pic(ICON.flag, goal); pic(ICON.storm, front); pic(ICON.boat, ship);
   const halt = el('button', 'halt card', top), haltPic = pic(ICON.pause, halt); onPress(halt, () => hooks.pause()); halt.ariaLabel = 'Pause';
-  const still = el('div', 'still card', root, 'Paused'); still.hidden = true;
+  const still = el('div', 'still card', root), facts = (el('b', '', still, 'Paused'), el('p', '', still)), ways = el('div', 'go', still); still.hidden = true;
+  onPress(el('button', 'main', ways, 'Go on'), () => { if (paused) hooks.pause(); }); onPress(el('button', '', ways, 'Free sailing'), () => { if (paused) hooks.leave(); });
 
   // spells and dodge
   const pad = el('div', 'pad', root);
@@ -152,8 +154,8 @@ export function createScreen(ui, hooks) {
     for (let i = 0; i < n || i < marks.length; i++) {
       const p = i < n ? points[i] : null, m = marks[i] || mark(), on = !!p && !p.on && run.phase === 'sailing' && !done(run, p.id);
       if (on !== m.on) { m.on = on; m.e.hidden = !on; } if (!on) continue;
-      const dx = p.x - cx, dy = p.y - cy || 1, k = Math.min((area.r - area.l) / 2 / (Math.abs(dx) || 1e-6), (area.b - area.t) / 2 / Math.abs(dy)), side = k * Math.abs(dy) < (area.b - area.t) / 2 - 1;     // out along a line from the middle until it meets the edge
-      let x = Math.round(cx + dx * k), y = Math.round(Math.min(cy + dy * k, floor(cx + dx * k)));
+      const dx = p.x - cx, dy = p.y - cy || 1, wide = area.r - area.l > (area.b - area.t) * 1.5, k = Math.min((area.r - area.l) / 2 / (Math.abs(dx) || 1e-6), (area.b - area.t) / 2 / Math.abs(dy)), side = wide || k * Math.abs(dy) < (area.b - area.t) / 2 - 1;     // out along a line from the middle until it meets the edge
+      let x = Math.round(wide ? (dx < 0 ? area.l : area.r) : cx + dx * k), y = Math.round(Math.min(cy + dy * k, floor(x)));   // on a wide screen always at the sides: the middle is where the ships come from
       for (let j = 0; j < i; j++) { const o = marks[j]; if (!o.on || Math.abs(o.x - x) >= 68 || Math.abs(o.y - y) >= 68) continue; const up = o.y - 68, down = o.y + 68; if (side && down <= floor(x)) y = down; else if (side && up >= area.t) y = up; else { x = o.x + (o.x > cx ? -68 : 68); y = Math.min(y, floor(x)); } }
       const a = Math.round(Math.atan2(dy, dx) * 180 / Math.PI), metres = Math.max(5, Math.round(p.metres / 5) * 5);
       if (p.id !== m.id) { m.id = p.id; m.icon.setAttribute('d', ICON[p.id] || ICON.repair); m.e.ariaLabel = ISLE[p.id] || 'Island'; }
@@ -190,7 +192,7 @@ export function createScreen(ui, hooks) {
     if (c === 'KeyJ') press(0); else if (c === 'KeyK') press(1); else if (c === 'Space') jump();
     else if (opts.length) { const n = c === 'Digit1' || c === 'Numpad1' ? 0 : c === 'Digit2' || c === 'Numpad2' ? 1 : c === 'Digit3' || c === 'Numpad3' ? 2 : -1; if (n >= 0 && n < opts.length) choose(opts[n]); }
   }
-  const clear = () => { next.dodge = 0; next.cast = -1; next.pick = null; };
+  const clear = () => { next.dodge = 0; next.pick = null; casts.length = 0; };
   const seen = new ResizeObserver(() => { fresh = true; }), stale = () => { fresh = true; };
   let glow = null;
   function hurtFlash() {                                                     // at most two a second; softer and still when the device asks for less motion
@@ -208,13 +210,13 @@ export function createScreen(ui, hooks) {
       if (!shown) return; shown = false; shut(); clear(); glow?.cancel(); glow = null; seen.disconnect();
       removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('resize', stale); root.remove(); sheet.remove();
     },
-    input() { out.dodge = next.dodge; out.cast = next.cast; out.pick = next.pick; clear(); return out; },
+    input() { out.dodge = next.dodge; out.pick = next.pick; out.cast = casts.length ? casts.shift() : -1; next.dodge = 0; next.pick = null; return out; },
     draw(run, dt, points) {
       if (!shown) return;
       if (run !== last) { last = run; was = run.hull; phase = ''; }
       if (run.phase !== phase) { phase = run.phase; shut(); clear(); if (phase === 'choosing') offer(run); else if (phase === 'won' || phase === 'sunk') end(run); }
       const halted = dt === 0 && phase === 'sailing';
-      if (halted !== paused) { paused = halted; still.hidden = !halted; haltPic.setAttribute('d', halted ? ICON.play : ICON.pause); halt.ariaLabel = halted ? 'Go on' : 'Pause'; if (halted) clear(); }
+      if (halted !== paused) { paused = halted; still.hidden = !halted; haltPic.setAttribute('d', halted ? ICON.play : ICON.pause); halt.ariaLabel = halted ? 'Go on' : 'Pause'; if (halted) { clear(); facts.textContent = hooks.facts?.() ?? ''; } }
       if (was - run.hull >= BLOW) hurtFlash(); was = run.hull;
 
       const h = Math.ceil(run.hull), bar = Math.round(run.hull / run.hullMax * 200), l = h <= LOW;

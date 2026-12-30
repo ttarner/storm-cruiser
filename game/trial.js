@@ -3,7 +3,7 @@ import { createFleet, facets } from './fleet.js';
 
 const TALL = 100, SPEED = 4, SPAN = 30000;                                        // metres of sea from top to bottom of the screen; m/s; ms measured
 
-const shipShapes = T => {
+export const shipShapes = T => {
   const wood = [.20, .085, .035], dark = [.10, .042, .02], deck = [.34, .20, .10], red = [.50, .035, .025], cream = [.72, .60, .40], hull = [], sail = [];
   const st = [[-3.7, 1.5, .06, .35], [-2.6, .85, .72, -.35], [0, .62, 1, -.45], [2.6, .85, .72, -.35], [3.8, 1.8, .05, .35]];    // x, rail height, half width, keel height
   for (let i = 0; i < 4; i++) {

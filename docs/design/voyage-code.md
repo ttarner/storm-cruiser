@@ -9,6 +9,7 @@ For milestone M1. Rules know nothing about drawing, drawing knows nothing about 
 | `game/storm.js`, `enemies.js`, `spells.js` | Pure rules, one subject each | `route.js` |
 | `game/fleet.js` | Many things drawn on moving water with instancing | `host` |
 | `game/trial.js` | The ship trial | `fleet.js`, `host` |
+| `game/scene.js` | Draws the voyage: foes, bolts, spells, rings, finish, storm. Knows no rules | `fleet.js`, `host` |
 | `game/voyage.js` | Joins rules, drawing, screen and boat | everything above |
 | `index.html` | Sea, weather, boats, and the small `host` object | loads `game/` files only when they are needed |
 
@@ -17,7 +18,7 @@ For milestone M1. Rules know nothing about drawing, drawing knows nothing about 
 - Metres and seconds. The boat's heading `h`: ahead is `(cos h, sin h)` in x, z.
 - The lane runs north along `x = 36`, from `z = 480` to `z = -480`. So `along = 480 - z` (0 to 960) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`.
 - The wind blows from the storm to the goal, so also at angle `-PI / 2`.
-- `Vref` is 4 m/s. The storm's front is a value of `along`, starting at -90.
+- `Vref` is 4 m/s. The storm's front is a value of `along`, starting at -70.
 
 ## The voyage object
 
@@ -47,12 +48,15 @@ run = {
 `host` holds what the game files need and nothing more: three.js (`T`, `tsl`), `scene`, `camera`, the boat `K`, the sea textures and uniforms used by `fleet.js`, `groundAt`, and small functions to change craft, weather, view, quality and frame hook. For the boat in a voyage:
 
 ```js
-magic = { pace: 0, wind: null, gust(side) }
+magic = { pace: 0, wind: null, idle: false, gust(side) }
 ```
 
 - `pace`: 0 in free sailing, which leaves every speed exactly as it is. In a voyage it is `Vref`, and the sails are driven so the boat makes that pace straight downwind.
 - `wind`: null, or the angle the wind must blow towards. Set to null, the wind goes back to its own ways.
-- `gust(side)`: throws the boat sideways once. The recharge is a rule, so it is not checked here.
+- `gust(side)`: throws the boat sideways once. The recharge is a rule, so it is not checked here. `gust(0)` ends a throw at once.
+- `idle`: true lets go of the helm, once the voyage has ended. With a `pace`, the power is full unless the helm is pulled well back.
+
+Also on `host`: `borrowView(view, tall, lead)` and `borrowQuality(level)` change the view or graphics for a while and return the function that gives the player's own back; with `lead` the game file places the camera itself, through `aim` and `camera`, and no gesture or key moves it. `still` stops everything but the drawing, `pause()` is the page's own pause, `place()` puts the boat where `K` says. `K.side` is the helm, `K.aground` whether the boat touches the ground.
 
 ## The screen
 
