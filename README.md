@@ -52,3 +52,7 @@ python3 -m http.server
 ```
 
 three.js and the typeface load from public CDNs, so you need to be online.
+
+## Working on it
+
+The game is `index.html`, with no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/environment.md` is a Claude Code agent that knows the sea, weather, wind, islands and boats.

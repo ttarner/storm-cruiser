@@ -1,0 +1,7 @@
+{
+  "name": "storm-cruiser-tools",
+  "private": true,
+  "description": "Checks for the game. The game itself needs no build and no packages.",
+  "scripts": { "physics": "node physics.js" },
+  "dependencies": { "three": "0.187.0" }
+}
