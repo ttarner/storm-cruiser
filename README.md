@@ -1,6 +1,6 @@
 # Storm Cruiser
 
-Drive a cabin cruiser across a real-time 3D ocean, through calm dawns, gales and thunderstorms, around islands you can beach on. It runs in the browser with WebGPU and three.js.
+Drive a cabin cruiser, or sail a windsurfer, across a real-time 3D ocean, through calm dawns, gales and thunderstorms, around islands you can beach on. It runs in the browser with WebGPU and three.js.
 
 **Play: https://ttarner.github.io/storm-cruiser/**
 
@@ -15,10 +15,23 @@ You need a browser with WebGPU: a current version of Chrome, Edge or Safari.
 | Zoom | + and − | Pinch, scroll or the buttons |
 | Next camera | C | Camera buttons, top right |
 | Reset the view | X | Frame button, bottom right |
-| Switch art style | V | Brush button |
+| Switch boat | B | Boat button, or Settings, Boat |
+| Trim the sail yourself, on or off | T | Settings, Boat |
+| Switch art style | V | Brush button, or Settings, Look |
 | Enlarge the chart | M | Tap the chart |
 | Pause | P | Pause button |
 | Hide the interface | H | Settings, Look |
+
+## Sailing
+
+The wind does the work. The arrow on the helm shows where it comes from, and the shaded wedge is where no sail can take you.
+
+- Turn side-on to the wind and hold W (or the helm) up to pull in the sail. The ring fills as it pulls harder.
+- A little downwind of side-on is fastest.
+- To get upwind, zigzag: sail beside the wedge, then steer through it to the other side.
+- Islands block the wind behind them.
+
+With "Trim the sail yourself" on, W pulls the sail in, S lets it out, and it stays where you leave it.
 
 Weather, art style and graphics quality are in the settings panel, top right. If it runs slowly, pick a lower quality under Graphics.
 
