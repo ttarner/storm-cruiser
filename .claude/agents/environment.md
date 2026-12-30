@@ -47,6 +47,7 @@ The whole game is one file, `index.html`: no build step, three.js 0.187.0 from a
 - `eggHit` fails when a ray starts inside the egg. Use `eggMeets` to ask whether a ray touches it, and `boatRay` for the distance to the hull of the cruiser or sailing boat (the windsurfer uses the board's centre). Getting this wrong made reflections start away from the boat.
 - Foam responds sharply to its threshold and to `chop`. In a big swell, small changes swing it from none to a white sea.
 - Changing the wind direction must not make clouds or gusts jump: add up the drift each step (`wind.ox`, `wind.oz`), never multiply time by the current wind.
+- Seen from high up (isometric, or chase zoomed far out) the swell has no visible height, so anything coloured by wave height looks like clouds on the water. `high` in `oceanColor` fades those effects. Check zoomed out with `"view":"iso","zoom":4`.
 - Phones run this. Work inside the pixel loop is what costs, start-up work is cheap. Prefer an early exit by distance, and respect `Q`.
 
 ## Checking your work
