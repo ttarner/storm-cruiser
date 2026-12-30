@@ -18,8 +18,8 @@
 :root.ink{--paper:#fff3d6;--ink:#170612;--soft:#5c3b47;--line:#17061255;--land:#ffb838;--shoal:#5fd0c4;--mag:#c8102e;--on:#fff3d6;--edge:3px solid #170612;--cast:4px 4px 0 #170612;--r:5px}
 :root.ink.night{--paper:#26102e;--ink:#ffe9c9;--soft:#d3aebd;--line:#ffe9c955;--land:#a8481c;--shoal:#2c5f7a;--mag:#ff6a3d;--on:#220712;--edge:3px solid #0a0310;--cast:4px 4px 0 #0a0310}
 *{box-sizing:border-box;min-width:0}
-html,body{height:calc(100% + var(--grow,0px))}
-body{margin:0;background:#0b2a35;color:var(--ink);font:17px/1.35 "Sofia Sans Semi Condensed","Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
+html,body{height:calc(100% + var(--grow,0px))}html{background:#c3e6f2}html.ready{background:#0b2a35}
+body{margin:0;color:var(--ink);font:17px/1.35 "Sofia Sans Semi Condensed","Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
 #sea{position:absolute;left:0;top:0;width:100%!important;height:var(--sea,100%)!important;display:block;touch-action:none;outline:none}
 button,select{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;min-height:44px;font-weight:600;border-radius:calc(var(--r) - 4px)}
@@ -123,11 +123,12 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 .bare #ui>:not(#show){display:none}
 
 /* opening screen */
-#msg{position:fixed;inset:0 0 calc(var(--gap) * -1);z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;color:#14262e;background:#c3e6f2;transition:opacity .9s}
+#msg{position:fixed;left:0;right:0;top:0;height:var(--sea,100%);box-sizing:border-box;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;color:#14262e;background:#c3e6f2;transition:opacity .9s}
 #msg svg{width:min(78vw,430px);height:auto}
 #msg h1{margin:0;font-size:46px;line-height:1.05;font-weight:700}
 #msg p{max-width:42ch;margin:0;font-size:18px}
 #load{width:min(70vw,300px);height:8px;border-radius:4px;background:#14262e26;overflow:hidden}
+#start{min-height:52px;padding:0 34px;border:0;border-radius:26px;background:#ad1f6b;color:#fff;font:inherit;font-size:21px;font-weight:650;cursor:pointer}
 #load i{display:block;height:100%;width:6%;background:#ad1f6b;transition:width .5s}
 #msg.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 
@@ -160,7 +161,21 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:ital,wght@0,400..700;1,400..700&display=swap">
 </head>
 <body>
-<div id="box" aria-hidden="true"></div><div id="ui">
+<div id="box" aria-hidden="true"></div>
+<script>
+// an iPhone web app is told the page is shorter than the screen by the height of the status bar, which leaves a bare strip below. Stretch the page to the
+// screen, then measure where the controls are really anchored: once stretched, iOS may anchor them to the full screen while still reporting the short height
+let full = 0; const tall = () => full || innerHeight;
+const fillScreen = () => {
+  if (!navigator.standalone) return; const up = innerHeight > innerWidth, h = (up ? Math.max : Math.min)(screen.width, screen.height), was = tall(), st = document.documentElement.style, box = document.getElementById('box');
+  if (h > innerHeight && h - innerHeight <= 100) full = h; else full = 0;
+  if (full) st.setProperty('--grow', full - innerHeight + 'px'); else if (!up) st.setProperty('--grow', '0px');
+  st.setProperty('--sea', tall() + 'px'); st.setProperty('--gap', Math.max(0, tall() - box.getBoundingClientRect().height) + 'px');
+  if (tall() !== was) dispatchEvent(new Event('resize'));
+};
+fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEventListener('resize', () => { fillScreen(); setTimeout(fillScreen, 300); }); addEventListener('pageshow', () => setTimeout(fillScreen, 400));
+</script>
+<div id="ui">
   <section id="nav" class="card" aria-label="Chart and instruments">
     <button id="chart" type="button" aria-expanded="false" aria-label="Enlarge the chart"><canvas id="plot"></canvas></button>
     <dl id="read"><dd class="v"><span id="kn">0</span><small>kn</small><span id="dir">000°</span></dd>
@@ -168,7 +183,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
   </section>
   <div id="bar" class="card" role="toolbar" aria-label="View and settings">
     <div id="views" role="group" aria-label="Camera"><button id="v-chase" type="button" aria-pressed="true">Chase</button><button id="v-deck" type="button" aria-pressed="false">Deck</button><button id="v-iso" type="button" aria-pressed="false">Isometric</button></div>
-    <button id="cam" type="button" aria-label="Camera: Chase. Change camera">Chase</button>
+    <button id="cam" class="sq" type="button" aria-label="Camera: Chase. Change camera" title="Change camera"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.500a1.500 1.500 0 0 1 1.500-1.500H7l1.800-2.500h6.400L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.400"/></svg></button>
     <button id="swap" class="sq" type="button" aria-label="Switch to the windsurfer" title="Switch to the windsurfer"><svg class="i" viewBox="0 0 24 24"><path id="swapd" d="M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18"/></svg></button>
     <button id="look" class="sq" type="button" aria-label="Switch art style" title="Switch art style"><svg class="i" viewBox="0 0 24 24"><path d="M4 20c4 1 6-1 6-4a3 3 0 0 0-5-2c-1.5 1.5 0 4-1 6zM9 13 18.5 3.500a1.8 1.8 0 0 1 2.5 2.500L11 15"/></svg></button>
     <button id="mute" class="sq" type="button" aria-label="Turn sound off" title="Turn sound off"><svg class="i" viewBox="0 0 24 24"><path id="muted" d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
@@ -205,7 +220,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
   </section>
   <button id="show" class="card" type="button" hidden>Show interface</button>
 </div>
-<div id="msg" role="status"><svg viewBox="0 0 430 210" aria-hidden="true"><g fill="none" stroke="#14262e" stroke-opacity=".18"><path d="M0 52h430M0 105h430M0 158h430M86 0v210M172 0v210M258 0v210M344 0v210"/></g><path fill="#fff" d="M40 205C20 150 70 120 60 70 90 20 180 30 230 12c80-22 170 20 190 80 16 60-50 80-90 92-100 26-250 60-290 21z" opacity=".6"/><path fill="#f8dc82" stroke="#14262e" stroke-width="2" d="M262 70c30-26 88-22 104 8 12 26-18 46-48 44-34 0-80-26-56-52zM96 60c14-12 34-6 34 8s-24 18-36 10c-6-6-4-12 2-18z"/><path fill="none" stroke="#ad1f6b" stroke-width="3" stroke-dasharray="7 6" d="M70 180c40-10 60-50 118-52"/><path fill="#ad1f6b" d="m214 128-30-13 7 13-7 13z"/></svg><h1>Storm Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div></div>
+<div id="msg" role="status"><svg viewBox="0 0 430 210" aria-hidden="true"><g fill="none" stroke="#14262e" stroke-opacity=".18"><path d="M0 52h430M0 105h430M0 158h430M86 0v210M172 0v210M258 0v210M344 0v210"/></g><path fill="#fff" d="M40 205C20 150 70 120 60 70 90 20 180 30 230 12c80-22 170 20 190 80 16 60-50 80-90 92-100 26-250 60-290 21z" opacity=".6"/><path fill="#f8dc82" stroke="#14262e" stroke-width="2" d="M262 70c30-26 88-22 104 8 12 26-18 46-48 44-34 0-80-26-56-52zM96 60c14-12 34-6 34 8s-24 18-36 10c-6-6-4-12 2-18z"/><path fill="none" stroke="#ad1f6b" stroke-width="3" stroke-dasharray="7 6" d="M70 180c40-10 60-50 118-52"/><path fill="#ad1f6b" d="m214 128-30-13 7 13-7 13z"/></svg><h1>Storm Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div><button id="start" type="button" hidden>Set sail</button></div>
 
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
@@ -1221,18 +1236,6 @@ const $ = i => document.getElementById(i), src = i => $(i).textContent;
 const say = t => { $('say').textContent = t; };
 const QA = window.__qa || {};                        // hooks for automated screenshots, unused otherwise
 
-// an iPhone web app is told the page is shorter than the screen by the height of the status bar, which leaves a bare strip below. Stretch the page to the
-// screen, then measure where the controls are really anchored: once stretched, iOS may anchor them to the full screen while still reporting the short height
-let full = 0; const tall = () => full || innerHeight;
-const fillScreen = () => {
-  if (!navigator.standalone) return; const up = innerHeight > innerWidth, h = (up ? Math.max : Math.min)(screen.width, screen.height), was = full, st = document.documentElement.style, box = $('box');
-  if (h > innerHeight && h - innerHeight <= 100) full = h; else full = 0;
-  if (full) st.setProperty('--grow', full - innerHeight + 'px'); else if (!up) st.setProperty('--grow', '0px');
-  st.setProperty('--sea', tall() + 'px'); st.setProperty('--gap', Math.max(0, tall() - box.getBoundingClientRect().height) + 'px');
-  if (full !== was) dispatchEvent(new Event('resize'));
-};
-fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEventListener('resize', () => { fillScreen(); setTimeout(fillScreen, 300); }); addEventListener('pageshow', () => setTimeout(fillScreen, 400));
-
 /* ---------- controls ---------- */
 const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
 const dials = [
@@ -1450,7 +1453,7 @@ const setSound = (on, vol = sound.vol, keep = true) => {
   sound.on = on; sound.vol = vol; const t = on ? 'Turn sound off' : 'Turn sound on'; $('mute').title = t; $('mute').setAttribute('aria-label', t); $('sndon').checked = on; $('vol').value = vol; $('vol').style.setProperty('--p', vol + '%'); $('vol-out').textContent = vol + '%';
   $('muted').setAttribute('d', 'M4 9v6h4l5 4V5L8 9z' + (on ? 'M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12' : 'M16.5 9.5l5 5M21.5 9.5l-5 5')); if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol])); } catch { /* storage blocked */ } wake(); } fade();
 };
-for (const n of ['pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.cx.state !== 'running') wake(); }, { capture: true, passive: true });
+for (const n of ['click', 'pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.cx.state !== 'running') wake(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!sound.cx) return; fade(.05); if (document.hidden) setTimeout(() => { if (document.hidden) sound.cx.suspend().catch(() => {}); }, 300); else wake(); });
 $('mute').onclick = () => setSound(!sound.on); $('sndon').onchange = e => setSound(e.target.checked); $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
 { let v = null; try { v = JSON.parse(localStorage.getItem('open-ocean-sound')); } catch { /* storage blocked */ } setSound(v ? !!v[0] : true, v ? Math.max(0, Math.min(100, +v[1] || 0)) : 70, false); }
@@ -1464,6 +1467,10 @@ $('mute').onclick = () => setSound(!sound.on); $('sndon').onchange = e => setSou
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
   if (own && !app && (ios || /^((?!chrome|android).)*safari/i.test(ua))) { $('installtip').textContent = ios ? 'To install it as an app, open Share and choose Add to Home Screen.' : 'To install it as an app, open the File menu and choose Add to Dock.'; $('installtip').hidden = false; }
 }
+// phones only allow sound after a tap, and dragging the helm is not one: so there the game waits for a tap on the button, which also hides the first moments of settling in
+const begin = () => { document.documentElement.classList.add('ready'); $('msg').classList.add('gone'); };
+const ready = () => { if (!matchMedia('(pointer:coarse)').matches) return begin(); $('load').hidden = true; $('say').textContent = 'Drag the round helm to drive, and the view to look around.'; $('start').hidden = false; };
+$('start').onclick = () => { wake(); begin(); };
 const loaded = (p, t) => { $('loadbar').style.width = p + '%'; if (t) say(t); };
 show();
 const hot = window.claude?.hot;                       // keep the sliders when a new version loads
@@ -1511,7 +1518,7 @@ showGfx();
 { let v, t; try { v = localStorage.getItem('open-ocean-craft'); t = localStorage.getItem('open-ocean-trim'); } catch { /* storage blocked */ } setTrim(QA.trim ?? !!t); setCraft(QA.craft || window.claude?.hot?.data?.craft || v || 'cruiser'); }
 { let v; try { v = localStorage.getItem('open-ocean-style'); } catch { /* storage blocked */ } setStyle(QA.style || window.claude?.hot?.data?.style || v || 'real'); }
 
-main().catch(e => { console.error(e); $('load').hidden = true; $('msg').classList.remove('gone'); say(e.userText || 'The simulation could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.'); });
+main().catch(e => { console.error(e); $('load').hidden = $('start').hidden = true; $('msg').classList.remove('gone'); say(e.userText || 'The simulation could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.'); });
 
 async function main() {
   const fail = t => { throw Object.assign(new Error(t), { userText: t }); };
@@ -1529,7 +1536,7 @@ async function main() {
   const want = ['float32-filterable', 'depth-clip-control', 'depth32float-stencil8', 'indirect-first-instance', 'rg11b10ufloat-renderable', 'bgra8unorm-storage', 'texture-compression-bc', 'core-features-and-limits'];
   const dev = await adapter.requestDevice({ requiredFeatures: want.filter(f => adapter.features.has(f)) });
   let lost = false;
-  dev.lost.then(() => { lost = true; $('load').hidden = true; $('msg').classList.remove('gone'); say('The graphics card was reset. Reload the page to restart the simulation.'); });
+  dev.lost.then(() => { lost = true; $('load').hidden = $('start').hidden = true; $('msg').classList.remove('gone'); say('The graphics card was reset. Reload the page to restart the simulation.'); });
   if (QA.errors) dev.addEventListener('uncapturederror', e => QA.errors.push(e.error.message));
 
   /* ---------- raw WebGPU helpers ---------- */
@@ -1636,6 +1643,11 @@ async function main() {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, .4, 60000);
   camera.position.set(...(QA.cam || [-34, 4.6, 14.5]));
   const ctl = new OrbitControls(camera, cv);
+  // while the view is dragged OrbitControls listens to every finger on the page, so keep the ones on the helm and buttons away from it
+  for (const t of ['pointermove', 'pointerup', 'pointercancel']) $('ui').addEventListener(t, e => e.stopPropagation());
+  // and stop iOS from taking a finger on the helm and one on the view for a pinch of the page
+  for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault());
+  for (const b of [cv, $('stick')]) b.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
    ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 7; ctl.maxDistance = 160; ctl.maxPolarAngle = 1.62; ctl.rotateSpeed = .5;
 
   const ext = (t, aniso = 1) => { const x = new T.ExternalTexture(t); x.type = T.HalfFloatType; x.wrapS = x.wrapT = T.RepeatWrapping; x.minFilter = t.mipLevelCount > 1 ? T.LinearMipmapLinearFilter : T.LinearFilter; x.magFilter = T.LinearFilter; x.anisotropy = aniso; x.generateMipmaps = false; x.image = { width: t.width, height: t.height }; return x; };
@@ -2016,7 +2028,7 @@ async function main() {
     // flush leftover drag momentum so it does not carry into the next camera
     ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; ctl.enabled = !deck;
     ctl.minPolarAngle = iso ? ISO_POLAR : .05; ctl.maxPolarAngle = iso ? ISO_POLAR : 1.62; ctl.minDistance = iso ? 9 / (2 * tan(ISO_FOV)) : craft === 'sail' ? 3.5 : 7; ctl.maxDistance = iso ? 170 / (2 * tan(ISO_FOV)) : 160;
-    for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); { const t = $('v-' + v).textContent; $('cam').textContent = t === 'Isometric' ? 'Iso' : t; $('cam').setAttribute('aria-label', `Camera: ${t}. Change camera`); }
+    for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); { const t = $('v-' + v).textContent; $('cam').setAttribute('aria-label', `Camera: ${t}. Change camera`); }
     resetView();
   };
   // held buttons and keys turn, tilt and zoom; in isometric each press turns an eighth of a circle
@@ -2389,9 +2401,10 @@ async function main() {
     ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / tall() * 2), camera); plane.constant = -probe[1];
     if (ray.ray.intersectPlane(plane, hit) && Math.max(Math.abs(hit.x - rip.x), Math.abs(hit.z - rip.z)) < 58) brush.set([hit.x, hit.z, r, s], 0);
   };
-  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; if (deck) cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) poke(e, .6, -1.9); down = null; });
-  cv.addEventListener('pointermove', e => { if (deck && down) { lookX += e.movementX * .003; lookY = T.MathUtils.clamp(lookY + e.movementY * .002, -.7, .7); } if (!down && e.pointerType !== 'touch') poke(e, .32, -.35); });
+  cv.addEventListener('pointerdown', e => { if (down) return; down = [e.clientX, e.clientY, e.clientX, e.clientY]; down.id = e.pointerId; if (deck) cv.setPointerCapture(e.pointerId); });
+  for (const t of ['pointercancel', 'lostpointercapture']) cv.addEventListener(t, e => { if (down?.id === e.pointerId) down = null; });
+  cv.addEventListener('pointerup', e => { if (down?.id !== e.pointerId) return; if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) poke(e, .6, -1.9); down = null; });
+  cv.addEventListener('pointermove', e => { if (deck && down?.id === e.pointerId) { lookX += (e.clientX - down[2]) * .003; lookY = T.MathUtils.clamp(lookY + (e.clientY - down[3]) * .002, -.7, .7); down[2] = e.clientX; down[3] = e.clientY; } if (!down && e.pointerType !== 'touch') poke(e, .32, -.35); });
 
   /* ---------- resolution follows the frame rate ---------- */
   const dpr = devicePixelRatio || 1; let slow = 16, tick = 0, strain = 0;
@@ -2447,7 +2460,7 @@ async function main() {
       if (gfx.quality === 'auto' && !document.hidden && !QA.n) { strain = slow > (gfx.cap === '30' ? 42 : 26) && (scale <= .72 || gfx.res !== 'auto') ? strain + 1 : 0; const i = LEVELS.indexOf(level); if (strain >= 3 && i > 0) { strain = 0; level = LEVELS[i - 1]; retune(); } }
     }
     frames++; busy++;
-    dev.queue.onSubmittedWorkDone().then(() => { busy--; if (++done === 3 && !lost) { $('msg').classList.add('gone'); } QA.frames = done; }, () => {});
+    dev.queue.onSubmittedWorkDone().then(() => { busy--; if (++done === 3 && !lost) ready(); QA.frames = done; }, () => {});
     QA.probe = probe; QA.K = K; QA.rig = rig; QA.stick = stick; QA.C = { view, p: camera.position.toArray(), t: ctl.target.toArray(), fov: camera.fov, lookX, turn: cam.turn }; QA.ready = U.ready.value;
   };
   // graphics settings changed: rebuild only what differs
