@@ -8,7 +8,7 @@ The interface is a **cursed ship's log**: worn parchment, tarnished brass, magic
 
 ## The three styles that exist
 
-The game has Realistic, Ink and Painted. **Proposed:** Painted is the main style of the roguelite, because its blue-black seas, brooding clouds and brush strokes are closest to the direction. It is what a new player starts in, in both modes. The other two stay as options.
+The game has Realistic, Ink and Painted. **Agreed:** Painted, turned to dark fantasy, is the main style, because its blue-black seas, brooding clouds and brush strokes are closest to the direction. It is what a new player starts in, in both modes. The other two stay as options.
 
 **Open:** whether all three must be supported in fights. Each one adds checking to every effect. Recommended: design for Painted, and only require the other two to be readable.
 

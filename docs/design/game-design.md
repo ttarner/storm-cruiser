@@ -19,7 +19,7 @@ The ships differ by three times in speed, so distances and enemy speeds are writ
 
 | Ship in the game today | Measured speed | `Vref` (Proposed) |
 | --- | --- | --- |
-| Sailing boat, wind 11 m/s, 130° off the wind | 7.7 kn, 4.0 m/s | 4 m/s |
+| Sailing boat, wind 11 m/s, 130° off the wind | 7.7 kn, 4.0 m/s | 7 m/s, magic adds the rest (4 felt slow when played) |
 | Windsurfer, wind 11 m/s, 130° off the wind | 27.5 kn, 14.1 m/s | 9 m/s |
 | Cabin cruiser, flat water, full throttle | 27 kn, 14.0 m/s (from the drag formula) | 10 m/s |
 
@@ -82,13 +82,13 @@ The spells below are Proposed. All of them act on wind or water where they can. 
 
 | Spell | Family | Effect | Recharge |
 | --- | --- | --- | --- |
-| Rogue wave | Attack | A wave rolls ahead: 40 damage, pushes ships back | 12 s |
+| Rogue wave | Attack | A wave rolls 96 m ahead: 40 damage, pushes ships back | 12 s |
 | Chain lightning | Attack | 25 damage, jumps to 4 ships near each other | 9 s |
 | Water shield | Defence | Absorbs 30 damage for up to 4 s | 14 s |
 | Fog bank | Defence | Enemies lose their aim for 5 s | 16 s |
 | Cursed wind | Boost | 6 s: 30% faster ship, 40% faster basic attacks, 25% more damage taken | 18 s |
 
-Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, range 45 m.
+Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, range 70 m.
 
 ## Growing during a voyage (Agreed)
 
@@ -120,7 +120,7 @@ Rules for fairness (Proposed):
 
 - Anything that comes up from below shows a shadow for at least 0.9 s first.
 - Enemy shots travel no faster than 2.5 `Vref`, so they can be dodged.
-- Nothing appears on screen without a warning or closer than 12 m.
+- Nothing appears on screen without a warning or closer than 20 m.
 - At most 40 enemies are active on a phone. See [technical design](technical-design.md).
 
 ## Bosses

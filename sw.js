@@ -1,4 +1,4 @@
-// Storm Cruiser, offline copy, version 3. The game itself comes from the network when there is one, so updates arrive at once.
+// Storm Cruiser, offline copy, version 4. The game itself comes from the network when there is one, so updates arrive at once.
 // The 3D engine and the font have fixed addresses, so the saved copy is used first.
 const NAME = 'storm-cruiser-2';
 const GAME = ['fleet', 'trial', 'voyage', 'scene', 'shapes', 'run', 'storm', 'enemies', 'spells', 'route', 'screen'].map(f => `game/${f}.js`);

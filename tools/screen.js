@@ -28,7 +28,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
   const SCENE = {
     fight: { hull: 74, spells: [{ id: 'wave', cool: 0 }, { id: 'shield', cool: 8.4 }], dodge: { cool: 1.5, safe: 0 } },
     storm: { hull: 22, along: 420, storm: 431, inStorm: true, spells: [{ id: 'lightning', cool: 0 }, { id: 'shield', cool: 0 }] },
-    choice: { phase: 'choosing', offer: 'lightning' }, sunk: { phase: 'sunk', cause: 'tentacles', hull: 0, t: 187, visited: ['repair'] }, won: { phase: 'won', along: 960, storm: 800, t: 262, visited: ['repair', 'spell'] },
+    choice: { phase: 'choosing', offer: 'lightning' }, sunk: { phase: 'sunk', cause: 'tentacles', hull: 0, t: 187, visited: ['repair'] }, won: { phase: 'won', along: 1400, storm: 1320, t: 214, visited: ['repair', 'spell'] },
   };
   if (process.argv[2] === 'pictures') {
     for (const [w, h] of SIZES.slice(0, 3)) {
@@ -50,7 +50,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
         return { least, who, keep, min: Math.min(...box('#vs .pad button').map(r => Math.min(r.w, r.h))), out: all.filter(r => r.x < 0 || r.y < 0 || r.r > innerWidth || r.b > innerHeight).length, ship: at('ship'), storm: at('front'), goal: at('goal') };
       });
       check(m.min >= 64 && m.keep >= 12 && m.least >= 6 && !m.out, `${name}: smallest button ${m.min}, controls ${m.keep.toFixed(0)} px apart, nearest of all ${m.least.toFixed(0)} (${m.who}), ${m.out} cut off`);
-      check(Math.abs(m.ship - 420 / 960) < .005 && Math.abs(m.storm - 431 / 960) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
+      check(Math.abs(m.ship - 420 / 1400) < .005 && Math.abs(m.storm - 431 / 1400) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
       const near = await p.evaluate(() => {
         held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*'); let least = 1e9, cut = 0;
         for (let a = 0; a < 360; a += 5) for (const b of [0, 8, 90, 180]) {

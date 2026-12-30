@@ -1,11 +1,11 @@
 // What the ship throws back: the automatic bolt, rogue wave, water shield and chain lightning. Pure rules, no drawing.
 import { canHit, radius, strike, LONGBOAT } from './enemies.js';
 
-export const SHOT = { harm: 10, every: .9, range: 45, speed: 30, r: .6 };                 // 7.5 Vref: enemy shots must be slow enough to dodge, the player's need not
+export const SHOT = { harm: 10, every: .9, range: 70, speed: 52, r: .6 };                 // 7.5 Vref: enemy shots must be slow enough to dodge, the player's need not
 export const SPELLS = {
-  wave: { cool: 12, harm: 40, speed: 14, life: 4, half: 13, deep: 4, push: 12 },          // 56 m ahead, 26 m wide; the push starts at 12 m/s and dies away over 8 m
+  wave: { cool: 12, harm: 40, speed: 24, life: 4, half: 13, deep: 4, push: 18 },          // 96 m ahead, 26 m wide; the push starts at 18 m/s and dies away over 12 m
   shield: { cool: 14, hp: 30, life: 4 },
-  lightning: { cool: 9, harm: 25, range: 45, jump: 18, foes: 4 },
+  lightning: { cool: 9, harm: 25, range: 70, jump: 18, foes: 4 },
 };
 
 function nearest(run, x, z, range, skip) {

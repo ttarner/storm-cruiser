@@ -1,5 +1,5 @@
 // The storm that chases from behind. Its front is a value of `along`, metres from the start line. Pure rules, no drawing.
-export const STORM = { from: -70, slow: .94, fast: 1, over: 300, drain: 4 };          // metres, shares of Vref, seconds, hull a second
+export const STORM = { from: -90, slow: .96, fast: .98, over: 220, drain: 4 };          // metres, shares of Vref, seconds, hull a second
 
 export const stormSpeed = (t, vref) => vref * (STORM.slow + (STORM.fast - STORM.slow) * Math.min(1, Math.max(0, t / STORM.over)));
 
