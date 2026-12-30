@@ -2057,7 +2057,7 @@ async function main() {
   $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; plotter.forget(); resetView(); };
   // wind where you are: gusts drift past, and islands leave a calm patch behind them
   let WX = Math.cos(wind.dir), WZ = Math.sin(wind.dir), seaSet = wind.sea;
-  const vane = dt => { windStep(wind, S, dt); WX = Math.cos(wind.dir); WZ = Math.sin(wind.dir); if (Math.abs(turnTo(seaSet, wind.sea)) > .008) { seaSet = wind.sea; dirtySea = true; } }; QA.vane = vane; QA.wind = wind; QA.sound = sound; QA.S = S; QA.redo = () => { dirtySea = dirtySky = true; };
+  const vane = dt => { windStep(wind, S, dt); if (magic.wind !== null) wind.dir = turnTo(0, magic.wind); WX = Math.cos(wind.dir); WZ = Math.sin(wind.dir); if (Math.abs(turnTo(seaSet, wind.sea)) > .008) { seaSet = wind.sea; dirtySea = true; } }; QA.vane = vane; QA.wind = wind; QA.sound = sound; QA.S = S; QA.redo = () => { dirtySea = dirtySky = true; };
   const windAt = (x, z) => { const a = (x - wind.ox * .7) * .853 + (z - wind.oz * .7) * .523, b = (z - wind.oz * .7) * .853 - (x - wind.ox * .7) * .523; let hide = 0; for (const d of [15, 35, 60, 95, 140]) { const g = groundAt(x - WX * d, z - WZ * d); if (g > .5) hide = Math.max(hide, (g + 5 - d * .07) / 9); } return S.wind * wind.gust * (1 + .12 * Math.sin(a * .045 + Math.sin(b * .03)) + .06 * Math.sin(a * .13 + b * .06)) * (1 - .72 * Math.max(0, Math.min(1, hide))); };
   setView(QA.view || hot?.data?.view || 'chase');
   recraft = () => {
@@ -2071,19 +2071,30 @@ async function main() {
     sail: { spec: boardSpec, drag: boardDrag, side: 2.6, grav: 4.2, roll: 2, k: 60, c: 11, rest: .01, pk: 60, pc: 11, pg: .9, trim: .02, rk: 50, rc: 10, rg: .6, turn: .055, heel: 0, len: 1.1, nose: .12, back: 1.6, easy: 4 },
     yacht: { spec: yachtSpec, drag: hullDrag, side: 1.9, grav: 2.4, roll: .5, k: 16, c: 5.5, rest: .02, pk: 12, pc: 4.6, pg: .75, trim: 0, rk: 9, rc: 3.4, rg: .45, turn: .02, heel: .40, len: 3.6, nose: .55, back: .35, easy: 1.8 },
   };
+  // for a voyage only: with pace 0 and wind null the boats sail exactly by the real wind. pace is the speed wanted straight downwind; wind the angle it must blow towards; gust throws the sailing boat sideways, side < 0 to port
+  let toss = null;
+  const magic = QA.magic = { pace: 0, wind: null, gust(side) { if (!side || craft !== 'yacht' || toss && toss.t < .35) return false; const k = Math.sign(side); toss = { t: 0, k, x: -Math.sin(K.h) * k, z: Math.cos(K.h) * k }; return true; } };
+  // the throw moves the boat but not its own speed, so the course and pace are still there when it ends. It stops short of ground or the buoy, unless that lies behind
+  const slide = d => {
+    const p = t => { t = Math.min(1, t / .35); return t * t * (3 - 2 * t); }, m = 17 * (p(toss.t + d) - p(toss.t)), c = Math.cos(K.h), s = Math.sin(K.h); if ((toss.t += d) > .8) return void (toss = null); if (!m) return;
+    const near = (x, z) => { let g = -99; for (const a of [3.7, 1.2, -.4, -3.6]) for (const b of [0, 1.6]) g = Math.max(g, groundAt(x + a * c + b * toss.x, z + a * s + b * toss.z) + (a > 3 ? .6 : a < -3 ? 1.1 : 1.8) - Math.min(0, K.wl || 0)); const a = T.MathUtils.clamp(-(x * c + z * s), -3.8, 3.6); return Math.max(g, 2.9 - Math.hypot(x + a * c, z + a * s)); };
+    const x = K.x + toss.x * m, z = K.z + toss.z * m, n = near(x, z); if (n > 0 && n > near(K.x, K.z)) toss.t = Math.max(toss.t, .35); else { K.x = x; K.z = z; }
+  };
   const sail = (dt, thr, rud, hb, hs, avg, sp, sr, dw) => {
     const F = FEEL[craft], keel = craft === 'yacht';
-    const ss = T.MathUtils.smoothstep, tw = rig.tw += (windAt(K.x, K.z) - rig.tw) * Math.min(1, dt * 1.5), d = dt / 6;
+    const ss = T.MathUtils.smoothstep, real = rig.tw += (windAt(K.x, K.z) - rig.tw) * Math.min(1, dt * 1.5), d = dt / 6;
+    const tw = magic.pace ? Math.max(real, magic.pace * 3.35 + real * .2) : real, quick = magic.pace && keel ? 1.5 : 1;       // magic: the sails feel a stronger wind than there is, and the helm answers faster
     for (let i = 0; i < 6 && dt; i++) {
-      K.rud += (rud - K.rud) * Math.min(1, d * (keel ? 2.6 : 5)); K.thr += (thr - K.thr) * Math.min(1, d * (keel ? 1.6 : 4));
+      K.rud += (rud - K.rud) * Math.min(1, d * (keel ? 2.6 : 5) * quick); K.thr += (thr - K.thr) * Math.min(1, d * (keel ? 1.6 : 4));
       const c = Math.cos(K.h), s = Math.sin(K.h); let u = K.vx * c + K.vz * s, w = -K.vx * s + K.vz * c; const wa = WX * tw * c + WZ * tw * s, wb = -WX * tw * s + WZ * tw * c, dry = ss(K.y - avg, .3, .7);
       rig.from = Math.atan2(-wb, -wa); const [fx, fz] = sailStep(rig, wa - u, wb - w, tw, rig.from, rigTrim ? thr : Math.max(0, K.thr), rigTrim, d, F.spec); rig.fx = fx; rig.fz = fz;
       u += (fx - F.drag(u) * (1 - dry) - F.grav * K.pit * (1 - dry) + (rigTrim ? 0 : Math.min(0, K.thr) * (u > -.6 ? F.back : 0))) * d; w += (fz - (F.side + .9 * Math.abs(u)) * w * (1 - dry) - F.roll * sr) * d;
       rig.plane = keel ? 0 : ss(u, 3.2, 6); const bite = keel ? .13 + .36 * Math.tanh(Math.abs(u) / 2.2) : .55 * (1 - Math.tanh(Math.abs(u) / 2.5)) + (u < 0 ? .3 : .82) * Math.tanh(Math.abs(u) / 3.5) * (1 - .35 * ss(u, 7, 15));   // slow: swing the board round with the rig; fast: carve on the rail; blown backwards: still turns, or it would be stuck facing the wind
-      K.r += (K.rud * bite * (1 - .8 * dry) - K.r) * Math.min(1, d * F.easy); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * d; K.z += K.vz * d; K.u = u;
-      K.vy += Math.max(-9.8, Math.min(30, F.k * (avg + F.rest + rig.plane * .05 - K.y) - F.c * (K.vy - dw))) * d; K.y += K.vy * d;
+      K.r += (K.rud * bite * quick * (1 - .8 * dry) - K.r) * Math.min(1, d * F.easy * quick); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * d; K.z += K.vz * d; K.u = u; if (toss) slide(d);
+      const hug = toss ? 5 : 1;                                                // thrown across the waves it has to follow them closely
+      K.vy += Math.max(-9.8 * hug, Math.min(30 * hug, F.k * hug * (avg + F.rest + rig.plane * .05 - K.y) - F.c * Math.sqrt(hug) * (K.vy - dw))) * d; K.y += K.vy * d;
       K.wp += (F.pk * (T.MathUtils.clamp(sp, -.45, .45) * F.pg + rig.plane * .035 + F.trim - K.pit) - F.pc * K.wp) * d * (1 - .7 * dry); K.pit += K.wp * d;
-      K.wr += (F.rk * (T.MathUtils.clamp(-sr, -.4, .4) * F.rg + K.r * Math.min(u, 9) * F.turn + F.heel * T.MathUtils.clamp(fz * F.spec.mass / F.spec.cap, -1.1, 1.1) - K.rol) - F.rc * K.wr) * d; K.rol += K.wr * d;
+      K.wr += (F.rk * (T.MathUtils.clamp(-sr, -.4, .4) * F.rg + K.r * Math.min(u, 9) * F.turn + F.heel * T.MathUtils.clamp(fz * F.spec.mass / F.spec.cap, -1.1, 1.1) + (toss && toss.t < .35 ? toss.k * .5 : 0) - K.rol) - F.rc * K.wr) * d; K.rol += K.wr * d;
     }
     return Math.max(0, hb - K.y - F.len * Math.sin(K.pit) - F.nose);
   };
