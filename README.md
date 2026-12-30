@@ -27,7 +27,7 @@ To install it as an app with its own icon, use the install button in the address
 
 ## Art styles
 
-Realistic, Ink (bold comic outlines and flat colour) and Painted (turquoise seas, sculpted clouds and brush strokes). Switch at any time.
+Realistic, Ink (bold comic outlines and flat colour) and Painted (a dark fantasy oil painting: blue-black seas, brooding clouds and brush strokes, the one you start in). Switch at any time.
 
 ## Sailing
 

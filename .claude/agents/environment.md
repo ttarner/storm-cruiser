@@ -44,7 +44,7 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 - **Shallow water calms the waves** by the same curve in `lull` and `wgsl-vert`, scaled by `shelf`, which grows with `Hs` so that a trough never uncovers the sea bed.
 - **`tools/physics.js` runs the page's own `sail()`** by cutting it out between `const FEEL =` and `const drive = dt`, with stand-ins for `K`, `rig`, the wind, `groundAt`, `QA` and `T.MathUtils`. That stretch also holds `magic`. If `sail()` starts using something new, add it there.
 - **Uniform layouts:** `dSea`, `brush` and `skyData` are filled by index and must match the structs in WGSL.
-- **Three art styles** share the shaders through `ink.x`: 0 realistic, 1 ink, 2 painted. Sea, sky, land, plants, haze and boats each branch on it. Any change to colour or light needs checking in all three.
+- **Three art styles** share the shaders through `ink.x`: 0 realistic, 1 ink, 2 painted (up to 2.5 near sunrise, so test it with `> 1.5`). Painted takes all its colours through `mood()`: day, dusk, dawn, gale, thunderstorm. Sea, sky, land, plants, haze and boats each branch on it. Any change to colour or light needs checking in all three.
 - **Sound** reads wind, wave height, rain, speed, throttle and sail luffing in `listen()`. If you change what those mean, change it too.
 - **A new craft** touches: `CRAFTS`, `#crafts`, `recraft`, `boatPts`, `FEEL` or `drive`, grounding depths and the buoy collision, `U.cr` and its branches in `wgsl-frag`, camera distances, the wake `brush`, spray, and sound.
 
