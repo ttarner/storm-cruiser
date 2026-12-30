@@ -36,7 +36,7 @@ Milestone > task > ticket, kept on GitHub with `node tools/tickets.js`. Statuses
 4. Move to `testing`: tester checks it. New bugs that are not part of the ticket become their own tickets.
 5. Commit with `Refs #N`, push, check the live site, comment on the ticket with what was done and what was not checked, then move it to `done`. A task is done when its tickets are; a milestone when its goal is true in the game.
 
-One ticket at a time changes `index.html`: it is a single file and two agents editing it will clash. Design, planning and testing can run beside it.
+One ticket at a time changes `index.html`: it is a single file and two agents editing it will clash. Tickets that only touch different modules under `game/` can run beside each other. Design, planning and testing can run beside it.
 
 ## Keep it light
 

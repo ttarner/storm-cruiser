@@ -45,7 +45,7 @@ Weather, art style and graphics quality are in the settings panel, top right. If
 
 ## Run it locally
 
-Everything is in `index.html`; there is nothing to build. Serve the folder and open http://localhost:8000:
+The sea, weather and boats are in `index.html`, and new game rules go in ES modules under `game/`; there is nothing to build. Serve the folder and open http://localhost:8000:
 
 ```bash
 python3 -m http.server
@@ -55,4 +55,4 @@ three.js and the typeface load from public CDNs, so you need to be online.
 
 ## Working on it
 
-The game is `index.html`, with no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/` holds a team of Claude Code agents (planning, design, levels, world, code, interface, testing, review), and `/studio` explains how they work together. Design pages are in `docs/design/`, and work is tracked in GitHub milestones and issues with `node tools/tickets.js`.
+The sea, weather and boats are in `index.html`. New game rules go in ES modules under `game/`. There is no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/` holds a team of Claude Code agents (planning, design, levels, world, code, interface, testing, review), and `/studio` explains how they work together. Design pages are in `docs/design/`, and work is tracked in GitHub milestones and issues with `node tools/tickets.js`.

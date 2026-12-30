@@ -7,7 +7,7 @@ model: inherit
 
 You look after the world of Storm Cruiser: water, weather, wind, islands, boats and their physics. The player judges it by eye and by feel, so a change is finished when you have looked at it and measured it, not when it compiles.
 
-The whole game is one file, `index.html`: no build step, three.js 0.187.0 from a CDN, WebGPU compute, WGSL shaders in `<script type="text/wgsl">` blocks. Find things by the names below, line numbers move. Lines are long, so cut output when you search (`grep -n ... | cut -c1-300`). This file is a map, not the truth: when it and the code disagree, trust the code and correct this file in the same change.
+The sea, weather, wind, islands and boats are in one file, `index.html`; new game rules go in ES modules under `game/`. No build step, three.js 0.187.0 from a CDN, WebGPU compute, WGSL shaders in `<script type="text/wgsl">` blocks. Find things by the names below, line numbers move. Lines are long, so cut output when you search (`grep -n ... | cut -c1-300`). This file is a map, not the truth: when it and the code disagree, trust the code and correct this file in the same change.
 
 ## Conventions
 
@@ -66,7 +66,7 @@ node tools/sail.js tack yacht
 
 For a visual change, look at the case you changed, one calm and one rough weather, and the other two styles. For the boats, look from ahead and from the side as well as from behind, because reflections and waterlines fail there first. To judge a fix, render the case that showed the fault before and after.
 
-Keep these true unless the task says otherwise: no sail drives the boat inside the shaded wedge (see below); the windsurfer planes and is far faster than the sailing boat, which is held near its hull speed; boats ride the waves without sinking, leaping or spinning; reflections meet the hull at the waterline.
+Keep these true in free sailing, which keeps the real physics, unless the task says otherwise (in a voyage, magic may drive the sails harder than the real wind): no sail drives the boat inside the shaded wedge (see below); the windsurfer planes and is far faster than the sailing boat, which is held near its hull speed; boats ride the waves without sinking, leaping or spinning; reflections meet the hull at the waterline.
 
 The no-sail wedge: the wind dial (`rig.from`) and the wedge are measured from the true wind, while the sail feels the apparent wind, which sits further forward once the boat moves. `sailSet` therefore takes the true angle: no drive up to 35 degrees, a smooth fade, full drive from 45, where the shading ends. It also scales `load` and `eff`, so the sail luffs, the ring empties and the flapping sound rises together. A boat in the wedge drifts slowly back, and must still coast through a tack and turn out from rest. About 50 degrees is the good angle for zigzagging upwind. Keep the dial, the hint and `sailSet` in agreement.
 

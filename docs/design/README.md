@@ -1,23 +1,65 @@
 # Game design
 
-What the game is, what has been decided, and what is still open. One page per system sits beside this file.
+What the game is, what has been decided, and what is still open. One page per system sits beside this file. Read this first, then only the pages your task needs.
 
 ## The game today
 
 An open sea you can sail freely, in a browser or installed as an app. Three boats (cabin cruiser, windsurfer, sailing boat) with their own handling, wind that shifts and gusts, seven kinds of weather up to a 13 m swell, twelve islands, three art styles, sound. There is no goal, score, enemy, save or progress yet.
 
+## What it becomes
+
+A roguelite of ships and magic. You cross a cursed sea with a storm at your back, and every island is a bet between power and time.
+
+## How to read these pages
+
+- **Agreed:** decided by the user. Build on it.
+- **Proposed:** a suggestion. Fine for a prototype; ask before treating it as final.
+- **Open:** ask the user first.
+- Numbers are starting values to tune by playing, unless a page says they were measured.
+
+## Pages
+
+| Page | Read it for |
+| --- | --- |
+| [concept](concept.md) | The game in one page, and the pillars |
+| [game-design](game-design.md) | Rules and numbers: storm, dodge, spells, enemies, bosses, progress |
+| [level-design](level-design.md) | Routes, islands, rhythm, generation |
+| [technical-design](technical-design.md) | What exists, what must change, performance |
+| [art-and-ui](art-and-ui.md) | Style, colour, screens, controls |
+| [world-and-story](world-and-story.md) | Premise, places, tone, the log |
+| [audio](audio.md) | Storm, warnings, spells, music |
+| [production-plan](production-plan.md) | Milestones and first tickets |
+
+How to take part, and the licence, are in [CONTRIBUTING](../../CONTRIBUTING.md).
+
 ## Decided
 
 - The boats sail by the real wind: no drive within about 35 degrees of it, full drive from 45.
 - Nobody is shown on board.
-- It has to work well on a phone, with one thumb on the helm and another on the view.
-- It becomes a roguelite with magic and fantasy. The description of the game is being written and is not agreed yet.
+- It has to work well on a phone.
+- It is a roguelite with magic, on phone and desktop. The name is Storm Cruiser.
+- Isometric view, moving up the screen. The player decides when to advance.
+- A storm chases from behind instead of a countdown.
+- Basic attacks are automatic; two or three strong spells are cast by hand (to confirm by playing). No mana, only recharge times.
+- Health is the ship's hull, repaired at islands. Each ship has its own dodge.
+- Levels improve what you have; new spells come only from islands, and replace one when the slots are full.
+- A voyage lasts 10 to 15 minutes, boss included.
+- Six enemies in two families, four bosses, ending with the storm itself.
+- Sinking loses spells and levels, keeps shards. Shards mostly unlock things; permanent power stays small.
+- Dark fantasy with soft, rich shapes. The interface is a cursed ship's log.
+- Special islands are shown by icons at the screen edge, with a small chart. No compass strip.
+- Free, open source, no ads, no purchases.
+- In a voyage the camera is fixed: one thumb steers, the other uses spells and dodge. Free sailing keeps the view under the second thumb.
+- In a voyage, magic may drive the sails harder than the real wind. Free sailing keeps the real physics.
+- New game rules live in ES modules under `game/`, with no build step. The sea, weather and boats stay in `index.html`.
+- The code is under the MIT licence.
 - Work is planned as milestones, then tasks, then tickets.
 
 ## Open
 
-- Everything in the description beyond that: who the player is, how fighting works, how long a voyage lasts, the tone, the main art style, and what happens to free sailing. Do not build on these until the user has agreed.
+Ordered by what blocks work first. None of these blocks milestone M1.
 
-## Pages
-
-None yet.
+1. **Free sailing:** stays as its own mode? Suggested: yes. Until this is settled, keep it working.
+2. **Main style:** Painted as the main one, the others only readable?
+3. **Windsurfer:** playable, a secret unlock, or only in free sailing?
+4. **Who the player is:** the ship itself, an unseen captain, or a spirit?

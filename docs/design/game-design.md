@@ -1,0 +1,161 @@
+# Game design
+
+How a voyage plays, with starting numbers. Status words are explained in [concept](concept.md).
+
+## The loop (Agreed)
+
+1. Choose a ship and set sail.
+2. Advance at your own pace while enemies arrive in waves.
+3. Turn aside to islands for spells, repairs and power. Each detour costs time.
+4. Fight the boss at the end of the route.
+5. **Proposed:** after a win, choose the next route from two or three.
+6. When the ship sinks, return to the harbour with your shards and go again.
+
+A voyage is one route. The four routes, in order, are in [level design](level-design.md).
+
+## Reference speed
+
+The ships differ by three times in speed, so distances and enemy speeds are written in units of `Vref`, a ship's normal pace in a voyage. One *boat-second* is the distance covered in one second at `Vref`.
+
+| Ship in the game today | Measured speed | `Vref` (Proposed) |
+| --- | --- | --- |
+| Sailing boat, wind 11 m/s, 130° off the wind | 7.7 kn, 4.0 m/s | 4 m/s |
+| Windsurfer, wind 11 m/s, 130° off the wind | 27.5 kn, 14.1 m/s | 9 m/s |
+| Cabin cruiser, flat water, full throttle | 27 kn, 14.0 m/s (from the drag formula) | 10 m/s |
+
+Sail speeds come from `node tools/physics.js`.
+
+**A trap to avoid:** `Vref` has to be progress *towards the goal*, and running straight downwind is slow. At 11 m/s of wind the sailing boat makes 6.4 kn (3.3 m/s) dead downwind, the windsurfer 10.5 kn (5.4 m/s). Light wind is far slower still. **Agreed:** in a voyage, magic may drive the sails harder than the real wind. **Proposed:** tune it so that each ship reaches `Vref` on the straight line, and wind strength changes the feel and the sea more than the pace. Free sailing keeps today's honest physics.
+
+## The storm
+
+**Agreed:** it chases from behind, replaces a countdown, and damages the hull when it reaches you. You are never asked to go back.
+
+**Proposed:** the wind blows from the storm towards the goal. Running ahead is then downwind for the sailing ships, and turning back means fighting the wind, so the world itself says "forward". The real wind model already makes this true: no sail drives a boat within 35° of the wind.
+
+| Value | Start | Range | Too low | Too high |
+| --- | --- | --- | --- | --- |
+| Route length | 540 boat-seconds | 420 to 660 | No room for choices | Too long for a phone |
+| Storm start, behind the ship | 60 boat-seconds | 30 to 90 | Panic at once | No threat for minutes |
+| Storm speed at the start | 0.65 `Vref` | 0.5 to 0.8 | No pressure | Nobody visits islands |
+| Storm speed after 12 minutes | 0.95 `Vref`, rising evenly | 0.85 to 1.0 | The end is slack | Mistakes cannot be recovered |
+| Hull damage inside the storm | 4 a second | 2 to 8 | Ignored | Instant loss |
+
+With these values a ship at `Vref` reaches the goal in 9 minutes and the storm in 12 minutes 26 seconds. That leaves about **205 seconds to spend on detours**, or roughly five islands at 40 seconds each. A boss of 2 to 3 minutes keeps a voyage inside 10 to 15 minutes.
+
+**Proposed:** at the boss the storm stops and closes round the arena, so the fight is not lost to the clock.
+
+## Moving and dodging
+
+**Agreed:** free movement ahead and to the sides, no automatic scrolling, and the sea is wider than the screen. Each ship dodges in its own way.
+
+| Ship | Dodge (Agreed) | Character (Proposed) | In the game today |
+| --- | --- | --- | --- |
+| Sailing ship | A gust throws it sideways | Balanced, the first ship | Yes, the sailing boat |
+| Oared galley | A hard turn on the spot | Nimble, light hull | No |
+| Motor ship | A burst of throttle ahead | Armoured, slow to turn | Yes, the cabin cruiser |
+
+The windsurfer also exists in the game. **Open:** whether it becomes a playable ship.
+
+| Dodge value (Proposed) | Start | Range |
+| --- | --- | --- |
+| Time | 0.35 s | 0.25 to 0.5 |
+| Distance | 2 hull lengths | 1.5 to 3 |
+| No damage during | 0.3 s | 0.2 to 0.4 |
+| Recharge | 4 s | 2.5 to 6 |
+
+The biggest risk in the design is a ship that feels slow and helpless. A dodge must start within 0.1 s of the press, whatever the waves are doing.
+
+## Hull (Agreed)
+
+Hull is the ship's health. Hits, the storm and running aground lower it; islands repair it. There is no mana: spells have recharge times only.
+
+Starting hull, Proposed: 100 for the sailing ship, 80 for the galley, 130 for the motor ship. Passive upgrades and barriers can absorb or reduce damage.
+
+## Attacks and spells
+
+**Agreed:** basic attacks fire by themselves; two or three strong spells are cast by hand; the three families are attack, defence and boost. This split is provisional until it has been played.
+
+**Proposed:** start with **two** spell slots on every platform. Three spells and a dodge make four buttons for one thumb.
+
+The spells below are Proposed. All of them act on wind or water where they can. Damage is in hull points.
+
+| Spell | Family | Effect | Recharge |
+| --- | --- | --- | --- |
+| Rogue wave | Attack | A wave rolls ahead: 40 damage, pushes ships back | 12 s |
+| Chain lightning | Attack | 25 damage, jumps to 4 ships near each other | 9 s |
+| Water shield | Defence | Absorbs 30 damage for up to 4 s | 14 s |
+| Fog bank | Defence | Enemies lose their aim for 5 s | 16 s |
+| Cursed wind | Boost | 6 s: 30% faster ship, 40% faster basic attacks, 25% more damage taken | 18 s |
+
+Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, range 45 m.
+
+## Growing during a voyage (Agreed)
+
+1. Beaten enemies leave experience.
+2. Each level offers one of three upgrades **for spells and attacks you already have**.
+3. **New spells are found only on islands.**
+4. When the slots are full, the player chooses which spell to replace, and loses the upgrades on the old one. Keeping the old spell is always allowed.
+
+Rule 3 is what makes a detour worth the risk. Do not add new spells to the level-up choices.
+
+**Proposed:** a level needs `8 + 6 × (level − 1)` experience, so level 8 takes 182 in total and level 10 takes 288. Aim for 8 to 10 levels in a voyage. The game pauses while the player chooses.
+
+Upgrades should change what a spell does, not only its numbers. Examples: the rogue wave leaves a calm lane behind it; chain lightning also strikes the water and slows ships; the water shield bursts when it breaks.
+
+## Enemies
+
+**Agreed:** six enemies in two families. Ships stay on the surface, are seen coming and attack from a distance. Monsters come up from the water, sometimes close, and attack at short range. Behaviour and order of appearance are Agreed; numbers are Proposed.
+
+| Enemy | Family | Behaviour | Hull | Damage | Speed | Experience |
+| --- | --- | --- | --- | --- | --- | --- |
+| Damned longboats | Ship | Come in groups of 4 to 6, straight at you | 15 | 6 on contact | 0.9 `Vref` | 1 |
+| Ghost galleon | Ship | Keeps its distance, fires broadsides | 90 | 5 a ball, 5 balls | 0.6 `Vref` | 8 |
+| Rammer | Ship | Takes aim for 1.2 s, then charges in a line | 50 | 20 | 1.8 `Vref` in a charge | 4 |
+| Predator pack | Monster | Circles, then bites the sides | 12 each, 5 in a pack | 5 a bite | 1.2 `Vref` | 1 each |
+| Tentacles | Monster | Rise from a shadow and block the way | 40 | 12 | Fixed | 3 |
+| Sea serpent | Monster | Dives and comes up ahead of you | 120 | 18 | 1.1 `Vref` | 10 |
+
+Rules for fairness (Proposed):
+
+- Anything that comes up from below shows a shadow for at least 0.9 s first.
+- Enemy shots travel no faster than 2.5 `Vref`, so they can be dodged.
+- Nothing appears on screen without a warning or closer than 12 m.
+- At most 40 enemies are active on a phone. See [technical design](technical-design.md).
+
+## Bosses
+
+**Agreed:** four bosses, one at the end of each route, starting with the ghost ship and ending with the storm itself. The order of the middle two and the fight details are Proposed.
+
+| Order | Boss | The fight | What it tests |
+| --- | --- | --- | --- |
+| 1 | Ghost ship | Moves like you and fires broadsides | Reading shots and dodging |
+| 2 | Tide witch | Stays on a fortress island, raises waves and turns the currents | Holding a course |
+| 3 | Leviathan | Dives, surfaces, fills much of the screen | Position and spell timing |
+| 4 | The storm | Takes a face and strikes from every side | Everything learned so far |
+
+The storm cannot be fought before the last route. Until then it can only be outrun.
+
+## Between voyages (Agreed)
+
+Sinking loses the voyage's spells and levels. **Shards** recovered from wrecks are kept and spent at the harbour.
+
+- **Mostly unlocks:** ships, spells that can then appear on islands, new kinds of island.
+- **A few small permanent upgrades,** such as a little more hull. Players should win because they got better, not because they played longer.
+
+**Proposed:** all permanent upgrades together never add more than 20% hull or 10% damage. A first voyage earns enough for one unlock.
+
+## Ways it can go wrong
+
+| Risk | Sign | First thing to try |
+| --- | --- | --- |
+| The ship feels heavy | Players take hits they saw coming | Faster dodge, less inertia in a voyage |
+| Islands ignored | Fewer than 2 visits a voyage | Slower storm, better rewards |
+| Islands automatic | Every island visited, every time | Faster storm, islands further apart |
+| Waiting for experience | Players hover in front of the storm | Fewer enemies near the storm |
+| Unreadable screen | Hits from things not noticed | Fewer enemies, stronger shot colour |
+
+## Open
+
+- Does free sailing stay as its own mode? Recommended: yes, as a calm "Open sea" entry in the menu.
+- Is the windsurfer a playable ship, a secret unlock, or only in free sailing?
