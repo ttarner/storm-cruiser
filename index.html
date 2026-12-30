@@ -20,14 +20,14 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:calc(100% + var(--grow,0px))}
 body{margin:0;background:#0b2a35;color:var(--ink);font:17px/1.35 "Sofia Sans Semi Condensed","Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
-#sea{position:absolute;left:0;top:0;width:100%!important;height:calc(100% + var(--gap))!important;display:block;touch-action:none;outline:none}
+#sea{position:absolute;left:0;top:0;width:100%!important;height:var(--sea,100%)!important;display:block;touch-action:none;outline:none}
 button,select{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;min-height:44px;font-weight:600;border-radius:calc(var(--r) - 4px)}
 :focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .card{background:var(--paper);border:var(--edge);border-radius:var(--r);box-shadow:var(--cast)}
 #ui{user-select:none;-webkit-user-select:none}
-#ui>*{position:fixed}
+#ui>*{position:fixed}#box{position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none}
 
 /* chart and instruments */
 #nav{left:calc(var(--g) + var(--sl));top:calc(var(--g) + var(--st));width:176px;overflow:hidden}
@@ -160,7 +160,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:ital,wght@0,400..700;1,400..700&display=swap">
 </head>
 <body>
-<div id="ui">
+<div id="box" aria-hidden="true"></div><div id="ui">
   <section id="nav" class="card" aria-label="Chart and instruments">
     <button id="chart" type="button" aria-expanded="false" aria-label="Enlarge the chart"><canvas id="plot"></canvas></button>
     <dl id="read"><dd class="v"><span id="kn">0</span><small>kn</small><span id="dir">000°</span></dd>
@@ -1221,14 +1221,17 @@ const $ = i => document.getElementById(i), src = i => $(i).textContent;
 const say = t => { $('say').textContent = t; };
 const QA = window.__qa || {};                        // hooks for automated screenshots, unused otherwise
 
-// an iPhone web app is told the page is shorter than the screen by the height of the status bar, which leaves a bare strip below: measure it and fill it
-let barGap = 0, stretch = 0; const tall = () => innerHeight + barGap;
+// an iPhone web app is told the page is shorter than the screen by the height of the status bar, which leaves a bare strip below. Stretch the page to the
+// screen, then measure where the controls are really anchored: once stretched, iOS may anchor them to the full screen while still reporting the short height
+let full = 0; const tall = () => full || innerHeight;
 const fillScreen = () => {
-  if (!navigator.standalone) return; const up = innerHeight > innerWidth, miss = (up ? Math.max : Math.min)(screen.width, screen.height) - innerHeight, was = barGap;
-  barGap = miss > 0 && miss <= 100 ? miss : 0; stretch = up ? Math.max(stretch, barGap) : 0; const st = document.documentElement.style; st.setProperty('--gap', barGap + 'px'); st.setProperty('--grow', stretch + 'px');
-  if (barGap !== was) dispatchEvent(new Event('resize'));
+  if (!navigator.standalone) return; const up = innerHeight > innerWidth, h = (up ? Math.max : Math.min)(screen.width, screen.height), was = full, st = document.documentElement.style, box = $('box');
+  if (h > innerHeight && h - innerHeight <= 100) full = h; else full = 0;
+  if (full) st.setProperty('--grow', full - innerHeight + 'px'); else if (!up) st.setProperty('--grow', '0px');
+  st.setProperty('--sea', tall() + 'px'); st.setProperty('--gap', Math.max(0, tall() - box.getBoundingClientRect().height) + 'px');
+  if (full !== was) dispatchEvent(new Event('resize'));
 };
-fillScreen(); addEventListener('resize', fillScreen); addEventListener('pageshow', () => setTimeout(fillScreen, 400));
+fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEventListener('resize', () => { fillScreen(); setTimeout(fillScreen, 300); }); addEventListener('pageshow', () => setTimeout(fillScreen, 400));
 
 /* ---------- controls ---------- */
 const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
@@ -2093,18 +2096,18 @@ async function main() {
     boat.position.set(K.x, K.y, K.z); boat.rotation.set(T.MathUtils.clamp(K.rol, -.6, .6), -K.h, T.MathUtils.clamp(K.pit, -.5, .5)); boat.updateMatrixWorld(true); U.inv.value.copy(boat.matrixWorld).invert();
     if (yot) { poseYacht(dt, time); boat.updateMatrixWorld(true); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
     if (surf) { poseSurfer(dt, time); boat.updateMatrixWorld(true); rigWorld(); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
-    slamNow = Math.max(slamNow, slam); const u = K.u, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
+    slamNow = Math.max(slamNow, slam); const u = K.u, way = T.MathUtils.smoothstep(u, 1, 4) /* a boat at rest throws no mist, which would hang there like a small cloud */, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
     for (let i = 0; i < n; i++) {                                             // a sheet peeling off the forward chine: many drops, some mist
-      const z = Math.random() < .5 ? 1 : -1, mist = Math.random() < .26, x = .6 + Math.random() * 2.7 - fast * .7, h = HL(tx(x)), up = Math.random() ** 1.6;
+      const z = Math.random() < .5 ? 1 : -1, mist = Math.random() < .26 * way, x = .6 + Math.random() * 2.7 - fast * .7, h = HL(tx(x)), up = Math.random() ** 1.6;
       spit(x, .22 + Math.random() * .12, (h.bc + .1) * z, u * .18 + Math.random(), .9 + up * (1.5 + fast * 1.4 + slam * 3.2), z * (1.4 + Math.random() * (1 + u * .24)), mist ? .2 + Math.random() * .3 : .018 + Math.random() ** 3 * .05, mist ? .5 + Math.random() * .5 : .5 + Math.random() * .7);
     }
     if (surf && dt) {                                                         // a fan of drops off the leeward rail, a rooster tail behind the fin, a splash when the nose digs in
       const m = Math.min(46, (fast * (300 + 260 * Math.abs(K.r)) + Math.min(1, slam * 4) * Math.max(u, 0) * 70) * dt + Math.random()) | 0, side = Math.abs(K.r) > .35 ? Math.sign(K.r) : -rig.s;
-      for (let i = 0; i < m; i++) { const tail = Math.random() < .35, z = Math.random() < .72 ? side : -side, mist = Math.random() < .12; spit(tail ? -1.25 : .1 - Math.random() * .7, .02, tail ? (Math.random() - .5) * .2 : z * .3, u * (tail ? -.05 : .12), .5 + Math.random() ** 1.6 * (tail ? 1.5 : 1.1 + Math.abs(K.r)) + slam * 3, z * (tail ? .3 : 1 + Math.random() * (1 + u * .12)), mist ? .12 + Math.random() * .14 : .009 + Math.random() ** 3 * .028, mist ? .45 : .35 + Math.random() * .45); }
+      for (let i = 0; i < m; i++) { const tail = Math.random() < .35, z = Math.random() < .72 ? side : -side, mist = Math.random() < .12 * way; spit(tail ? -1.25 : .1 - Math.random() * .7, .02, tail ? (Math.random() - .5) * .2 : z * .3, u * (tail ? -.05 : .12), .5 + Math.random() ** 1.6 * (tail ? 1.5 : 1.1 + Math.abs(K.r)) + slam * 3, z * (tail ? .3 : 1 + Math.random() * (1 + u * .12)), mist ? .12 + Math.random() * .14 : .009 + Math.random() ** 3 * .028, mist ? .45 : .35 + Math.random() * .45); }
     }
     if (yot && dt) {                                                          // the bow throws a sheet when it drops into a wave
       const m = Math.min(60, Math.min(1.2, slam * 3) * Math.max(u, .5) * 160 * dt + T.MathUtils.smoothstep(u, 3, 6) * 60 * dt + Math.random()) | 0;
-      for (let i = 0; i < m; i++) { const z = Math.random() < .5 ? 1 : -1, x = 2.4 + Math.random() * 1.5, mist = Math.random() < .2; spit(x, .25 + Math.random() * .3, z * (4.3 - x) * .42, u * .2 + Math.random(), .8 + Math.random() ** 1.6 * (1.4 + slam * 4), z * (1 + Math.random() * 1.8), mist ? .2 + Math.random() * .25 : .016 + Math.random() ** 3 * .045, .5 + Math.random() * .6); }
+      for (let i = 0; i < m; i++) { const z = Math.random() < .5 ? 1 : -1, x = 2.4 + Math.random() * 1.5, mist = Math.random() < .2 * way; spit(x, .25 + Math.random() * .3, z * (4.3 - x) * .42, u * .2 + Math.random(), .8 + Math.random() ** 1.6 * (1.4 + slam * 4), z * (1 + Math.random() * 1.8), mist ? .2 + Math.random() * .25 : .016 + Math.random() ** 3 * .045, .5 + Math.random() * .6); }
     }
     const wn = dt && !surf && !yot && K.thr > .3 ? 90 * K.thr * dt + Math.random() | 0 : 0;
     for (let i = 0; i < wn; i++) spit(-5.35, .2, (Math.random() - .5) * 1.7, -1.4, .7 + Math.random() * 1.6 * K.thr, (Math.random() - .5) * 1.5, Math.random() < .12 ? .16 : .012 + Math.random() ** 3 * .035, .55);
