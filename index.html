@@ -190,7 +190,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
     <div id="p-sky" class="tab" role="tabpanel" aria-labelledby="t-sky"><div id="setbox"><div id="sets" role="group" aria-label="Weather"></div></div><div id="dials"></div></div>
     <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="crafts" class="pics" role="group" aria-label="Boat">
       <button type="button" value="cruiser" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 56h150v28H0z"/><path fill="#fff" d="M26 48h98l-14 18H34z"/><path fill="#0c1a33" d="M29 55h90l-3 4H31z"/><path fill="#fff" d="M48 24h40l12 24H48z"/><path fill="#22343c" d="M54 30h13v11H54zM71 30h14l6 11H71z"/><path fill="#dbeef4" d="M8 68h60v3H8zM86 74h50v3H86z"/></svg><span>Cruiser</span></button>
-      <button type="button" value="sail" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 60h150v24H0z"/><path fill="#d8431c" d="M80 4c4 18 5 36 2 56H62C46 52 50 36 80 4z"/><path fill="#fff3d6" d="M81 22c2 8 2 14 2 22l-31-1c3-8 14-15 29-21z"/><path fill="none" stroke="#14262e" stroke-width="2" d="M80 3c5 20 6 38 2 58M49 46l34-3"/><circle cx="101" cy="27" r="4.5" fill="#14262e"/><path fill="none" stroke="#14262e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m100 34 1 14-9 12M101 48l1 12M99 37l-15 6"/><path fill="#fff" d="M46 61h74l10-5-6 9H50z"/><path fill="#dbeef4" d="M8 70h50v3H8zM74 76h60v3H74z"/></svg><span>Windsurfer</span></button>
+      <button type="button" value="sail" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 60h150v24H0z"/><path fill="#d8431c" d="M80 4c4 18 5 36 2 56H62C46 52 50 36 80 4z"/><path fill="#fff3d6" d="M81 22c2 8 2 14 2 22l-31-1c3-8 14-15 29-21z"/><path fill="none" stroke="#14262e" stroke-width="2" d="M80 3c5 20 6 38 2 58M49 46l34-3"/><path fill="#fff" d="M46 61h74l10-5-6 9H50z"/><path fill="#dbeef4" d="M8 70h50v3H8zM74 76h60v3H74z"/></svg><span>Windsurfer</span></button>
       <button type="button" value="yacht" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 62h150v22H0z"/><path fill="#fff8e6" d="M76 6v46H42C50 38 66 20 76 6z"/><path fill="#ecdfc2" d="M80 10c8 12 20 30 30 43-10 1-20 0-30-3z"/><path fill="none" stroke="#6b3a16" stroke-width="2.4" d="M78 3v56M40 54h38"/><path fill="#8a4a1c" d="M62 52h26l4 6H60z"/><path fill="#17594b" d="M34 57h84l-12 13H42z"/><path fill="#e8c069" d="M35 59h81l-2 2H37z"/><path fill="#dbeef4" d="M8 72h44v3H8zM92 77h50v3H92z"/></svg><span>Sailing boat</span></button></div>
       <div id="sailset"><h2>Sail</h2><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
       <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
@@ -991,7 +991,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
     for (var i = 0; i < 2; i++) { let c = select(vec3f(0.8,1.2,0.0), vec3f(0.1,0.3,0.0), i == 0); let q = select(vec3f(1.7,0.45,0.75), vec3f(4.3,0.85,1.3), i == 0); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
   } } else if (brd && dot(lp.xz, lp.xz) < 2500.0) {
     let st = sailHit(wp, sun, sA, sB, sC); if (st.x > 0.0) { sh = st.y*0.78; }
-    for (var i = 0; i < 2; i++) { let c = select(vec3f(-0.4,0.9,0.0), vec3f(0.0,0.04,0.0), i == 0); let q = select(vec3f(0.42,0.95,0.55), vec3f(1.25,0.12,0.31), i == 0); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
+    { let c = vec3f(0.0,0.04,0.0); let q = vec3f(1.25,0.12,0.31); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
   } else if (dot(lp.xz, lp.xz) < 2500.0) {
     if (eggHit(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)).x > -0.5) { sh = eggSoft(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)); }
     if (eggHit(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35)).x > -0.5) { sh = max(sh, eggSoft(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35))); }
@@ -1413,7 +1413,7 @@ const dialUp = r => {
   if (!playing) return;
   coach(wind.squall ? `!A squall is coming. The wind will swing ${wind.squall > 0 ? 'clockwise' : 'anticlockwise'} and blow harder.` : a < 40 ? `Too close to the wind. Steer ${deg > 0 ? 'left' : 'right'}, away from the arrow.` : r.tw < 1.8 && S.wind > 3 ? 'The island is blocking the wind. Steer away from it.' : rigTrim ? (r.aoa < .16 && r.ab > .7 ? `The sail is flapping. Pull it in: ${key(['W', 'helm up'])}.` : r.ab < 2 && r.aoa > .62 ? `The sail is in too far. Let it out: ${key(['S', 'helm down'])}.` : '') : r.eff < .2 && Math.abs(r.ss) > .95 ? key(['Hold W to pull in the sail', 'Hold the helm up to pull in the sail']) : '');
 };
-const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the crew sets the sails for you. Down slows you.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
+const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the sails set themselves. Down slows you.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
 const CRAFTS = { cruiser: ['sail', 'cruiser', 'M3 14h18l-3 5H6zM7 14V7h7l4 7'], sail: ['yacht', 'windsurfer', 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18'], yacht: ['cruiser', 'sailing boat', 'M11 3v12H4zM14 6l5 9h-5zM3 18h18l-3 3H6z'] };
 const setCraft = v => {
   if (!CRAFTS[v]) return; craft = v; const sf = v !== 'cruiser', next = CRAFTS[v][0]; root.classList.toggle('surf', sf); for (const b of $('crafts').children) b.setAttribute('aria-pressed', b.value === v);
@@ -1800,7 +1800,7 @@ async function main() {
   const lamp = (c, x, y, z) => { const m = new T.MeshStandardNodeMaterial({ color: 0x111111, emissive: c }), o = new T.Mesh(new T.SphereGeometry(.045, 14, 10), m); o.position.set(x, y, z); boat.add(o); return m; };
   const lamps = [lamp(0xff1808, .5, 2.93, -1.2), lamp(0x10ff50, .5, 2.93, 1.2), lamp(0xfff0d0, -1.7, 3.72, 0)];
 
-  /* ---------- windsurfer: board, rig that swings with the wind, and a sailor who hangs off it ---------- */
+  /* ---------- windsurfer: board and a rig that swings with the wind ---------- */
   const cruiser = new T.Group(); cruiser.add(...boat.children); boat.add(cruiser);
   const surfer = new T.Group(); surfer.visible = false; boat.add(surfer);
   const rig = newRig(), RG = new T.Group(); surfer.add(RG); Object.assign(rig, { lean: .1, fill: 0, tw: S.wind, plane: 0, manual: false });
@@ -1831,28 +1831,9 @@ async function main() {
     sailM.emissiveNode = sailM.emissiveNode.add(sailC.mul(sailC).mul(U.sunE).mul(normalWorld.dot(U.sun).negate().max(0)).mul(smoothstep(0, .04, U.sun.y)).mul(.16));     // sun glowing through the cloth
     sailM.transparent = true; sailM.opacityNode = mix(float(.97), float(.62), clear.mul(batten.oneMinus())); const sail = add2(sg, sailM, RG); sail.frustumCulled = false; sail.renderOrder = 4;
     for (const z of [1, -1]) add2(new T.TubeGeometry(new T.CatmullRomCurve3([[.03, 0], [-.18, .13], [-.7, .235], [-1.3, .17], [-1.98, .02]].map(([x, w]) => v3(x - .03, BY, w * z))), 40, .0155, 8), dark, RG);
-    // sailor: fixed-length bones, joints solved every frame
-    const crew = (to, vc) => {
-    const add3 = (g, m, t = to) => add2(g, m, t);
-    const suit = sm(0, { alb: vec3(.016, .018, .022).add(noise(30, .006)), r: .62, lod: 5 }), skin = sm([.42, .22, .13], { r: .55, lod: 4 }), vest = sm(0, { alb: mix(vec3(...vc), vec3(.05, .055, .06), smoothstep(.012, .008, film.y.sub(.2).abs()).max(smoothstep(.012, .008, film.y.sub(.32).abs()))), r: .7, lod: 5 }), shell = sm([.78, .77, .72], { r: .25, coat: 1, lod: 1.5 });
-    const bone = (L, a, b, c, m) => { const p = []; for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; p.push(new T.Vector2(a * Math.sin(t) + 1e-4, -a * Math.cos(t))); } for (let i = 1; i < 10; i++) { const t = i / 10; p.push(new T.Vector2(a + (c - a) * t + b * Math.sin(Math.PI * t ** .75), L * t)); } for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; p.push(new T.Vector2(c * Math.cos(t) + 1e-4, L + c * Math.sin(t))); } return add3(new T.LatheGeometry(p, 16), m); };
-    const loft = (rows, m, dz = .62) => { const at = t => { const k = Math.min(rows.length - 1.001, t * (rows.length - 1)), i = k | 0, f = k - i, s = f * f * (3 - 2 * f); return rows[i].map((x, j) => x + (rows[i + 1][j] - x) * (j ? s : f)); }; return add3(grid((t, v) => { const [y, w, d] = at(t), a = -v * Math.PI * 2; return [Math.cos(a) * w, y, Math.sin(a) * (d ?? w * dz)]; }, 26, 22), m); };
-    const TH = .45, SH = .45, UA = .30, FA = .30, legs = [0, 1].map(() => [bone(TH, .078, .012, .052, suit), bone(SH, .052, .014, .036, suit), add3(new T.CapsuleGeometry(.042, .17, 6, 12).rotateX(Math.PI / 2), dark)]), arms = [0, 1].map(() => [bone(UA, .048, .006, .038, suit), bone(FA, .038, .005, .026, suit), add3(new T.SphereGeometry(.045, 14, 10), skin)]);
-    const torso = loft([[-.10, .02, .02], [-.07, .13, .09], [.02, .155, .105], [.16, .13, .09], [.32, .165, .11], [.44, .17, .10], [.50, .10, .07], [.56, .05, .05], [.62, .048, .05]], suit), jacket = loft([[.10, .15, .115], [.13, .165, .135], [.28, .185, .15], [.40, .175, .14], [.47, .12, .10], [.485, .07, .075]], vest);
-    const head = new T.Group(); to.add(head); { const f = add3(new T.SphereGeometry(.098, 20, 16), skin, head); f.scale.set(1.02, 1.22, .88); const h = add3(new T.SphereGeometry(.123, 24, 14, 0, Math.PI * 2, 0, Math.PI * .52), shell, head); h.position.set(-.008, .035, 0); h.scale.set(1.12, 1, .95); const g = add3(new T.CapsuleGeometry(.024, .1, 6, 12).rotateX(Math.PI / 2), dark, head); g.position.set(.085, .02, 0); }
-    return (hip, up, face0, f1, f2, hF, hB, yaw, hide) => {
-      const face = face0.clone(); face.addScaledVector(up, -face.dot(up)).normalize(); const side = v3().crossVectors(up, face), sh = hip.clone().addScaledVector(up, .43);
-      basis(torso, side, up, face, hip); jacket.quaternion.copy(torso.quaternion); jacket.position.copy(torso.position);
-      const fwd = Math.sign(side.dot(v3().subVectors(hF, hB))) || 1;
-      [[f1, 1], [f2, -1]].forEach(([f, e], i) => { const h = hip.clone().addScaledVector(side, .085 * e * fwd), ank = f.clone().add(v3(0, .045, 0)), k = bend2(h, ank, TH, SH, W1.copy(face).addScaledVector(side, .35 * e * fwd)); setBone(legs[i][0], h, k); setBone(legs[i][1], k, ank); const o = legs[i][2]; o.position.copy(ank).add(v3(face.x * .06, -.03, face.z * .06)); o.rotation.y = Math.atan2(face.x, face.z) + .3 * e; });
-      [[hF, 1], [hB, -1]].forEach(([g, e], i) => { const s = sh.clone().addScaledVector(side, .185 * e * fwd), k = bend2(s, g, UA, FA + .03, W1.set(0, -1, 0).addScaledVector(side, .5 * e * fwd)); setBone(arms[i][0], s, k); setBone(arms[i][1], k, g); arms[i][2].position.copy(g); });
-      head.position.copy(hip).addScaledVector(up, .70).add(v3(.015, 0, 0)); head.rotation.set(up.z * .35, yaw, 0); head.visible = !hide; return head.position;
-    }; };
-    const Y = v3(0, 1, 0), setBone = (o, a, b) => { o.position.copy(a); o.quaternion.setFromUnitVectors(Y, v3().subVectors(b, a).normalize()); };
-    const bend2 = (a, b, l1, l2, hint) => { const d = v3().subVectors(b, a); let L = d.length(); const top = (l1 + l2) * .995; if (L > top) { b.copy(a).addScaledVector(d, top / L); L = top; } d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = hint.clone().addScaledVector(d, -hint.dot(d)).normalize(); return a.clone().addScaledVector(d, x).addScaledVector(n, h); };
     const basis = (o, X, Yv, Z, p) => { o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Yv, Z)); o.position.copy(p); }, J = {}, ease = (k, to, a) => J[k] ? J[k].lerp(to, a) : (J[k] = to.clone());
-    const ss = T.MathUtils.smoothstep, W1 = v3();
-    const person = crew(surfer, [.80, .13, .02]); kit = { sm, grid, crew };
+    const ss = T.MathUtils.smoothstep;
+    kit = { sm, grid };
     poseSurfer = (dt, t) => {
       const r = rig, a = Math.min(1, dt * 7) || 1, p = (1 + r.ss * r.s) / 2, phi = r.over && p < 1 ? -r.s * (r.del + p * (2 * Math.PI - 2 * r.del)) : r.ss * r.del;   // tacking swings the clew past the tail, gybing past the nose
       r.lean += (.05 + .27 * r.load - r.lean) * Math.min(1, dt * 4); r.fill += (Math.min(1, r.load * 1.5) - r.fill) * Math.min(1, dt * 7);
@@ -1862,19 +1843,19 @@ async function main() {
       const P2 = sg.getAttribute('position'), flap = (1 - r.fill) * Math.min(1, r.aws / 6);
       for (let i = 0, n = 0; i <= NU; i++) for (let j = 0; j <= NV; j++, n++) { const u = i / NU, v = j / NV, c = chord(.2 + v * (H - .22)); P2.array[n * 3 + 2] = r.belly * (c * .13 * Math.sin(Math.PI * u ** .72) * (.25 + .75 * r.fill) * (1 - .4 * v) + r.fill * .42 * u * v ** 2.2 * c) + flap * .13 * u * Math.sin(t * 19 - u * 6 + v * 4) * Math.sin(Math.PI * Math.min(1, v * 1.1 + .1)); }
       P2.needsUpdate = true; sg.computeVertexNormals();
-      // the body balances the pull: feet on the board, hips out to windward
+      // where the Deck camera looks from: out to windward, moving in and out with the pull
       const wn = v3(Z.x, 0, Z.z).multiplyScalar(-r.belly); if (wn.lengthSq() < .01) wn.set(0, 0, r.s); wn.normalize(); const run = ss(r.del, .8, 1.4), step = r.over ? 0 : .8 * (1 - r.ss * r.ss), pl = r.plane, hk = r.load;
       const f1 = ease('f1', v3(-.30 - .10 * pl + step, .1, r.ss * .12 * (1 - run) + r.ss * .12 * run), a), f2 = ease('f2', v3(-.72 - .08 * pl + step, .1, r.ss * .14 * (1 - run) - r.ss * .1 * run), a);
       const grab = (x, z) => v3(-x, BY, z).applyMatrix4(RG.matrix), sd = -r.belly, hF = grab(.42 - .14 * run, .19 * sd), hB = grab(.92 - .3 * run, .23 * sd), hm = hF.clone().add(hB).multiplyScalar(.5), fm = f1.clone().add(f2).multiplyScalar(.5);
       const hip = fm.clone().add(v3(.03, .80 - .10 * hk, 0)).addScaledVector(wn, .16 + .44 * hk), chest = hm.clone().add(v3(0, .06 - .16 * hk, 0)).addScaledVector(wn, .40 + .10 * hk);
       ease('hip', hip, a); for (const f of [f1, f2]) { const d = v3().subVectors(J.hip, f), l = d.length(); if (l > .94) J.hip.copy(f).addScaledVector(d, .94 / l); }
-      const up = ease('up', chest.sub(J.hip).normalize(), a).normalize(), face = wn.clone().negate(); 
-      surfer.eye = person(J.hip, up, face, f1, f2, hF, hB, -.25 * r.ss, deck);
+      const up = ease('up', chest.sub(J.hip).normalize(), a).normalize();
+      surfer.eye = J.hip.clone().addScaledVector(up, .70);
     };
     rigWorld = () => { RG.updateWorldMatrix(true, false); [[0, .15, 0], [-.32, 4.5, 0], [-1.95, BY, 0]].forEach((c, i) => rigTri[i].set(...c).applyMatrix4(RG.matrixWorld)); };
   }
 
-  /* ---------- sailing boat: an 8 m sloop that heels, with mainsail, jib and someone at the tiller ---------- */
+  /* ---------- sailing boat: an 8 m sloop that heels, with mainsail and jib ---------- */
   const yacht = new T.Group(); yacht.visible = false; boat.add(yacht);
   {
     // same lines as yachtHalf() in WGSL, which keeps the sea out of the hull
@@ -1929,7 +1910,7 @@ async function main() {
       const base = mix(vec3(.80, .74, .60), vec3(.60, .51, .37), seam(accent ? 13 : 11).mul(.75)).mul(mx_noise_float(u.mul(vec2(5, 9))).mul(.06).add(1)), col = accent ? mix(base, vec3(.50, .055, .03), smoothstep(.735, .74, u.y).mul(smoothstep(.875, .87, u.y))) : mix(base, vec3(.05, .20, .17), smoothstep(.93, .935, u.x.add(u.y.mul(.06)))), m = sm(0, { alb: col, r: .8, lod: 5, f0: .02 });
       m.emissiveNode = m.emissiveNode.add(col.mul(col).mul(U.sunE).mul(normalWorld.dot(U.sun).negate().max(0)).mul(smoothstep(0, .04, U.sun.y)).mul(.13)); return m; };
     const NU = 16, NV = 30, mk = m => { const g = grid((u, v) => [u, v, 0], NU, NV); g.getAttribute('position').setUsage(T.DynamicDrawUsage); const o = put2(g, m); o.frustumCulled = false; return g; }, mainG = mk(cloth(1)), jibG = mk(cloth(0));
-    const helm = kit.crew(yacht, [.62, .43, .06]), belly = { v: 0, f: 0 }, E = v3(), tri = [v3(4.05, 1.3, 0), v3(MX, TOP - .1, 0), v3()];
+    const E = v3(), tri = [v3(4.05, 1.3, 0), v3(MX, TOP - .1, 0), v3()];
     const fill = (g, luff, chord, ang, tw, dir, full, flap, t) => { const p = g.getAttribute('position').array; for (let i = 0, n = 0; i <= NU; i++) for (let j = 0; j <= NV; j++, n += 3) { const u = i / NU, v = j / NV, c = chord(v), a = ang + dir * tw * v, l = luff(v), ca = Math.cos(a), sa = Math.sin(a), d = c * (.115 * full + .02) * dir * Math.sin(Math.PI * u ** .75) * (1 - .35 * v) + flap * .16 * u * c * .4 * Math.sin(t * 13 - u * 5 + v * 5) * (1 - v * .5); p[n] = l[0] - ca * u * c - sa * -d * 1; p[n + 1] = l[1] - (l[2] || 0) * u; p[n + 2] = -sa * u * c - ca * d; } g.getAttribute('position').needsUpdate = true; g.computeVertexNormals(); };
     poseYacht = (dt, t) => {
       const r = rig, phi = r.ss * r.del, dir = r.ss || .001, full = r.fill += (Math.min(1, r.load * 1.8) - r.fill) * Math.min(1, dt * 5), flap = (1 - full) * Math.min(1, r.aws / 7), reef = Math.max(.72, Math.min(1, Math.sqrt(yachtSpec.area(r.tw) / 34)));
@@ -1937,9 +1918,8 @@ async function main() {
       const ja = Math.sign(dir) * Math.min(1.05, Math.max(.22, Math.abs(phi) * .85)) * Math.min(1, Math.abs(r.ss) * 1.4); fill(jibG, v => [L(4.05, MX + .28, v * reef), L(1.32, 9.3, v * reef), -.18 * (1 - v)], v => 3.55 * (1 - v) * reef + .04, ja, .24 * full, dir, full, flap, t + .7);
       boomG.rotation.y = -phi; helmG.rotation.y = -K.rud * .5; const end = E.set(MX - Math.cos(phi) * 3.3, BYm - .05, -Math.sin(phi) * 3.3); stretch(sheet, v3(-2.9, .78, 0), end); tri[2].copy(end); tri[2].y = 2;
       { const c = 3.55 * reef, b = v3(4.05 - Math.cos(ja) * c, 1.5, -Math.sin(ja) * c); stretch(jsheet, b, v3(-1.1, 1.15, -Math.sign(dir) * .92)); }
-      // helmsman sits up to windward and crosses over when the boat tacks
-      const s = r.ss, x = -2.35, hk = Math.min(1, Math.abs(K.rol) * 2.4), hip = v3(x, .92 + .16 * Math.abs(s), s * .82), up = v3(.05, 1, s * (.10 + .30 * hk)).normalize(), face = v3(.75, 0, -s * .75 + (Math.abs(s) < .1 ? .01 : 0)).normalize(), tip = v3(1.22, 1.12, 0).applyAxisAngle(v3(0, 1, 0), helmG.rotation.y).add(helmG.position); 
-      helm(hip, up, face, v3(x + .35, .42, s * .16), v3(x - .02, .42, s * .14), v3(x + .42, 1.28, s * .42), tip, -.35 * s, deck); yacht.eye = v3().copy(hip).addScaledVector(up, .74);
+      // where the Deck camera looks from: the windward cockpit seat
+      const s = r.ss, hk = Math.min(1, Math.abs(K.rol) * 2.4), hip = v3(-2.35, .92 + .16 * Math.abs(s), s * .82), up = v3(.05, 1, s * (.10 + .30 * hk)).normalize(); yacht.eye = v3().copy(hip).addScaledVector(up, .74);
       mastLamp.material.emissiveIntensity = (1 + dusk * 8) / Math.max(expo, .1); cabin.value = .1 + dusk * .55 / Math.max(expo, .1); cabin.value *= 1.4;
       yacht.updateWorldMatrix(true, false); tri.forEach((c, i) => rigTri[i].copy(c).applyMatrix4(yacht.matrixWorld));
     };
