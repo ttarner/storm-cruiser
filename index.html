@@ -79,7 +79,7 @@ svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentC
 #sets svg{display:block;width:100%;height:50px}
 #sets [aria-pressed=true]{border-color:var(--mag);background:var(--mag);color:var(--on)}
 #strip{left:50%;bottom:calc(var(--g) + var(--sb));transform:translateX(-50%);padding:6px;display:none}
-#strip #sets{grid-template-columns:repeat(6,98px);gap:6px}
+#strip #sets{grid-template-columns:repeat(7,98px);gap:6px}
 
 /* settings */
 #sheet{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));bottom:calc(var(--g) + var(--sb));width:344px;display:flex;flex-direction:column;z-index:2;user-select:auto;height:fit-content;max-height:calc(100% - 96px - var(--st) - var(--sb))}
@@ -129,7 +129,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 #load i{display:block;height:100%;width:6%;background:#ad1f6b;transition:width .5s}
 #msg.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 
-@media(min-width:1380px) and (min-height:600px){#strip:not(:empty){display:block}.open #strip{left:calc(50% - 176px)}}
+@media(min-width:1380px) and (min-height:600px){#hint{bottom:calc(var(--g) + 124px + var(--sb))}#strip:not(:empty){display:block}.open #strip{left:calc(50% - 176px)}}
 .open #lens,.open #hint{display:none}
 @media(max-width:1040px){#nav.big{top:calc(var(--g) + 64px + var(--st));width:min(560px,calc(100vw - 32px),calc(100dvh - 340px))}}
 @media(max-width:640px){
@@ -143,7 +143,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
   #sheet{left:12px;right:12px;width:auto;top:auto;max-height:58%}
   .open #stick{display:none}
 }
-@media(max-width:385px){#look{display:none}}
+@media(max-width:640px){#look{display:none}}@media(max-width:385px){#mute{display:none}}
 @media(min-width:641px) and (min-height:481px){.surf #nav.big{width:min(560px,calc(100vw - 32px),calc(100dvh - 380px))}.surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr;gap:1px 14px}.surf #nav.big .v{grid-column:1/-1}}
 @media(max-height:480px){
   :root{--g:10px}
@@ -169,6 +169,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
     <button id="cam" type="button" aria-label="Camera: Chase. Change camera">Chase</button>
     <button id="swap" class="sq" type="button" aria-label="Switch to the windsurfer" title="Switch to the windsurfer"><svg class="i" viewBox="0 0 24 24"><path id="swapd" d="M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18"/></svg></button>
     <button id="look" class="sq" type="button" aria-label="Switch art style" title="Switch art style"><svg class="i" viewBox="0 0 24 24"><path d="M4 20c4 1 6-1 6-4a3 3 0 0 0-5-2c-1.5 1.5 0 4-1 6zM9 13 18.5 3.500a1.8 1.8 0 0 1 2.5 2.500L11 15"/></svg></button>
+    <button id="mute" class="sq" type="button" aria-label="Turn sound off" title="Turn sound off"><svg class="i" viewBox="0 0 24 24"><path id="muted" d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
     <button id="play" class="sq" type="button" aria-label="Pause" title="Pause"><svg class="i" viewBox="0 0 24 24"><path id="playd" d="M8 5v14M16 5v14"/></svg></button>
     <button id="menu" class="sq" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </div>
@@ -194,6 +195,7 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
     <div id="p-look" class="tab" role="tabpanel" aria-labelledby="t-look" hidden><h2>Art style</h2><div id="styles" class="pics" role="group" aria-label="Art style">
       <button type="button" value="real" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#7fb4d6"/><stop offset="1" stop-color="#f6e3bf"/></linearGradient><linearGradient id="gw" x2="0" y2="1"><stop stop-color="#2f8f95"/><stop offset="1" stop-color="#0c3b4c"/></linearGradient></defs><path fill="url(#gs)" d="M0 0h150v84H0z"/><path fill="#51704a" d="M84 46c12-16 30-22 66-20v20z"/><path fill="url(#gw)" d="M0 46h150v38H0z"/><path fill="#ecece4" d="M30 58h54l-7 12H37z"/><path fill="#c9d0cf" d="M42 46h22v12H42z"/><path fill="#22343c" d="M46 49h14v5H46z"/></svg><span>Realistic</span></button>
       <button type="button" value="ink" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#f0561d" d="M0 0h150v84H0z"/><circle cx="34" cy="38" r="20" fill="#ffc64a"/><path fill="#b01238" d="M0 0h150v12C100 22 60 8 0 20z"/><path fill="#1c6b4b" stroke="#170612" stroke-width="4" d="M84 48c12-18 30-24 70-22v24z"/><path fill="#3a0f57" d="M0 46h150v38H0z"/><path fill="#ffc64a" d="M18 50h30v3H18zM24 57h16v3H24z"/><path fill="#fff3d6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M30 58h54l-7 13H37z"/><path fill="#b9a1e6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M42 44h22v14H42z"/></svg><span>Ink</span></button></div>
+      <h2>Sound</h2><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
       <div class="act"><button id="bare" type="button">Hide the interface</button><button id="home" type="button">Go back to the start</button><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
     <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
@@ -653,7 +655,24 @@ fn yachtHalf(x: f32, y: f32) -> f32 {
   let bs = 1.28*select(1.0-pow(max((t-0.42)/0.58, 0.0), 2.3), 0.78+0.22*sin(t/0.42*1.5708), t<0.42);
   return bs*pow(max(1.0-pow(1.0-min((y-yk)/(ys-yk), 1.0), 2.6), 0.0), 0.55);
 }
+// walk a ray to the hull or cabin, boat space; past them, meet the rails and mast above the centre line
+fn boatSolid(p: vec3f, yac: bool) -> bool {
+  if (yac) { let t = (p.x+4.0)/8.3; if (p.y < 0.94+0.26*t*t) { return abs(p.z) < yachtHalf(p.x, p.y); } return p.x > -0.75 && p.x < 2.35 && p.y < 1.5 && abs(p.z) < 0.74; }
+  let t = (p.x+4.7)/9.6; if (p.y < 0.97+0.55*t*t) { return abs(p.z) < hullHalf(p.x, p.y); } return p.x > -1.75 && p.x < 1.9-0.35*(p.y-1.0) && p.y < 3.05 && abs(p.z) < 1.2;
+}
+fn boatRay(o: vec3f, d: vec3f, yac: bool) -> f32 {
+  let i = 1.0/select(d, vec3f(1e-4), abs(d) < vec3f(1e-4)); let lo = select(vec3f(-4.8,-0.7,-1.65), vec3f(-4.05,-0.5,-1.32), yac); let hi = select(vec3f(4.95,3.1,1.65), vec3f(4.35,1.5,1.32), yac);
+  let a = (lo-o)*i; let b = (hi-o)*i; let m = min(a, b); let n = max(a, b); let t0 = max(max(max(m.x, m.y), m.z), 0.0); let t1 = min(min(n.x, n.y), n.z);
+  if (t1 > t0) {
+    let st = (t1-t0)/18.0; var t = t0+st*0.35;
+    for (var k = 0; k < 18; k++) { if (boatSolid(o+d*t, yac)) { var u = max(t-st, t0); var v = t; for (var j = 0; j < 5; j++) { let c = 0.5*(u+v); if (boatSolid(o+d*c, yac)) { v = c; } else { u = c; } } return max(v, 0.01); } t += st; }
+  }
+  let z = select(-o.z/d.z, -1.0, abs(d.z) < 1e-3); let x = o.x+d.x*z; let e = clamp(select(o.x, x, z > 0.0), -4.4, 4.4); let h = max(dot(d.xz, d.xz), 1e-3);
+  return max(select(((e-o.x)*d.x-o.z*d.z)/h, z, z > 0.0 && abs(x) < 4.4), 0.05);
+}
 fn eggSoft(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> f32 { let p = (o-c)/r; let q = normalize(d/r); let m = p-q*dot(p,q); return 1.0-smoothstep(0.7, 1.0, length(m)); }
+// does the ray touch this egg at all, also when it starts inside
+fn eggMeets(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> bool { let p = (o-c)/r; let q = d/r; let a = dot(q,q); let b = dot(p,q); let h = b*b-a*(dot(p,p)-1.0); return h >= 0.0 && sqrt(max(h, 0.0)) > b; }
 fn eggHit(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> vec4f {
   let p = (o-c)/r; let q = d/r; let a = dot(q,q); let b = dot(p,q); let h = b*b-a*(dot(p,p)-1.0);
   if (h<0.0) { return vec4f(-1.0); } let t = (-b-sqrt(h))/a; return vec4f(t, normalize((p+q*t)/r));
@@ -869,11 +888,25 @@ fn plantColor(G: texture_2d<f32>, vis: texture_2d<f32>, sky: texture_2d<f32>, sm
   return seaHaze(c, V, dist, kz, sky, sm, fl, ink);
 }
 </script>
+<script type="text/wgsl" id="wgsl-drift">
+// spray torn off the crests: each puff looks upwind for a breaking crest and streams away from it
+fn drift(c: vec2f, s: vec4f, d0: texture_2d<f32>, d1: texture_2d<f32>, m0: texture_2d<f32>, m1: texture_2d<f32>, land: texture_2d<f32>, sm: sampler, L: vec4f, W: vec4f, cam: vec3f, mid: vec4f, nn: f32, amt: f32, hs: f32) -> vec4f {
+  let hide = vec4f(0.0, -1e4, 0.0, 0.0); let sp = max(length(W.zw), 0.1); let w = W.zw/sp; let h = 0.5/nn; let ph = W.y*(0.55+0.5*s.w)+s.z*9.0; let age = fract(ph); let cyc = floor(ph)%97.0;
+  let B = 260.0; let e = fract(s.xy*vec2f(37.7,51.3)+cyc*vec2f(0.6180,0.7549))*B; let q = floor((mid.xy-e)/B+0.5)*B+e;
+  if (max(abs(q.x), abs(q.y)) < 500.0 && textureSampleLevel(land, sm, q/1024.0+0.5, 0.0).x > -20.0) { return hide; }
+  let a = textureSampleLevel(d0, sm, q/L.x+h, 0.0).xyz+textureSampleLevel(d1, sm, q/L.y+h, 0.0).xyz; let f = q+w*7.0; let b = textureSampleLevel(d0, sm, f/L.x+h, 0.0).y+textureSampleLevel(d1, sm, f/L.y+h, 0.0).y;
+  let fo = textureSampleLevel(m0, sm, q/L.x+h, 1.0).w+0.8*textureSampleLevel(m1, sm, q/L.y+h, 1.0).w;
+  let on = smoothstep(0.06, 0.26, a.y/hs)*smoothstep(0.0, 0.7, a.y-b)*(0.28+0.72*smoothstep(0.03, 0.30, fo))*step(0.35, fract(sin(dot(floor(q/11.0), vec2f(12.99,78.23)))*437.5))*amt; if (on < 0.02) { return hide; }
+  let fine = step(0.55, s.w); let run = age*(5.0+sp*0.75)*(0.6+0.8*s.x); let P = vec3f(q.x+a.x+w.x*run, a.y+0.2+run*(0.16+0.12*s.y)*(1.0-0.55*age), q.y+a.z+w.y*run);
+  let size = mix(1.1+age*4.2, 0.35+age*0.8, fine)*(0.7+0.6*s.y); let v = normalize(P-cam); let rt = normalize(vec3f(-v.z, 0.0, v.x)); let lean = dot(rt.xz, w); let al = normalize(rt*max(abs(lean),0.25)*select(-1.0,1.0,lean>0.0)+vec3f(0.0,0.14,0.0)); let up = normalize(cross(al, v));
+  return vec4f(P+al*c.x*size*2.3+up*c.y*size, on*smoothstep(0.0,0.10,age)*(1.0-age)*mix(0.50, 0.75, fine)*smoothstep(2.0, 9.0, distance(P, cam))*smoothstep(135.0, 90.0, distance(P.xz, mid.xy)));
+}
+</script>
 <script type="text/wgsl" id="wgsl-vert">
-fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, xz: vec2f, r: f32, L: vec4f, rc: vec2f, land: texture_2d<f32>, nn: f32, gap: f32, t: f32) -> vec3f {
+fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, xz: vec2f, r: f32, L: vec4f, rc: vec2f, land: texture_2d<f32>, nn: f32, gap: f32, t: f32, shelf: f32) -> vec3f {
   let sp = max(gap*(r+0.8), 0.01); let l = log2(sp*nn/L.xyz); let h = 0.5/nn;
   var d = textureSampleLevel(d0, sm, xz/L.x+h, max(l.x,0.0)).xyz + textureSampleLevel(d1, sm, xz/L.y+h, max(l.y,0.0)).xyz + textureSampleLevel(d2, sm, xz/L.z+h, max(l.z,0.0)).xyz;
-  let lu = xz/1024.0; if (max(abs(lu.x), abs(lu.y)) < 0.49) { let a = 0.1+0.9*smoothstep(0.0, 9.0, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); d = d*a; d.y += (1.0-a)*0.11*sin(t*0.85+(xz.x+xz.y)*0.045); }   // waves shrink over the shallows, swash runs up the sand
+  let lu = xz/1024.0; if (max(abs(lu.x), abs(lu.y)) < 0.49) { let a = 0.1*min(1.0, 9.0/shelf)+(1.0-0.1*min(1.0, 9.0/shelf))*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); d = d*a; d.y += (1.0-a)*0.11*sin(t*0.85+(xz.x+xz.y)*0.045); }   // waves shrink over the shallows, swash runs up the sand
   let q = xz + d.xz; let u = q-rc;
   if (max(abs(u.x), abs(u.y)) < 63.8) { d.y += textureSampleLevel(rip, sm, u/128.0+0.5, 0.0).x; }
   return vec3f(q.x, d.y - r*r/12742000.0, q.y);
@@ -951,11 +984,11 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
       if (bd < 34.0 && miss < 1.9 && R.y*al < 5.0*Rh) { t = max(al/Rh, 0.25); own = true; }
       if (yac) {
         let st = sailHit(wp, R, sA, sB, sC); if (st.x > 0.0 && st.y > 0.02) { t = st.x; own = true; }
-        if (eggHit(lp, rl, vec3f(0.1,0.7,0.0), vec3f(4.6,1.3,1.6)).x > -0.5) { t = clamp((abs(lp.z)-1.15)/max(-sign(lp.z)*rl.z, 0.03), 0.12, max(dot(bc-wp, R), 0.3)); own = true; }
+        if (eggMeets(lp, rl, vec3f(0.1,0.7,0.0), vec3f(4.9,1.5,1.8))) { let b = boatRay(lp, rl, true); if (!(st.x > 0.0 && st.y > 0.02 && st.x < b)) { t = b; } own = true; }
       } else if (brd) {
         let st = sailHit(wp, R, sA, sB, sC); if (st.x > 0.0 && st.y > 0.02) { t = st.x; own = true; }
-        else if (eggHit(lp, rl, vec3f(-0.3,0.8,0.0), vec3f(1.5,1.3,0.9)).x > -0.5) { t = max(dot(bc-vec3f(0.0,0.5,0.0)-wp, R), 0.15); own = true; }
-      } else if (eggHit(lp, rl, vec3f(-0.2,1.5,0.0), vec3f(6.0,4.2,2.6)).x > -0.5) { t = clamp((abs(lp.z)-1.45)/max(-sign(lp.z)*rl.z, 0.03), 0.12, max(dot(bc-wp, R), 0.3)); own = true; }
+        else if (eggMeets(lp, rl, vec3f(-0.3,0.8,0.0), vec3f(1.5,1.3,0.9))) { t = max(dot(bc-vec3f(0.0,0.5,0.0)-wp, R), 0.15); own = true; }
+      } else if (eggMeets(lp, rl, vec3f(-0.2,1.5,0.0), vec3f(6.0,4.2,2.6))) { t = boatRay(lp, rl, false); own = true; }
     }
     if (!own && dist < 900.0 && R.y < 0.75) {                                  // walk the ray over the islands
       let st = select(1.62, 1.42, isl > 0.5); var q = 2.5;
@@ -1109,7 +1142,7 @@ const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d /
 const dials = [
   ['wind', 'Wind', 1, 26, .1, v => `${(+v).toFixed(1)} m/s, force ${[.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5].findIndex(b => v < b)}`],
   ['from', 'Wind from', 0, 355, 5, v => `${String(v).padStart(3, '0')}° ${compass(v)}`],
-  ['swell', 'Swell height', 0, 6, .1, v => `${(+v).toFixed(1)} m`],
+  ['swell', 'Swell height', 0, 16, .1, v => `${(+v).toFixed(1)} m`],
   ['chop', 'Crest sharpness', 0, 1.3, .01, v => (+v).toFixed(2)],
   ['foam', 'Foam', 0, 1.6, .01, v => `${Math.round(v * 100)}%`],
   ['sun', 'Sun height', 1, 70, .5, v => `${(+v).toFixed(1)}°`],
@@ -1124,6 +1157,7 @@ const presets = {
   'Trade wind': { wind: 11, swell: 1.6, chop: 1.05, foam: 1, sun: 38, az: 62, cloud: .42, rain: 0, bolt: 0 },
   'Glassy dawn': { wind: 2.6, swell: .8, chop: .9, foam: .6, sun: 2.5, az: 10, cloud: .38, rain: 0, bolt: 0 },
   'Gale': { wind: 20, swell: 4, chop: 1.1, foam: 1.1, sun: 22, az: 40, cloud: .82, rain: .12, bolt: 0 },
+  'Giant waves': { wind: 23, swell: 13, chop: 1.15, foam: 1.1, sun: 24, az: 48, cloud: .74, rain: .05, bolt: 0 },
   'Rain shower': { wind: 8, swell: 1.2, chop: 1, foam: .9, sun: 30, az: 70, cloud: .72, rain: .55, bolt: 0 },
   'Thunderstorm': { wind: 17, swell: 3, chop: 1.1, foam: 1.1, sun: 16, az: 35, cloud: .92, rain: 1, bolt: 7 },
 };
@@ -1168,10 +1202,69 @@ const windStep = (w, S, d, rnd = Math.random) => {
 
 const wind = newWind(S.from);
 
+/* ---------- sound: every layer is made here from filtered noise and a few oscillators, no recordings ---------- */
+const makeSound = (cx, master) => {
+  // less boom and more detail, so it holds up on phone speakers, then two stages that keep loud moments from clipping
+  const stage = (th, ra, at, re, to) => { const c = cx.createDynamicsCompressor(); c.threshold.value = th; c.ratio.value = ra; c.attack.value = at; c.release.value = re; c.knee.value = 4; c.connect(to); return c; }, shelf = (type, f, v, to) => { const b = cx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = v; b.connect(to); return b; };
+  const trim = cx.createGain(); trim.gain.value = .62; trim.connect(master); const out = shelf('lowshelf', 190, -7, shelf('highshelf', 1400, 6, stage(-16, 4, .006, .25, stage(-5, 20, .001, .12, trim))));
+  const R = cx.sampleRate, clamp = v => Math.max(0, Math.min(1, v)), ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const buf = (sec, f, ch = 2) => { const b = cx.createBuffer(ch, sec * R | 0, R); for (let c = 0; c < ch; c++) f(b.getChannelData(c)); return b; };
+  const seamless = (d, n = R * .4 | 0) => { const m = d.length - n; for (let i = 0; i < n; i++) { const k = i / n; d[i] = d[i] * Math.sqrt(k) + d[m + i] * Math.sqrt(1 - k); } };
+  const white = buf(5.3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }), brown = buf(9.4, d => { let v = 0; for (let i = 0; i < d.length; i++) { v = v * .996 + (Math.random() * 2 - 1) * .09; d[i] = v; } seamless(d); });
+  const drops = buf(3.7, d => { for (let n = 0; n < 420; n++) { const at = Math.random() * (d.length - 2600) | 0, f = (700 + Math.random() ** 2 * 4200) * 6.283 / R, a = .05 + Math.random() ** 5 * .8, q = 45 + Math.random() * 200; for (let i = 0; i < 2400; i++) d[at + i] += Math.sin(i * f * (1 + i * 6e-5)) * a * Math.exp(-i / q); } });
+  const G = (v = 0, to = out) => { const g = cx.createGain(); g.gain.value = v; g.connect(to); return g; }, F = (type, f, q, to) => { const n = cx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
+  const loop = (b, to, rate = 1, end = 0) => { const n = cx.createBufferSource(); n.buffer = b; n.loop = true; if (end) n.loopEnd = b.duration - end; n.playbackRate.value = rate; n.connect(to); n.start(0, Math.random() * 2); return n; };
+  const wob = (f, depth, p) => { const o = cx.createOscillator(), g = cx.createGain(); o.frequency.value = f; g.gain.value = depth; o.connect(g).connect(p); o.start(); return g; };
+  // sea: a low body that heaves, and the hiss of breaking crests over it
+  const sea = G(), seaM = G(.7, sea); wob(.11, .22, seaM.gain); wob(.173, .16, seaM.gain); const seaF = F('lowpass', 420, .4, seaM); loop(brown, seaF, 1, .4);
+  const hiss = G(), hissM = G(.5, hiss); wob(.137, .28, hissM.gain); wob(.23, .2, hissM.gain); const hissF = F('bandpass', 1500, .45, hissM); loop(white, hissF, .8);
+  // surf rolling up a beach close by
+  const surfP = cx.createStereoPanner(); surfP.connect(out); const surf = G(0, surfP), surfM = G(.42, surf); wob(.16, .4, surfM.gain); loop(white, F('lowpass', 2600, .3, F('highpass', 180, .3, surfM)), .7); loop(brown, F('lowpass', 300, .5, G(1.4, surfM)), 1.2, .4);
+  // wind in the ears, and a thin whistle in the rigging
+  const air = G(), airM = G(.75, air); wob(.31, .16, airM.gain); wob(.083, .2, airM.gain); const airF = F('bandpass', 380, .7, airM); wob(.19, 70, airF.frequency); loop(white, airF, .6);
+  const rig = G(), rigF = F('bandpass', 760, 16, rig), rigG = F('bandpass', 1130, 20, rig); wob(.27, 90, rigF.frequency); wob(.21, 120, rigG.frequency); { const n = loop(white, rigF, .9); n.connect(rigG); }
+  const rain = G(); loop(white, F('highpass', 2400, .3, F('lowpass', 8200, .3, G(.34, rain)))); const patter = G(); loop(drops, F('lowpass', 5200, .4, patter)); loop(drops, F('lowpass', 3000, .4, patter), .71);
+  // water along the hull, sharper as it gets faster
+  const rush = G(), rushF = F('bandpass', 700, .5, rush); loop(white, rushF, .9); const gurgle = G(), gurM = G(.5, gurgle); wob(2.3, .25, gurM.gain); wob(3.7, .2, gurM.gain); loop(brown, F('bandpass', 420, 1.6, gurM), 1.7, .4);
+  // diesel: firing pulses through an exhaust, with a rough half-order beat
+  const eng = G(), engF = F('lowpass', 260, .8, eng), body = F('peaking', 105, 1.4, engF); body.gain.value = 9; const shape = cx.createWaveShaper(); shape.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6)); shape.connect(body);
+  const fire = cx.createOscillator(), half = cx.createOscillator(), off = cx.createOscillator(); fire.type = 'sawtooth'; half.type = 'triangle'; off.type = 'sine'; fire.connect(G(.55, shape)); half.connect(G(.4, shape)); off.connect(G(.3, shape)); const puff = G(0, body), puffD = cx.createGain(); puffD.gain.value = .9; fire.connect(puffD).connect(puff.gain); loop(brown, puff, 2.2, .4); for (const o of [fire, half, off]) { o.frequency.value = 25; o.start(); }
+  // sail shaking when the wind is not filling it
+  const flap = G(), flapM = G(0, flap), beat = cx.createOscillator(), beatD = cx.createGain(), shut = cx.createWaveShaper(); beat.type = 'triangle'; beat.frequency.value = 9; shut.curve = Float32Array.from({ length: 129 }, (_, i) => Math.max(0, i / 64 - 1) ** 5); beat.connect(shut).connect(beatD).connect(flapM.gain); beatD.gain.value = 1.6; beat.start(); wob(1.7, 2.6, beat.frequency); loop(white, F('lowpass', 1500, .5, F('highpass', 130, .5, flapM)), .7); loop(brown, F('lowpass', 260, .7, flapM), 2, .4);
+  const hit = (b, type, f, q, v, a, d, pan = 0, at = cx.currentTime, rate = 1) => {
+    const n = cx.createBufferSource(), g = cx.createGain(), p = cx.createStereoPanner(), fl = F(type, f, q, g); n.buffer = b; n.playbackRate.value = rate; p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(fl); g.connect(p).connect(out); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(1e-4, at); g.gain.exponentialRampToValueAtTime(Math.max(2e-4, v), at + a); g.gain.exponentialRampToValueAtTime(1e-4, at + a + d); n.start(at, Math.random() * 2); n.stop(at + a + d + .05); return [g, fl];
+  };
+  const set = (g, v, t = .18) => g.setTargetAtTime(v, cx.currentTime, t);
+  return {
+    // w wind at the boat, hs wave height, u speed, thr throttle 0..1, luff 0..1, shore 0..1
+    update: o => {
+      const rough = ss(.3, 4.5, o.hs), sail = o.craft !== 'cruiser', near = o.deck ? 1 : .72;
+      set(sea.gain, .10 + .62 * rough, .6); set(seaF.frequency, 260 + 420 * rough, .6); set(hiss.gain, (.012 + .17 * rough) * (.4 + .6 * Math.min(1.4, o.foam)) , .6); set(hissF.frequency, 1900 - 800 * rough, .6);
+      set(surf.gain, .30 * o.shore ** 1.5 * (.45 + .55 * rough), .5); set(surfP.pan, o.pan * .8, .4);
+      const v = clamp((o.w - 1.5) / 21); set(air.gain, .75 * v ** 1.35 * near, .5); set(airF.frequency, 260 + 520 * v, .5); set(rig.gain, .85 * ss(8, 21, o.w) * (sail ? 1 : .45) * near, .6);
+      set(rain.gain, .34 * o.rain ** .8, .5); set(patter.gain, .20 * o.rain ** .7 * (o.deck ? 1.5 : .7), .5);
+      const sp = Math.abs(o.u); set(rush.gain, (sail ? .13 : .17) * ss(.6, sail ? 8 : 13, sp) * near); set(rushF.frequency, 520 + 95 * sp); set(gurgle.gain, .5 * ss(.2, 2.2, sp) * (1 - .6 * ss(3, 9, sp)) * near);
+      const th = o.craft === 'cruiser' ? clamp(Math.abs(o.thr)) : 0, hz = 21 + 58 * th + sp * .9; set(eng.gain, o.craft === 'cruiser' ? (.050 + .125 * th) * (o.deck ? 1.15 : .85) : 0, .25); for (const [n, k] of [[fire, 1], [half, .5], [off, 1.507]]) set(n.frequency, hz * k, .22); set(engF.frequency, 210 + 620 * th, .25);
+      set(flap.gain, sail ? .95 * o.luff * ss(1.5, 10, o.w) * (o.craft === 'yacht' ? 1 : .8) : 0, .12); set(beat.frequency, (o.craft === 'yacht' ? 5 : 7.5) + .32 * o.w, .3);
+    },
+    slap: (v, big) => { hit(brown, 'lowpass', big ? 170 : 330, .8, Math.min(1.5, .5 + v * 1.6), .012, big ? .42 : .25, 0, undefined, 1.6); hit(white, 'bandpass', 1300, .5, Math.min(.24, .05 + v * .22), .03, .55); },
+    snap: big => { hit(white, 'bandpass', 900, .5, 1.6, .003, .13); hit(brown, 'lowpass', big ? 190 : 300, 1, 3.2, .006, .3, 0, undefined, 1.8); },
+    bell: (v, pan) => { const t = cx.currentTime, p = cx.createStereoPanner(); p.pan.value = pan; p.connect(out); for (const [f, a, d] of [[1, 1, 2.6], [2.02, .55, 1.7], [2.74, .5, 1.2], [4.1, .3, .7], [5.43, .22, .4]]) { const o = cx.createOscillator(), g = cx.createGain(); o.frequency.value = 438 * f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a * .16, t + .003); g.gain.exponentialRampToValueAtTime(1e-5, t + d); o.connect(g).connect(p); o.start(t); o.stop(t + d); } },
+    // the flash is seen first; sound takes about three seconds to cover a kilometre
+    thunder: (km, pan) => {
+      const t = cx.currentTime + km * 2.94, c = Math.exp(-km * 1.1), long = 3.2 + km * 1.7 + Math.random() * 1.5;
+      if (km < 1) { hit(white, 'highpass', 900, .4, 1.9 * c, .004, .13, pan, t); hit(white, 'bandpass', 1300, .4, 2.2 * c, .02, .8, pan, t + .03); }
+      const [g, fl] = hit(brown, 'lowpass', 150 + 1100 * c, .5, 1.6 / (1 + km * .45), .05 + km * .22, long, pan * .7, t, .8); fl.frequency.setTargetAtTime(90, t + .3, .9);
+      for (let i = 0, a = t + .25; i < 6; i++) { a += .22 + Math.random() * long * .2; hit(brown, 'lowpass', 120 + 420 * c * Math.random(), .7, (.5 + Math.random() * .9) / (1 + km * .5) * (1 - i * .12), .06 + Math.random() * .2, .6 + Math.random() * 1.1, pan * .5 + (Math.random() - .5) * .7, a, .9); }
+    },
+  };
+};
+const sound = { on: true, vol: 70, cx: null, bus: null, kit: null, live: false };
+
 /* ---------- interface ---------- */
 const root = document.documentElement;
-const skyArt = { 'Golden hour': ['#f7b34d', '#e8743b', '#7a4a3c', 40, 20, '#fff0b8'], 'Trade wind': ['#4fa9dc', '#a9dcf0', '#1583a0', 72, 12, '#fff'], 'Glassy dawn': ['#5c5b8f', '#f2a08a', '#3c4a70', 48, 33, '#ffd9a0'], 'Gale': ['#5b6b75', '#a8b4b4', '#23505c', 0, 0, '', 'w'], 'Rain shower': ['#6f8794', '#b9c8c9', '#2f7278', 0, 0, '', 'r'], 'Thunderstorm': ['#23263a', '#5c6076', '#141d2e', 0, 0, '', 'rb'] };
-const skyPic = ([a, b, w, x, y, c, f = ''], i) => `<svg viewBox="0 0 96 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="s${i}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#s${i})" d="M0 0h96v50H0z"/>${c ? `<circle cx="${x}" cy="${y}" r="8" fill="${c}"/>` : `<path fill="${a}" d="M0 0h96v14c-14 8-22-2-34 4s-24 4-34-1-18 5-28 1z"/>`}<path fill="${w}" d="${f === 'w' ? 'M0 36c10-12 18-10 24-3 8-9 18-10 26 1 10-12 20-12 28-1 6-6 12-7 18-3v20H0z' : 'M0 35h96v15H0z'}"/>${c ? `<path fill="${c}" opacity=".7" d="M${x - 9} 38h18v2h-18zM${x - 5} 43h10v2h-10z"/>` : ''}${f.includes('r') ? '<path stroke="#fff" stroke-opacity=".65" stroke-width="1.5" d="m16 18-4 12M34 16l-4 12M52 20l-4 12M88 17l-4 12M72 26l-4 12M24 32l-3 9"/>' : ''}${f.includes('b') ? '<path fill="#ffe27a" d="M64 8 54 27h7l-5 15 16-20h-8l6-14z"/>' : ''}</svg>`;
+const skyArt = { 'Golden hour': ['#f7b34d', '#e8743b', '#7a4a3c', 40, 20, '#fff0b8'], 'Trade wind': ['#4fa9dc', '#a9dcf0', '#1583a0', 72, 12, '#fff'], 'Glassy dawn': ['#5c5b8f', '#f2a08a', '#3c4a70', 48, 33, '#ffd9a0'], 'Gale': ['#5b6b75', '#a8b4b4', '#23505c', 0, 0, '', 'w'], 'Giant waves': ['#4d5d66', '#b9c4c0', '#1d4d55', 0, 0, '', 'g'], 'Rain shower': ['#6f8794', '#b9c8c9', '#2f7278', 0, 0, '', 'r'], 'Thunderstorm': ['#23263a', '#5c6076', '#141d2e', 0, 0, '', 'rb'] };
+const skyPic = ([a, b, w, x, y, c, f = ''], i) => `<svg viewBox="0 0 96 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="s${i}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#s${i})" d="M0 0h96v50H0z"/>${c ? `<circle cx="${x}" cy="${y}" r="8" fill="${c}"/>` : `<path fill="${a}" d="M0 0h96v14c-14 8-22-2-34 4s-24 4-34-1-18 5-28 1z"/>`}<path fill="${w}" d="${f === 'g' ? 'M0 45c18-2 28-31 47-34 11-1 15 8 7 12 15-1 24 13 42 16v11H0z' : f === 'w' ? 'M0 36c10-12 18-10 24-3 8-9 18-10 26 1 10-12 20-12 28-1 6-6 12-7 18-3v20H0z' : 'M0 35h96v15H0z'}"/>${c ? `<path fill="${c}" opacity=".7" d="M${x - 9} 38h18v2h-18zM${x - 5} 43h10v2h-10z"/>` : ''}${f.includes('r') ? '<path stroke="#fff" stroke-opacity=".65" stroke-width="1.5" d="m16 18-4 12M34 16l-4 12M52 20l-4 12M88 17l-4 12M72 26l-4 12M24 32l-3 9"/>' : ''}${f.includes('b') ? '<path fill="#ffe27a" d="M64 8 54 27h7l-5 15 16-20h-8l6-14z"/>' : ''}</svg>`;
 $('dials').innerHTML = `<h2>Sea</h2>${dials.map(([id, n, a, b, s]) => `${id === 'sun' ? '<h2>Sky</h2>' : id === 'speed' ? '<h2>Time</h2>' : ''}<label class="row" for="${id}">${n}<output id="${id}-out" for="${id}"></output><input type="range" id="${id}" min="${a}" max="${b}" step="${s}"></label>`).join('')}`;
 $('sets').innerHTML = Object.keys(presets).map((n, i) => `<button type="button" value="${n}" aria-pressed="false">${skyPic(skyArt[n], i)}<span>${n}</span></button>`).join('');
 let dirtySea = true, dirtySky = true, playing = true, nudge = () => {};
@@ -1182,7 +1275,7 @@ const show = () => {
 };
 $('dials').addEventListener('input', e => { S[e.target.id] = +e.target.value; if (/sun|az|cloud|rain/.test(e.target.id)) dirtySky = true; else dirtySea = true; show(); });
 $('sets').addEventListener('click', e => { const p = presets[e.target.closest('button')?.value]; if (p) { Object.assign(S, p); dirtySea = dirtySky = true; show(); } });
-const pause = () => { playing = !playing; const t = playing ? 'Pause' : 'Play'; $('play').title = t; $('play').setAttribute('aria-label', t); $('playd').setAttribute('d', playing ? 'M8 5v14M16 5v14' : 'M8 5l11 7-11 7z'); };
+const pause = () => { playing = !playing; const t = playing ? 'Pause' : 'Play'; $('play').title = t; $('play').setAttribute('aria-label', t); $('playd').setAttribute('d', playing ? 'M8 5v14M16 5v14' : 'M8 5l11 7-11 7z'); fade(.12); };
 $('play').onclick = pause;
 const sheet = on => { $('sheet').hidden = !on; document.body.classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); if (on) grow(false); };
 const grow = on => { $('nav').classList.toggle('big', on); $('chart').setAttribute('aria-expanded', on); $('chart').setAttribute('aria-label', on ? 'Shrink the chart' : 'Enlarge the chart'); if (on) sheet(false); plotter.draw(); };
@@ -1192,8 +1285,8 @@ $('bare').onclick = () => bare(true); $('show').onclick = () => bare(false);
 const tabs = [...$('tabs').children], openTab = t => { for (const b of tabs) { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; } };
 for (const t of tabs) t.onclick = () => openTab(t);
 $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const v = tabs.filter(t => t.offsetParent), t = v[(v.indexOf(document.activeElement) + d + v.length) % v.length]; openTab(t); t.focus(); });
-$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['M', 'Enlarge the chart'], ['P', 'Pause'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyB') setCraft(CRAFTS[craft][0]); else if (e.code === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
+$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['N', 'Sound on or off'], ['M', 'Enlarge the chart'], ['P', 'Pause'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyN') setSound(!sound.on); else if (e.code === 'KeyB') setCraft(CRAFTS[craft][0]); else if (e.code === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
 const wide = matchMedia('(min-width:1380px) and (min-height:600px)'), place = () => $(wide.matches ? 'strip' : 'setbox').append($('sets')); wide.addEventListener('change', place); place();
 
 // the chart: drawn from the real sea bed, buff land, blue shoals, north up
@@ -1246,6 +1339,23 @@ const setCraft = v => {
   $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; try { localStorage.setItem('open-ocean-craft', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
 };
 $('crafts').addEventListener('click', e => setCraft(e.target.closest('button')?.value)); $('swap').onclick = () => setCraft(CRAFTS[craft][0]); $('trim').onchange = e => setTrim(e.target.checked);
+// browsers only allow sound after a click, tap or key
+const fade = (t = .25) => { if (sound.bus) sound.bus.gain.setTargetAtTime(sound.on && playing && !document.hidden ? (sound.vol / 100) ** 1.7 * 1.5 : 0, sound.cx.currentTime, t); };
+const wake = () => {
+  if (!sound.on || QA.manual) return;
+  try {
+    if (!sound.cx) { const cx = sound.cx = new (window.AudioContext || window.webkitAudioContext)(), bus = cx.createGain(); bus.connect(cx.destination); sound.bus = bus; bus.gain.value = 0; sound.kit = makeSound(cx, sound.bus); }
+    if (sound.cx.state !== 'running' && !document.hidden) sound.cx.resume().then(() => fade(.6), () => {}); else fade();
+  } catch { sound.on = false; }
+};
+const setSound = (on, vol = sound.vol, keep = true) => {
+  sound.on = on; sound.vol = vol; const t = on ? 'Turn sound off' : 'Turn sound on'; $('mute').title = t; $('mute').setAttribute('aria-label', t); $('sndon').checked = on; $('vol').value = vol; $('vol').style.setProperty('--p', vol + '%'); $('vol-out').textContent = vol + '%';
+  $('muted').setAttribute('d', 'M4 9v6h4l5 4V5L8 9z' + (on ? 'M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12' : 'M16.5 9.5l5 5M21.5 9.5l-5 5')); if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol])); } catch { /* storage blocked */ } wake(); } fade();
+};
+for (const n of ['pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.cx.state !== 'running') wake(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!sound.cx) return; fade(.05); if (document.hidden) setTimeout(() => { if (document.hidden) sound.cx.suspend().catch(() => {}); }, 300); else wake(); });
+$('mute').onclick = () => setSound(!sound.on); $('sndon').onchange = e => setSound(e.target.checked); $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
+{ let v = null; try { v = JSON.parse(localStorage.getItem('open-ocean-sound')); } catch { /* storage blocked */ } setSound(v ? !!v[0] : true, v ? Math.max(0, Math.min(100, +v[1] || 0)) : 70, false); }
 // keep a copy for offline play, and offer to install where the browser allows it
 {
   const own = !window.claude && self === top && /^https?:$/.test(location.protocol), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask = null;
@@ -1370,7 +1480,7 @@ async function main() {
   };
   const tVis = tex(512, 512), uVis = buf(16, UNIFORM | COPY_DST), tCan = dev.createTexture({ size: [LN, LN], format: 'r8unorm', usage: TU.TEXTURE_BINDING | TU.COPY_DST }), pVis = await pipe(mod('wgsl-vis'), 'main');
   plotter.survey(groundAt); loaded(55, 'Building waves and sky');
-  const lull = (x, z) => { const t = Math.min(1, Math.max(0, -groundAt(x, z) / 9)); return .1 + .9 * t * t * (3 - 2 * t); };   // waves shrink over shallow ground, same curve as the vertex shader
+  let shelf = 9; const lull = (x, z) => { const t = Math.min(1, Math.max(0, -groundAt(x, z) / shelf)), lo = .9 / shelf; return lo + (1 - lo) * t * t * (3 - 2 * t); };   // waves shrink over shallow ground, same curve as the vertex shader
 
   /* waves and ripples, at the resolution the graphics settings ask for */
   const uRip = buf(112, UNIFORM | COPY_DST), uPr = buf(160, UNIFORM | COPY_DST), oPr = buf(160, STORAGE | COPY_SRC);
@@ -1435,7 +1545,7 @@ async function main() {
   const nVis = texture(ext(tVis, 4)), nLand = texture(ext(tLand, 4)), nLo = texture((() => { const e = ext(tLo); e.wrapT = T.ClampToEdgeWrapping; return e; })()), nHa = texture(xHi[0]), nHb = texture(xHi[1]), nRip = texture(ext(tRip, 4)), nLace = texture(ext(lace, 8));
   const U = {
     off: uniform(new T.Vector2()), sun: uniform(new T.Vector3(0, 1, 0)), sunE: uniform(new T.Vector3()), L: uniform(new T.Vector4(...LS)),
-    k: uniform(new T.Vector4()), scat: uniform(new T.Vector3(.0026, .0170, .0215)), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), ink: uniform(new T.Vector4(0, 4, 0, 0)), nf: uniform(new T.Vector4(.4, 60000, 1, 1)), lens: uniform(1), nn: uniform(Q.N), gap: uniform(.017), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
+    k: uniform(new T.Vector4()), scat: uniform(new T.Vector3(.0026, .0170, .0215)), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), ink: uniform(new T.Vector4(0, 4, 0, 0)), nf: uniform(new T.Vector4(.4, 60000, 1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), gap: uniform(.017), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
   };
   const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1);
   const lib = wgsl(src('wgsl-lib') + src('wgsl-ink'));
@@ -1449,7 +1559,7 @@ async function main() {
   };
   const xz = positionLocal.xz.add(U.off), gridXZ = varying(attribute('position', 'vec3').xz.add(U.off));
   const wm = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); wm.toneMapped = true; wm.fog = false;
-  wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.add(U.off), r: attribute('rad', 'float'), L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y });
+  wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.add(U.off), r: attribute('rad', 'float'), L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y, shelf: U.shelf });
   wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, scat: U.scat, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, land: nLand, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC });
   const water = new T.Mesh(seaMesh(QA.rings || Q.rings, QA.segs || Q.segs), wm); water.frustumCulled = false; scene.add(water);
 
@@ -1778,6 +1888,9 @@ async function main() {
   const NR = 9000, rnG = quad(NR), rs = new Float32Array(NR * 4).map(() => Math.random()); rnG.setAttribute('seed', new T.InstancedBufferAttribute(rs, 4));
   const rnM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), rainC = uniform(new T.Vector3());
   { const c = attribute('position', 'vec3').xy, q = varying(c); rnM.positionNode = wgslFn(src('wgsl-rain'))({ c, s: attribute('seed', 'vec4'), cam: cameraPosition, W: U.W, mid: U.mid, lens: U.lens }); rnM.colorNode = rainC; rnM.opacityNode = smoothstep(.5, .1, q.x.abs()).mul(smoothstep(.5, .1, q.y.abs())).mul(.27); }
+  const drG = quad(3600); drG.setAttribute('seed', new T.InstancedBufferAttribute(new Float32Array(3600 * 4).map(() => Math.random()), 4)); const drM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), drA = uniform(0);
+  { const c = attribute('position', 'vec3').xy, q = varying(c), v = wgslFn(src('wgsl-drift'))({ c, s: attribute('seed', 'vec4'), d0: X[0][0], d1: X[1][0], m0: X[0][2], m1: X[1][2], land: nLand, sm: sampler(X[0][0]), L: U.L, W: U.W, cam: cameraPosition, mid: vec4(U.off, 0, 0), nn: U.nn, amt: drA, hs: U.k.w }), a = varying(v.w), sd = varying(attribute('seed', 'vec4').x), puff = mx_noise_float(vec3(q.mul(vec2(5, 4)).add(sd.mul(40)), sd.mul(9))).mul(.8).add(mx_noise_float(vec3(q.mul(vec2(13, 9)).add(sd.mul(70)), sd.mul(5))).mul(.6)).add(.55).clamp(0, 1); drM.positionNode = v.xyz; drM.colorNode = spC; drM.opacityNode = smoothstep(.5, .06, length(q)).mul(puff).mul(a); }
+  const drift3 = new T.Mesh(drG, drM); drift3.frustumCulled = false; drift3.renderOrder = 5; drift3.visible = false; scene.add(drift3);
   const rainM = new T.Mesh(rnG, rnM); rainM.frustumCulled = false; rainM.renderOrder = 6; rainM.visible = false; scene.add(rainM);
 
   /* helm: hold to drive */
@@ -1843,7 +1956,7 @@ async function main() {
   $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; plotter.forget(); resetView(); };
   // wind where you are: gusts drift past, and islands leave a calm patch behind them
   let WX = Math.cos(wind.dir), WZ = Math.sin(wind.dir), seaSet = wind.sea;
-  const vane = dt => { windStep(wind, S, dt); WX = Math.cos(wind.dir); WZ = Math.sin(wind.dir); if (Math.abs(turnTo(seaSet, wind.sea)) > .008) { seaSet = wind.sea; dirtySea = true; } }; QA.vane = vane; QA.wind = wind;
+  const vane = dt => { windStep(wind, S, dt); WX = Math.cos(wind.dir); WZ = Math.sin(wind.dir); if (Math.abs(turnTo(seaSet, wind.sea)) > .008) { seaSet = wind.sea; dirtySea = true; } }; QA.vane = vane; QA.wind = wind; QA.sound = sound; QA.S = S; QA.redo = () => { dirtySea = dirtySky = true; };
   const windAt = (x, z) => { const a = (x - wind.ox * .7) * .853 + (z - wind.oz * .7) * .523, b = (z - wind.oz * .7) * .853 - (x - wind.ox * .7) * .523; let hide = 0; for (const d of [15, 35, 60, 95, 140]) { const g = groundAt(x - WX * d, z - WZ * d); if (g > .5) hide = Math.max(hide, (g + 5 - d * .07) / 9); } return S.wind * wind.gust * (1 + .12 * Math.sin(a * .045 + Math.sin(b * .03)) + .06 * Math.sin(a * .13 + b * .06)) * (1 - .72 * Math.max(0, Math.min(1, hide))); };
   setView(QA.view || hot?.data?.view || 'chase');
   recraft = () => {
@@ -1904,7 +2017,7 @@ async function main() {
     boat.position.set(K.x, K.y, K.z); boat.rotation.set(T.MathUtils.clamp(K.rol, -.6, .6), -K.h, T.MathUtils.clamp(K.pit, -.5, .5)); boat.updateMatrixWorld(true); U.inv.value.copy(boat.matrixWorld).invert();
     if (yot) { poseYacht(dt, time); boat.updateMatrixWorld(true); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
     if (surf) { poseSurfer(dt, time); boat.updateMatrixWorld(true); rigWorld(); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
-    const u = K.u, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
+    slamNow = Math.max(slamNow, slam); const u = K.u, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
     for (let i = 0; i < n; i++) {                                             // a sheet peeling off the forward chine: many drops, some mist
       const z = Math.random() < .5 ? 1 : -1, mist = Math.random() < .26, x = .6 + Math.random() * 2.7 - fast * .7, h = HL(tx(x)), up = Math.random() ** 1.6;
       spit(x, .22 + Math.random() * .12, (h.bc + .1) * z, u * .18 + Math.random(), .9 + up * (1.5 + fast * 1.4 + slam * 3.2), z * (1.4 + Math.random() * (1 + u * .24)), mist ? .2 + Math.random() * .3 : .018 + Math.random() ** 3 * .05, mist ? .5 + Math.random() * .5 : .5 + Math.random() * .7);
@@ -2128,11 +2241,11 @@ async function main() {
   };
 
   /* lightning: one or two pulses a strike, never closer than three seconds */
-  const bolt = { t: 9, next: 2.5, two: 0 };
+  const bolt = { t: 9, next: 2.5, two: 0 }; let bang = false;
   const thunder = dt => {
     bolt.t += dt; bolt.next -= dt; const f = U.fl.value;
     if (QA.bolt) { f.set(1, QA.bolt, 4.2, 0); return; }
-    if (S.bolt > 0 && !calm.matches && bolt.next <= 0) { bolt.t = 0; bolt.two = Math.random() < .6 ? .16 + Math.random() * .1 : 0; bolt.next = 3 + -Math.log(1 - Math.random() * .98) * Math.max(0, 60 / S.bolt - 3); const look = Math.atan2(camera.matrixWorld.elements[10], camera.matrixWorld.elements[8]) + Math.PI; f.y = look + (Math.random() - .5) * 1.7; f.z = Math.random() * 50; f.w = Math.random() < .7 ? 0 : 1; }
+    if (S.bolt > 0 && !calm.matches && bolt.next <= 0) { bolt.t = 0; bang = true; bolt.two = Math.random() < .6 ? .16 + Math.random() * .1 : 0; bolt.next = 3 + -Math.log(1 - Math.random() * .98) * Math.max(0, 60 / S.bolt - 3); const look = Math.atan2(camera.matrixWorld.elements[10], camera.matrixWorld.elements[8]) + Math.PI; f.y = look + (Math.random() - .5) * 1.7; f.z = Math.random() * 50; f.w = Math.random() < .7 ? 0 : 1; }
     f.x = bolt.t > 1.2 ? 0 : (Math.exp(-bolt.t * 8) + (bolt.two && bolt.t > bolt.two ? .8 * Math.exp(-(bolt.t - bolt.two) * 6) : 0)) * 1.5;
   };
 
@@ -2141,10 +2254,10 @@ async function main() {
   const seaState = () => {
     const g = 9.81, u = S.wind, F = 6e4 + u * 9e3, wp = 22 * (g * g / (u * F)) ** (1 / 3), al = .076 * (u * u / (F * g)) ** .22; let m = 0;
     for (let w = .1; w < 8; w += .01) { const sg = w <= wp ? .07 : .09; m += .01 * al * g * g / w ** 5 * Math.exp(-1.25 * (wp / w) ** 4) * 3.3 ** Math.exp(-((w - wp) ** 2) / (2 * sg * sg * wp * wp)); }
-    Hs = 4 * Math.sqrt(m + S.swell ** 2 / 16);
+    Hs = 4 * Math.sqrt(m + S.swell ** 2 / 16); shelf = U.shelf.value = Math.min(27, Math.max(9, Hs * 1.7));
     dSea.set([S.chop, .32], 2); dSea.set(LS, 4);
     dSea.set([0, ...LS.slice(1).map(l => 5 * 2 * Math.PI / l)], 8);
-    dSea.set([u, wind.sea, F, Math.min(.92, .8 + u * .006)], 12); dSea.set([S.swell, -.25, 9.5 + S.swell * .7, 4], 16);
+    dSea.set([u, wind.sea, F, Math.min(.92, .8 + u * .006) - .13 * T.MathUtils.smoothstep(S.swell, 5, 12)], 12); dSea.set([S.swell, turnTo(0, -.25 + turnTo(-.25, wind.sea + .2) * T.MathUtils.smoothstep(S.swell, 5, 10)), 9.5 + Math.min(S.swell, 4.5) * .7 + Math.max(0, S.swell - 4.5) * .13, 4], 16);     // a big swell is steep and runs with the wind
     U.k.value.set(.0004 + .00012 * u, S.foam, (15000 - S.cloud ** 3 * 8000) * (.05 + .95 * (1 - S.rain) ** 2), Hs);
     return true;
   };
@@ -2206,27 +2319,40 @@ async function main() {
   const mirror = () => {                                                      // the scene as seen from under the surface
     const y = Math.min(K.wl, camera.position.y - .3); mp.copy(camera.position); mp.y = 2 * y - mp.y; camera.getWorldDirection(md); md.y *= -1;
     mirC.up.set(0, 1, 0).applyQuaternion(camera.quaternion); mirC.up.y *= -1; mirC.position.copy(mp); mirC.lookAt(md.add(mp)); mirC.fov = camera.fov; mirC.aspect = camera.aspect; mirC.near = camera.near; mirC.far = camera.near + (Q.mirror === 'all' ? 1500 : 400) + camera.position.distanceTo(ctl.target); mirC.updateProjectionMatrix(); mirC.updateMatrixWorld();
-    U.clip.value = y + .02; renderer.setRenderTarget(mirT); renderer.setClearColor(0, 0); renderer.render(scene, mirC); renderer.setRenderTarget(null); U.clip.value = -1e5;
+    U.clip.value = y - .5; renderer.setRenderTarget(mirT); renderer.setClearColor(0, 0); renderer.render(scene, mirC); renderer.setRenderTarget(null); U.clip.value = -1e5;
     U.mvp.value.multiplyMatrices(mirC.projectionMatrix, mirC.matrixWorldInverse);
   };
   const size = () => { const q = scale * Q.mirS; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, innerHeight * q | 0)); renderer.setPixelRatio(scale); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; lens(); };
   addEventListener('resize', size); size();
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
+  // what the scene is doing, told to the sound about ten times a second
+  let heard = 0, slamNow = 0, slapAt = 0, bellAt = 0, side = 0, tiltWas = 0, shore = 0, shoreP = 0, shoreAt = 0;
+  const listen = () => {
+    const k = sound.kit, t = performance.now(); if (!k || !sound.on || !playing || sound.cx.state !== 'running') { bang = false; side = rig.s; slamNow = 0; return; }
+    const c = camera.position, e = camera.matrixWorld.elements, panOf = (x, z) => { const d = Math.hypot(x, z) || 1; return (x * e[0] + z * e[2]) / d; }, sails = craft !== 'cruiser';
+    if (bang) { bang = false; const f = U.fl.value, look = Math.atan2(e[10], e[8]) + Math.PI; k.thunder(f.w ? .25 + Math.random() * 1.1 : .9 + Math.random() * 2.2, Math.sin(f.y - look)); }
+    if (slamNow > .10 && t - slapAt > 420) { slapAt = t; k.slap(slamNow, !sails); } slamNow = 0;
+    if (sails && side && rig.s !== side && rig.over && rig.tw > 3) setTimeout(() => k.snap(craft === 'yacht'), craft === 'yacht' ? 1300 : 550); side = rig.s;
+    const tilt = B.tx + B.tz, far = Math.hypot(c.x, c.z); if (far < 170 && tilt * tiltWas < 0 && t - bellAt > 900) { bellAt = t; k.bell(Math.min(1, Hs * .45) / (1 + (far / 38) ** 2), panOf(-c.x, -c.z) * .8); } tiltWas = tilt;
+    if (t - heard < 100) return; heard = t;
+    if (t - shoreAt > 400) { shoreAt = t; shore = 0; for (const r of [14, 32, 60, 100, 150]) for (let i = 0; i < 8 && !shore; i++) { const x = Math.cos(i * .7854), z = Math.sin(i * .7854); if (groundAt(c.x + x * r, c.z + z * r) > -.6) { shore = 1 - r / 170; shoreP = panOf(x, z); } } }
+    k.update({ craft, w: sails ? rig.aws || rig.tw : windAt(K.x, K.z), hs: Hs * lull(K.x, K.z), foam: S.foam, rain: S.rain, u: K.u, thr: K.thr, luff: Math.min(1, 1 - (rig.fill || 0)), shore, pan: shoreP, deck });
+  };
   const frame = now => {
     if (lost || building || busy > (QA.dt ? 0 : 2)) return;
     if (gfx.cap === '30' && !QA.dt && now - prev < 30) return;
     const raw = now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
     if (dirtySky) { dirtySky = false; runSky(); }
     stepHi(); if (QA.n && !frames) { while (fresh) stepHi(); U.ready.value = 1; }
-    if (playing || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); moveCam(real); sim(dt, time); fly(dt); } else moveCam(real);
+    if (playing || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); sim(dt, time); fly(dt); } else moveCam(real);
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
     meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = (style === 'ink' ? 1.5 : 1.15) / expo;
     const e = U.sunE.value; sunny += (sunAt(K.x, K.y + 1.5, K.z, sunDir) - sunny) * (QA.manual ? 1 : Math.min(1, real * 5)); sunL.color.setRGB(e.x, e.y, e.z).multiplyScalar(sunny); U.ba.value.w = craft === 'sail' ? 0 : dusk / Math.max(expo, .1);
     { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(style === 'ink' ? 1 : 0, 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.nf.value.z = px / (innerWidth * scale); U.nf.value.w = px / (innerHeight * scale); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position); if (craft === 'yacht') { sunL.position.y += 4; sunL.target.position.y += 4; }
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
-    U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
+    U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
     const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 6 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !QA.hold && (QA.n ? frames >= QA.n - 1 : frames % Q.skip === 0)) mirror();
     if (!QA.hold && (!QA.n || frames >= QA.n - 1)) { post.render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
@@ -2258,7 +2384,7 @@ async function main() {
     } finally { building = false; prev = performance.now(); }
     if (again) { again = false; retune(); }
   };
-  const tune = () => { U.isl.value = Q.mirror === 'all' ? 1 : Q.mirror === 'boat' ? 0 : -1; sunL.castShadow = Q.shadows; rnG.instanceCount = Q.drops; };
+  const tune = () => { U.isl.value = Q.mirror === 'all' ? 1 : Q.mirror === 'boat' ? 0 : -1; sunL.castShadow = Q.shadows; rnG.instanceCount = Q.drops; drG.instanceCount = Q.drops * .4; };
   if (craft !== 'cruiser') recraft();
   tune(); cull(); QA.kinds = () => kinds.map(k => [k.k, k.list.length, ...k.lods.map(l => l ? [l.g.instanceCount, l.g.getAttribute('position').count / 3] : 0)]); QA.ground = groundAt; QA.gfx = () => ({ ...gfx, level, scale, slow, N, RN, HW });
   loaded(80, 'Painting the first frame');
