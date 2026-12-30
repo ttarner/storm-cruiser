@@ -1,0 +1,55 @@
+# How the voyage code fits together
+
+For milestone M1. Rules know nothing about drawing, drawing knows nothing about rules, and free sailing never loads more than it needs.
+
+| File | Holds | May use |
+| --- | --- | --- |
+| `game/route.js` | Lane, finish, islands and rings, where danger waits | nothing |
+| `game/run.js` | The voyage object and `runStep`; brings the rule files together | the rule files |
+| `game/storm.js`, `enemies.js`, `spells.js` | Pure rules, one subject each | `route.js` |
+| `game/fleet.js` | Many things drawn on moving water with instancing | `host` |
+| `game/trial.js` | The ship trial | `fleet.js`, `host` |
+| `game/voyage.js` | Joins rules, drawing, screen and boat | everything above |
+| `index.html` | Sea, weather, boats, and the small `host` object | loads `game/` files only when they are needed |
+
+## Directions and units
+
+- Metres and seconds. The boat's heading `h`: ahead is `(cos h, sin h)` in x, z.
+- The lane runs north along `x = 36`, from `z = 480` to `z = -480`. So `along = 480 - z` (0 to 960) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`.
+- The wind blows from the storm to the goal, so also at angle `-PI / 2`.
+- `Vref` is 4 m/s. The storm's front is a value of `along`, starting at -120.
+
+## The voyage object
+
+Plain data, no functions, so it can be copied, compared and saved later.
+
+```js
+run = {
+  v: 1, seed, t, phase,                 // 'sailing' | 'choosing' | 'sunk' | 'won'
+  ship: { x, z, h, vx, vz, u }, along, storm,
+  hull: 100, hullMax: 100, inStorm: false, cause: '',        // cause: 'storm' | 'longboats' | 'tentacles' | 'rocks'
+  dodge: { cool, safe }, shield: { hp, left }, shot: { cool },
+  spells: [{ id: 'wave', cool }, { id: 'shield', cool }],    // the third is 'lightning'
+  foes:  [{ id, kind, x, z, h, hp, state, t }],              // kind: 'longboat' | 'tentacle'; a tentacle's state: 'shadow' | 'up'
+  shots: [{ x, z, vx, vz, left }], waves: [{ x, z, h, t }],
+  islands: [{ id, stay, done }], visited: [], offer: null,   // offer: 'lightning' while choosing
+  events: [],                                                // what happened in this step, for effects: { type, ... }
+}
+```
+
+- `newRun(seed, { limit = 40 })` makes one. `limit` is the most foes alive at once.
+- `runStep(run, input, dt, rnd)` moves it on by a fixed 1/60 s and clears `events` first. `rnd` is a seeded function returning 0 to 1; `makeRnd(seed)` is in `run.js`.
+- `input = { x, z, h, vx, vz, u, aground, dodge, cast, pick }`. The boat moves in `index.html`; the rules only read where it is. `dodge` is -1, 0 or 1, the side to go to (negative is to port, the boat's left). `cast` is -1 or the slot, 0 or 1. `pick` is null, 0 or 1 (the slot to replace), or `'keep'`.
+- Events: `dodge {side}`, `shot`, `hit {id, x, z}`, `sunk {id, kind, x, z}`, `hurt {by, amount}`, `wave`, `shield`, `shieldBroke`, `lightning {points: [[x, z], ...]}`, `shadow {id}`, `rise {id}`, `visit {id}`, `repair {amount}`, `offer`, `taken {id}`, `won`, `lost {cause}`.
+
+## What `index.html` offers
+
+`host` holds what the game files need and nothing more: three.js (`T`, `tsl`), `scene`, `camera`, the boat `K`, the sea textures and uniforms used by `fleet.js`, `groundAt`, and small functions to change craft, weather, view, quality and frame hook. For the boat in a voyage:
+
+```js
+magic = { pace: 0, wind: null, gust(side) }
+```
+
+- `pace`: 0 in free sailing, which leaves every speed exactly as it is. In a voyage it is `Vref`, and the sails are driven so the boat makes that pace straight downwind.
+- `wind`: null, or the angle the wind must blow towards. Set to null, the wind goes back to its own ways.
+- `gust(side)`: throws the boat sideways once. The recharge is a rule, so it is not checked here.
