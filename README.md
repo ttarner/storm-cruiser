@@ -25,6 +25,10 @@ To install it as an app with its own icon, use the install button in the address
 | Pause | P | Pause button |
 | Hide the interface | H | Settings, Look |
 
+## Art styles
+
+Realistic, Ink (bold comic outlines and flat colour) and Painted (turquoise seas, sculpted clouds and brush strokes). Switch at any time.
+
 ## Sailing
 
 The wind does the work. The arrow on the helm shows where it comes from, and the shaded wedge is where no sail can take you.
