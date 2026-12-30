@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Open ocean simulation</title>
-<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy and a cabin cruiser you drive with the keyboard or on-screen buttons, leaving a foaming wake. Drag to look around, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or sea presets. Also: water simulation, boat driving game, FFT ocean.">
+<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy and a cabin cruiser you drive with the keyboard or on-screen buttons, leaving a foaming wake. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or sea presets. Also: water simulation, boat driving game, FFT ocean.">
 <style>
 :root{color-scheme:dark;--ink:#f3f7f8;--soft:#b9c8cd;--sea:#0b2229;--line:#ffffff2b;--buoy:#ff5a3c}
 *{box-sizing:border-box;min-width:0}
@@ -34,15 +34,19 @@ input::-webkit-slider-runnable-track{height:3px;background:#ffffff59;border-radi
 input::-moz-range-track{height:3px;background:#ffffff59;border-radius:2px}
 input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:var(--buoy)}
 input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--buoy)}
-#helm{position:fixed;left:16px;bottom:16px;display:grid;grid-template-columns:repeat(4,52px);gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
-#helm button{background:#0b2229d9;padding:0;min-height:52px}
+#helm{position:fixed;left:16px;bottom:16px;display:grid;grid-template-columns:repeat(4,52px);gap:6px;--h:52px;touch-action:none;user-select:none;-webkit-user-select:none}
+#helm button{background:#0b2229d9;padding:0;min-height:var(--h)}
 #helm button:hover{background:#1c3a43}
-#helm button.on{background:var(--ink);color:var(--sea)}
-#view,#home{grid-column:span 2;font-size:15px}
+#helm button.on,#helm [aria-pressed=true]{background:var(--ink);color:var(--sea)}
+#views{grid-column:1/-1;display:flex;gap:6px}
+#views button{flex:auto;font-size:15px}
+#reset,#home{grid-column:span 2;font-size:15px}
+#helm .thin{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #helm svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
 #helm p{grid-column:1/-1;margin:0;font-size:14px;text-shadow:0 1px 6px #000c}
 @media(pointer:coarse){#helm p{display:none}}
-@media(max-width:600px){body:has(#panel:not(.shut)) #helm{display:none}#helm{left:12px;bottom:12px;grid-template-columns:repeat(4,44px)}}
+@media(max-width:600px){body:has(#panel:not(.shut)) #helm{display:none}#helm{left:12px;bottom:12px;grid-template-columns:repeat(4,44px);--h:44px}}
+@media(max-height:480px){#helm{--h:38px;gap:4px}#helm p{display:none}}
 #msg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:var(--sea);transition:opacity .9s}
 #msg p{max-width:46ch;margin:0;font-size:18px}
 #msg.gone{opacity:0;pointer-events:none}
@@ -53,13 +57,18 @@ input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;backgr
 </head>
 <body>
 <header><h1>Open ocean</h1><p id="stat"></p></header>
-<div id="helm" role="group" aria-label="Drive the boat">
-  <button id="view" type="button">Deck view</button><button id="home" type="button">Restart</button>
+<div id="helm" role="group" aria-label="Camera and helm">
+  <div id="views" role="group" aria-label="Camera"><button id="v-chase" type="button" aria-pressed="true">Chase</button><button id="v-deck" type="button" aria-pressed="false">Deck</button><button id="v-iso" type="button" aria-pressed="false">Isometric</button></div>
+  <button id="c-left" type="button" aria-label="Rotate camera left"><svg class="thin" viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"/></svg></button>
+  <button id="c-right" type="button" aria-label="Rotate camera right"><svg class="thin" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.5 10a7.5 7.5 0 1 0 .6 5"/></svg></button>
+  <button id="c-out" type="button" aria-label="Zoom out"><svg class="thin" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="c-in" type="button" aria-label="Zoom in"><svg class="thin" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  <button id="reset" type="button">Reset view</button><button id="home" type="button">Restart</button>
   <button id="k-left" type="button" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M16 4v16L5 12z"/></svg></button>
   <button id="k-fwd" type="button" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M4 16h16L12 5z"/></svg></button>
   <button id="k-back" type="button" aria-label="Reverse"><svg viewBox="0 0 24 24"><path d="M4 8h16l-8 11z"/></svg></button>
   <button id="k-right" type="button" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></button>
-  <p>W A S D or arrow keys to drive</p>
+  <p>W A S D or arrows: drive<br>Q E: rotate, R F: tilt, + −: zoom<br>C: next camera, X: reset view</p>
 </div>
 <section id="panel" aria-label="Sea controls">
   <div class="top"><button id="play" type="button">Pause</button><button id="hide" type="button" aria-expanded="true">Hide controls</button></div>
@@ -485,12 +494,12 @@ fn sprayVertex(c: vec2f, P: vec3f, V: vec3f, D: vec2f, cam: vec3f) -> vec3f {
 }
 </script>
 <script type="text/wgsl" id="wgsl-rain">
-fn rainVertex(c: vec2f, s: vec4f, cam: vec3f, W: vec4f) -> vec3f {
-  let box = vec3f(34.0, 22.0, 34.0); let vel = vec3f(W.z*0.75, -9.0-2.0*s.w, W.w*0.75);
-  let P = (fract(s.xyz + vel*W.y/box - cam/box) - 0.5)*box + cam;
+fn rainVertex(c: vec2f, s: vec4f, cam: vec3f, W: vec4f, mid: vec4f, lens: f32) -> vec3f {
+  let box = vec3f(34.0, 22.0, 34.0)*mid.w; let vel = vec3f(W.z*0.75, -9.0-2.0*s.w, W.w*0.75);
+  let P = (fract(s.xyz + vel*W.y/box - mid.xyz/box) - 0.5)*box + mid.xyz;
   if (s.w > W.x || distance(P, cam) < 1.2) { return cam - vec3f(0.0, 50.0, 0.0); }
-  let t = normalize(cam-P); let ax = normalize(vel); let d = distance(P, cam);
-  return P + normalize(cross(ax,t))*c.x*(0.0035+0.0011*d) + ax*c.y*0.42;
+  let t = normalize(cam-P); let ax = normalize(vel); let d = distance(P, cam)*lens;
+  return P + normalize(cross(ax,t))*c.x*(0.0035+0.0011*d) + ax*c.y*select(0.42, 1.8, lens < 0.5);
 }
 </script>
 <script type="text/wgsl" id="wgsl-gloss">
@@ -532,7 +541,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
 <script type="text/wgsl" id="wgsl-frag">fn oceanColor(v0: texture_2d<f32>, v1: texture_2d<f32>, v2: texture_2d<f32>, v3: texture_2d<f32>,
   m0: texture_2d<f32>, m1: texture_2d<f32>, m2: texture_2d<f32>, m3: texture_2d<f32>,
   sky: texture_2d<f32>, rip: texture_2d<f32>, lace: texture_2d<f32>, sm: sampler,
-  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, scat: vec3f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f) -> vec3f {
+  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, scat: vec3f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32) -> vec3f {
   let h = 0.5/256.0;
   let a0 = textureSample(v0, sm, xz/L.x+h); let a1 = textureSample(v1, sm, xz/L.y+h);
   let a2 = textureSample(v2, sm, xz/L.z+h); let a3 = textureSample(v3, sm, xz/L.w+h);
@@ -552,7 +561,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   }
   let sE = sunE*(1.0-0.94*sh);
   let hd = select(9.0, max(abs(lp.z)-hullHalf(lp.x, clamp(lp.y, 0.0, 0.8)), 0.0), abs(lp.x) < 4.95);
-  let toC = cam - wp; let dist = length(toC); let V = toC/dist;
+  let toC = cam - wp; let V = normalize(toC); let dist = length(toC)*lens;   // a long lens far away counts as a normal one nearby
   let d = a0+a1+a2+a3;
   let rr = rainRings(wp.xz, W.y, W.x)*(1.0-smoothstep(7.0, 30.0, dist));
   var slope = d.xy/max(1.0+d.zw, vec2f(0.35)) + rp.yz*inR + rr.xy;
@@ -825,7 +834,7 @@ async function main() {
   const nLo = texture((() => { const e = ext(tLo); e.wrapT = T.ClampToEdgeWrapping; return e; })()), xHi = tHi.map(t => { const e = ext(t); e.wrapT = T.ClampToEdgeWrapping; return e; }), nHa = texture(xHi[0]), nHb = texture(xHi[1]), nRip = texture(ext(tRip, 4)), nLace = texture(ext(lace, 8));
   const U = {
     off: uniform(new T.Vector2()), sun: uniform(new T.Vector3(0, 1, 0)), sunE: uniform(new T.Vector3()), L: uniform(new T.Vector4(...LS)),
-    k: uniform(new T.Vector4()), scat: uniform(new T.Vector3(.0026, .0170, .0215)), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()),
+    k: uniform(new T.Vector4()), scat: uniform(new T.Vector3(.0026, .0170, .0215)), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), lens: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()),
   };
   const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1);
   const lib = wgsl(src('wgsl-lib'));
@@ -839,7 +848,7 @@ async function main() {
   const xz = positionLocal.xz.add(U.off), gridXZ = varying(attribute('position', 'vec3').xz.add(U.off));
   const wm = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); wm.toneMapped = true; wm.fog = false;
   wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.add(U.off), r: attribute('rad', 'float'), L: U.L, rc: U.rc });
-  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, scat: U.scat, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc });
+  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, scat: U.scat, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens });
   const water = new T.Mesh(geo, wm); water.frustumCulled = false; scene.add(water);
 
   const dm = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false }); dm.fog = false;
@@ -1019,27 +1028,62 @@ async function main() {
   /* rain: streaks wrapped around the camera */
   const NR = 9000, rnG = quad(NR), rs = new Float32Array(NR * 4).map(() => Math.random()); rnG.setAttribute('seed', new T.InstancedBufferAttribute(rs, 4));
   const rnM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), rainC = uniform(new T.Vector3());
-  { const c = attribute('position', 'vec3').xy, q = varying(c); rnM.positionNode = wgslFn(src('wgsl-rain'))({ c, s: attribute('seed', 'vec4'), cam: cameraPosition, W: U.W }); rnM.colorNode = rainC; rnM.opacityNode = smoothstep(.5, .1, q.x.abs()).mul(smoothstep(.5, .1, q.y.abs())).mul(.27); }
+  { const c = attribute('position', 'vec3').xy, q = varying(c); rnM.positionNode = wgslFn(src('wgsl-rain'))({ c, s: attribute('seed', 'vec4'), cam: cameraPosition, W: U.W, mid: U.mid, lens: U.lens }); rnM.colorNode = rainC; rnM.opacityNode = smoothstep(.5, .1, q.x.abs()).mul(smoothstep(.5, .1, q.y.abs())).mul(.27); }
   const rainM = new T.Mesh(rnG, rnM); rainM.frustumCulled = false; rainM.renderOrder = 6; rainM.visible = false; scene.add(rainM);
 
   /* helm: hold to drive */
   const keys = {}, KM = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   const press = (k, on) => { keys[k] = on; $('k-' + k).classList.toggle('on', on); };
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && e.target.type === 'range')) { press(k, true); e.preventDefault(); } else if (e.code === 'KeyC' && !e.repeat) swap(); });
-  addEventListener('keyup', e => { if (KM[e.code]) press(KM[e.code], false); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && e.target.type === 'range')) { press(k, true); e.preventDefault(); } else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); else if (!e.repeat && e.code === 'KeyX') resetView(); });
+  addEventListener('keyup', e => { if (KM[e.code]) press(KM[e.code], false); if (CM[e.code]) hold(CM[e.code], false); });
+  addEventListener('blur', () => Object.values(CM).forEach(k => hold(k, false)));
   addEventListener('blur', () => ['fwd', 'back', 'left', 'right'].forEach(k => press(k, false)));
   for (const k of ['fwd', 'back', 'left', 'right']) { const b = $('k-' + k); b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); press(k, true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => press(k, false)); b.addEventListener('contextmenu', e => e.preventDefault()); }
   const START = { x: -22, z: 9, h: -.22 };
   const K = { ...START, vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, y: 0, vy: 0, wl: 0, pit: 0, wp: 0, rol: 0, wr: 0, on: false };
   const wantPose = QA.boat || hot?.data?.boat; if (wantPose) [K.x, K.z, K.h] = wantPose;
-  hot?.snapshot?.(() => ({ sea: S, boat: [K.x, K.z, K.h] }));
-  let deck = false, lookX = 0, lookY = 0, dragAt = -1e9; const rip = { x: K.x, z: K.z, was: null };
-  if (QA.deck) setTimeout(() => swap());
-  const swap = () => { deck = !deck; lookX = lookY = 0; ctl.enabled = !deck; $('view').textContent = deck ? 'Chase view' : 'Deck view'; };
-  $('view').onclick = swap;
-  const chase = () => { ctl.target.set(K.x, K.y + 1.4, K.z); if (!QA.cam) camera.position.set(K.x - Math.cos(K.h - .3) * 15.5, K.y + 4.6, K.z - Math.sin(K.h - .3) * 15.5); };
-  $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; if (deck) swap(); chase(); };
-  chase();
+  hot?.snapshot?.(() => ({ sea: S, boat: [K.x, K.z, K.h], view }));
+  const rip = { x: K.x, z: K.z, was: null };
+
+  /* cameras. Chase and isometric orbit the boat; deck rides on it. */
+  const VIEWS = ['chase', 'deck', 'iso'], ISO_FOV = 8, ISO_POLAR = Math.acos(1 / Math.sqrt(3)), tan = d => Math.tan(d * Math.PI / 360);   // true isometric: 35.26 degrees above the horizon
+  const CM = { KeyQ: 'left', KeyE: 'right', KeyR: 'up', KeyF: 'down', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' };
+  const cam = { left: false, right: false, up: false, down: false, in: false, out: false, turn: 0 };
+  let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1;
+  const lens = () => {
+    camera.fov = iso ? ISO_FOV : (camera.aspect < 1 ? 56 : 42) * (deck ? deckZoom : 1);
+    U.lens.value = iso ? tan(ISO_FOV) / tan(42) : 1; camera.near = iso ? 40 : .4; camera.updateProjectionMatrix();
+  };
+  const resetView = () => {
+    lookX = lookY = cam.turn = 0; deckZoom = 1; ctl.target.set(K.x, K.y + 1.4, K.z);
+    if (iso) { const d = (camera.aspect < 1 ? 48 : 30) / (2 * tan(ISO_FOV)), h = d * Math.sin(ISO_POLAR) * Math.SQRT1_2; camera.position.set(-h, d * Math.cos(ISO_POLAR), h).add(ctl.target); }
+    else if (!deck && !QA.cam) camera.position.set(K.x - Math.cos(K.h - .3) * 15.5, K.y + 4.6, K.z - Math.sin(K.h - .3) * 15.5);
+    lens();
+  };
+  const setView = v => {
+    if (!VIEWS.includes(v)) return;
+    view = v; deck = v === 'deck'; iso = v === 'iso';
+    // flush leftover drag momentum so it does not carry into the next camera
+    ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; ctl.enabled = !deck;
+    ctl.minPolarAngle = iso ? ISO_POLAR : .05; ctl.maxPolarAngle = iso ? ISO_POLAR : 1.62; ctl.minDistance = iso ? 16 / (2 * tan(ISO_FOV)) : 7; ctl.maxDistance = iso ? 170 / (2 * tan(ISO_FOV)) : 160;
+    for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v);
+    resetView();
+  };
+  // held buttons and keys turn, tilt and zoom; in isometric each press turns an eighth of a circle
+  const hold = (k, on, repeat) => { if (on && iso && !repeat && !cam[k] && (k === 'left' || k === 'right')) cam.turn += (k === 'left' ? 1 : -1) * Math.PI / 4; cam[k] = on; const b = $('c-' + k); if (b) b.classList.toggle('on', on); };
+  const off = new T.Vector3(), sph = new T.Spherical();
+  const moveCam = dt => {
+    let yaw = (cam.left - cam.right) * 1.3 * dt; const tilt = (cam.up - cam.down) * .8 * dt, zoom = Math.exp((cam.out - cam.in) * 1.2 * dt);
+    if (deck) { lookX += yaw; lookY = T.MathUtils.clamp(lookY + tilt, -.7, .7); if (zoom !== 1) { deckZoom = T.MathUtils.clamp(deckZoom * zoom, .3, 1.5); lens(); } return; }
+    if (iso) { yaw = cam.turn * (1 - Math.exp(-dt * 9)); if (Math.abs(cam.turn) < 1e-4) yaw = cam.turn; cam.turn -= yaw; }
+    if (yaw || tilt || zoom !== 1) { sph.setFromVector3(off.copy(camera.position).sub(ctl.target)); sph.theta -= yaw; sph.phi = T.MathUtils.clamp(sph.phi - tilt, ctl.minPolarAngle, ctl.maxPolarAngle); sph.radius = T.MathUtils.clamp(sph.radius * zoom, ctl.minDistance, ctl.maxDistance); camera.position.copy(ctl.target).add(off.setFromSpherical(sph)); }
+    ctl.update();
+  };
+  for (const v of VIEWS) $('v-' + v).onclick = () => setView(v);
+  for (const k of ['left', 'right', 'in', 'out']) { const b = $('c-' + k); b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); hold(k, true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => hold(k, false)); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { hold(k, true, e.repeat); e.preventDefault(); } }); b.addEventListener('keyup', () => hold(k, false)); b.addEventListener('blur', () => hold(k, false)); }
+  $('reset').onclick = resetView;
+  $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; resetView(); };
+  setView(QA.view || hot?.data?.view || 'chase');
   const boatPts = pr => { const c = Math.cos(K.h), s = Math.sin(K.h); [[0, 0], [3.4, 0], [-3.6, 0], [0, 1.4], [0, -1.4]].forEach(([a, b], i) => pr.set([K.x + a * c - b * s + K.vx * .03, K.z + a * s + b * c + K.vz * .03], 16 + i * 4)); };
   const drive = dt => {
     const D = QA.drive || {}, thr = D.thr ?? ((keys.fwd ? 1 : 0) - (keys.back ? .4 : 0)), rud = D.rud ?? ((keys.right ? 1 : 0) - (keys.left ? 1 : 0));
@@ -1075,13 +1119,12 @@ async function main() {
     const dx = K.x - x0, dz = K.z - z0; let turn = K.h - h0;
     if (!deck) {
       const ox = camera.position.x - x0, oz = camera.position.z - z0;
-      if (performance.now() - dragAt > 2500 && u > 2) { const a = Math.atan2(-oz, -ox) - K.h + turn; turn -= Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * .35); }
+      if (iso) turn = 0;                                                      // isometric keeps its compass direction, like a chart
       const ct = Math.cos(turn), st = Math.sin(turn), ty = ctl.target.y + (K.y + 1.4 - ctl.target.y) * Math.min(1, dt * 2.5);
       camera.position.set(K.x + ox * ct - oz * st, camera.position.y + ty - ctl.target.y, K.z + ox * st + oz * ct); ctl.target.set(K.x, ty, K.z);
     }
   };
   const deckCam = () => { camera.position.set(1.3, 3.2, 0).applyMatrix4(boat.matrixWorld); camera.rotation.order = 'YXZ'; camera.rotation.set(-.1 + K.pit * .55 + lookY, -K.h - Math.PI / 2 + lookX, -K.rol * .6); };
-  ctl.addEventListener('start', () => { dragAt = 1e12; }); ctl.addEventListener('end', () => { dragAt = performance.now(); });
 
   for (const g of [boat, buoy]) g.traverse(o => { if (!o.userData.noMirror) o.layers.enable(1); });
 
@@ -1215,11 +1258,11 @@ async function main() {
   const mp = new T.Vector3(), md = new T.Vector3();
   const mirror = () => {                                                      // the scene as seen from under the surface, boat and buoy only
     const y = Math.min(K.wl, camera.position.y - .3); mp.copy(camera.position); mp.y = 2 * y - mp.y; camera.getWorldDirection(md); md.y *= -1;
-    mirC.up.set(0, 1, 0).applyQuaternion(camera.quaternion); mirC.up.y *= -1; mirC.position.copy(mp); mirC.lookAt(md.add(mp)); mirC.fov = camera.fov; mirC.aspect = camera.aspect; mirC.near = .4; mirC.far = 400; mirC.updateProjectionMatrix(); mirC.updateMatrixWorld();
+    mirC.up.set(0, 1, 0).applyQuaternion(camera.quaternion); mirC.up.y *= -1; mirC.position.copy(mp); mirC.lookAt(md.add(mp)); mirC.fov = camera.fov; mirC.aspect = camera.aspect; mirC.near = camera.near; mirC.far = camera.near + 400 + camera.position.distanceTo(ctl.target); mirC.updateProjectionMatrix(); mirC.updateMatrixWorld();
     U.clip.value = y + .02; renderer.setRenderTarget(mirT); renderer.setClearColor(0, 0); renderer.render(scene, mirC); renderer.setRenderTarget(null); U.clip.value = -1e5;
     U.mvp.value.multiplyMatrices(mirC.projectionMatrix, mirC.matrixWorldInverse);
   };
-  const size = () => { const q = scale * .6; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, innerHeight * q | 0)); renderer.setPixelRatio(scale); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 56 : 42; camera.updateProjectionMatrix(); };
+  const size = () => { const q = scale * .6; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, innerHeight * q | 0)); renderer.setPixelRatio(scale); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; lens(); };
   addEventListener('resize', size); size();
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
@@ -1228,15 +1271,15 @@ async function main() {
     const raw = now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
     if (dirtySky) { dirtySky = false; runSky(); }
     stepHi(); if (QA.n && !frames) { while (fresh) stepHi(); U.ready.value = 1; }
-    if (playing || !frames) { time += dt; float3(dt, time); drive(dt); thunder(dt); if (!deck) ctl.update(); sim(dt, time); fly(dt); } else if (!deck) ctl.update();
+    if (playing || !frames) { time += dt; float3(dt, time); drive(dt); thunder(dt); moveCam(real); sim(dt, time); fly(dt); } else moveCam(real);
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
-    expo += (expoT - expo) * (frames ? Math.min(1, real * 4) : 1); renderer.toneMappingExposure = expo; glow.threshold.value = 1.15 / expo;
+    expo += (expoT * (iso ? 1.5 : 1) - expo) * (frames ? Math.min(1, real * 4) : 1); renderer.toneMappingExposure = expo; glow.threshold.value = 1.15 / expo;
     const e = U.sunE.value; sunL.color.setRGB(e.x, e.y, e.z); sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position);
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
     U.W.value.set(S.rain, time % 600, Math.cos(.55) * S.wind, Math.sin(.55) * S.wind); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
-    U.off.value.set(camera.position.x, camera.position.z); dome.position.copy(camera.position);
-    const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck) camera.position.y = Math.max(y, camH + .75); camera.updateMatrixWorld(); if (!QA.n || frames >= QA.n - 1) mirror();
+    { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
+    const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75); camera.updateMatrixWorld(); if (!QA.n || frames >= QA.n - 1) mirror();
     if (!QA.n || frames >= QA.n - 1) { post.render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
     slow += (Math.min(raw, 200) - slow) * .05;
     if (++tick % 12 === 0) $('stat').textContent = `${Math.abs(K.u * 1.944).toFixed(0)} knots, waves ${Hs.toFixed(1)} m, ${Math.round(1000 / slow)} fps`;
@@ -1246,7 +1289,7 @@ async function main() {
     }
     frames++; busy++;
     dev.queue.onSubmittedWorkDone().then(() => { busy--; if (++done === 3 && !lost) { $('msg').classList.add('gone'); } QA.frames = done; }, () => {});
-    QA.probe = probe; QA.K = K; QA.ready = U.ready.value;
+    QA.probe = probe; QA.K = K; QA.C = { view, p: camera.position.toArray(), t: ctl.target.toArray(), fov: camera.fov, lookX, turn: cam.turn }; QA.ready = U.ready.value;
   };
   await renderer.compileAsync(scene, camera);
   renderer.setAnimationLoop(frame);
