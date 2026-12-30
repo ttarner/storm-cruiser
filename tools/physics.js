@@ -38,7 +38,10 @@ const pace = (w, a, thr = 1, p = 4) => { magic.pace = p; start('yacht', w, a); s
 for (const w of [3, 7.5, 11, 17]) { fast[w] = ANG.map(a => pace(w, a)); console.log(`  ${w} m/s`.padEnd(12), fast[w].map(v => v.toFixed(2)).join(' '), ' |', pace(w, 180, 0).toFixed(2)); }
 check(fast[11][6] >= 3.8 && fast[11][6] <= 4.2, 'keeps its pace straight downwind'); check([7.5, 17].every(w => fast[w][6] >= 3.6 && fast[w][6] <= 4.4), 'and in less or more wind'); check(pace(7.5 * .28, 180) > 3.4 && fast[3][6] > 3.4, 'and in the calm patch behind an island');
 check(Object.values(fast).every(v => v.slice(0, 3).every(u => u < .1)), 'still no way ahead up to 35 degrees off the wind'); check([3, 7.5, 11, 17].every(w => ANG.slice(3).every((a, i) => fast[w][i + 3] > pace(w, a, 1, 0) - .02 && fast[w][i + 3] < 5.4)), 'no course slower than without magic, none over 1.35 times the pace');
-magic.pace = 4; start('yacht', 11, 180, 4); step(10); const h0 = K.h, half = step(9, 1, 1, 1 / 60, null, () => K.h - h0 > Math.PI / 2); check(half < 3.2 && K.r < 1, `turns 90 degrees in ${half.toFixed(1)} s, ${(K.r * 57.3).toFixed(0)} degrees a second`);
+for (const boost of [1, 1.75]) {
+  Object.assign(magic, { pace: 4, boost }); start('yacht', 11, 180, 4); step(10); const x0 = K.x; step(10); const over = Math.abs(K.x - x0) / 10, h0 = K.h, half = step(9, 1, 1, 1 / 60, null, () => K.h - h0 > Math.PI / 2), r = K.r; step(1, 1); const z = [K.z, K.z]; step(12, 1, 1, 1 / 60, null, () => { z[0] = Math.min(z[0], K.z); z[1] = Math.max(z[1], K.z); return false; });
+  check(half < 3.2 && r < 1.1 && Math.abs(over / boost - 4) < .2 && z[1] - z[0] < 24, `boost ${boost}: ${over.toFixed(2)} m/s over the ground, turns 90 degrees in ${half.toFixed(1)} s, ${(r * 57.3).toFixed(0)} degrees a second, in a circle ${((z[1] - z[0]) / 2).toFixed(1)} m in radius`);
+}
 
 console.log('\nDodge: the gust, on flat water and across steep 5 m waves');
 const swell = () => { const c = Math.cos(K.h), n = Math.sin(K.h), at = (a, b) => 2.5 * Math.sin((K.x + a * c - b * n) * .06 + (K.z + a * n + b * c) * .07 + clock); clock += 1 / 60; const [m, hb, hs, ht, hp] = [at(0, 0), at(3.4, 0), at(-3.6, 0), at(0, 1.4), at(0, -1.4)]; return [m * .3 + (hb + hs) * .25 + (ht + hp) * .1, hb, hs, (hb - hs) / 7, (ht - hp) / 2.8]; }; let clock = 0;
@@ -56,5 +59,5 @@ for (const [name, sea, dt] of [['flat', null, 1 / 60], ['flat, 20 steps a second
 const throwAt = (z0, ground, side, dt = 1 / 60) => { groundAt = ground; start('yacht', 11, 180, 4); K.x = -1; K.z = z0; magic.gust(side); let reach = -99; step(1, 0, 1, dt, null, () => { reach = Math.max(reach, K.z * side); return false; }); groundAt = () => -30; return reach; };
 for (const dt of [1 / 60, .05]) check(throwAt(200, (x, z) => Math.abs(z - 210) < 1 ? 2 : -30, 1, dt) < 207.5, `does not cross a 2 m ridge, ${Math.round(1 / dt)} steps a second`);
 check(throwAt(200, (x, z) => z > 198 ? -1 : -30, -1) > -186, 'gets away from ground it is touching'); check(throwAt(200, (x, z) => z > 204 ? -1 : -30, 1) < 203, 'does not land on a shoal');
-check(throwAt(-10, () => -30, 1) < -2.8, 'does not cross the buoy'); start('cruiser', 11, 180); check(!magic.gust(1), 'only the sailing boat is thrown'); start('yacht', 11, 180); check(magic.gust(-1) && !magic.gust(1), 'one throw at a time'); magic.pace = 0;
+check(throwAt(-10, () => -30, 1) < -2.8, 'does not cross the buoy'); start('cruiser', 11, 180); check(!magic.gust(1), 'only the sailing boat is thrown'); start('yacht', 11, 180); check(magic.gust(-1) && !magic.gust(1), 'one throw at a time'); magic.pace = 0; magic.boost = 1;
 process.exit(bad ? 1 : 0);

@@ -16,9 +16,9 @@ For milestone M1. Rules know nothing about drawing, drawing knows nothing about 
 ## Directions and units
 
 - Metres and seconds. The boat's heading `h`: ahead is `(cos h, sin h)` in x, z.
-- The lane runs north along `x = 36`, from `z = 480` to `z = -480`. So `along = 480 - z` (0 to 960) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`.
+- The lane runs north along `x = 36`, from `z = 640` to `z = -760`. So `along = 640 - z` (0 to 1400) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`. Start and finish lie outside the 1024 m terrain, in open sea 30 m deep.
 - The wind blows from the storm to the goal, so also at angle `-PI / 2`.
-- `Vref` is 4 m/s. The storm's front is a value of `along`, starting at -70.
+- `Vref` is 7 m/s over the ground. The storm's front is a value of `along`, starting at -120.
 
 ## The voyage object
 
@@ -48,10 +48,11 @@ run = {
 `host` holds what the game files need and nothing more: three.js (`T`, `tsl`), `scene`, `camera`, the boat `K`, the sea textures and uniforms used by `fleet.js`, `groundAt`, and small functions to change craft, weather, view, quality and frame hook. For the boat in a voyage:
 
 ```js
-magic = { pace: 0, wind: null, idle: false, gust(side) }
+magic = { pace: 0, boost: 1, wind: null, idle: false, gust(side) }
 ```
 
-- `pace`: 0 in free sailing, which leaves every speed exactly as it is. In a voyage it is `Vref`, and the sails are driven so the boat makes that pace straight downwind.
+- `pace`: 0 in free sailing, which leaves every speed exactly as it is. In a voyage it is 4, and the sails are driven so the boat makes 4 m/s through the water straight downwind.
+- `boost`: how much faster she moves over the ground than through the water; 1 in free sailing, `Vref / 4` in a voyage. `K.vx`, `K.vz` and `K.u` stay the speed through the water. The rules, the wake, the spray and the sound use them times `boost`. The helm answers faster with it, which keeps her turning circle about 6 m in radius.
 - `wind`: null, or the angle the wind must blow towards. Set to null, the wind goes back to its own ways.
 - `gust(side)`: throws the boat sideways once. The recharge is a rule, so it is not checked here. `gust(0)` ends a throw at once.
 - `idle`: true lets go of the helm, once the voyage has ended. With a `pace`, the power is full unless the helm is pulled well back.

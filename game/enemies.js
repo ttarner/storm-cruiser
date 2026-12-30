@@ -2,11 +2,11 @@
 // Screen north is the way to the goal, whichever way the ship points, so "ahead" here is always along the lane.
 import { alongOf, acrossOf, place } from './route.js';
 
-export const LONGBOAT = { hp: 15, harm: 10, speed: .9, turn: .5, r: 2.2, apart: 6.5 };     // speed in Vref, turn in rad/s: a circle of 7 m, so a late step aside beats it
-export const TENTACLE = { hp: 40, harm: 12, r: 6, far: 60, near: 45, rise: 20, shadow: 1.2, rearm: 1 };
+export const LONGBOAT = { hp: 15, harm: 10, speed: .9, turn: .5, r: 2.2, apart: 6.5 };     // speed in Vref, turn in rad/s: a circle of 13 m, so a late step aside beats it
+export const TENTACLE = { hp: 40, harm: 12, r: 6, far: 105, near: 80, rise: 28, shadow: 1.2, rearm: 1 };
 export const SHIP = { half: 3.2, beam: 1.3 };                                             // the ship is touched along its keel, not at its middle
-export const SAFE_GAP = 12, VIEW = { side: 23, ahead: 115, behind: 55 };                  // metres a phone shows round the ship
-const BACK = 60, LOST = 190, CLEAR = 60;                                                   // left behind; out of reach; no new group this close to the goal
+export const SAFE_GAP = 20, VIEW = { side: 23, ahead: 115, behind: 55 };                  // metres a phone shows round the ship
+const BACK = 60, LOST = 190, CLEAR = 105;                                                  // left behind; out of reach; no new group this close to the goal
 
 const len = (a, b) => Math.sqrt(a * a + b * b);                                           // several times faster than Math.hypot
 export const radius = f => f.kind === 'tentacle' ? TENTACLE.r : LONGBOAT.r;
@@ -34,7 +34,7 @@ const onLand = (route, x, z, gap) => blocked(route.islands, x, z, gap) || blocke
 
 function group(run, rnd, route) {
   const [a, b] = route.longboats.size, n = Math.min(a + Math.floor(rnd() * (b - a + 1)), run.limit - run.foes.length), across = acrossOf(run.ship.x, run.ship.z);
-  const way = rnd(), side = way < .6 ? 0 : way < .8 ? -1 : 1, up = side ? 45 + rnd() * 30 : VIEW.ahead + 8, mid = side ? side * (VIEW.side + 8) : (rnd() - .5) * 16;
+  const way = rnd(), side = way < .6 ? 0 : way < .8 ? -1 : 1, up = side ? 75 + rnd() * 50 : VIEW.ahead + 8, mid = side ? side * (VIEW.side + 8) : (rnd() - .5) * 16;
   for (let i = 0; i < n; i++) {                                                            // two or three abreast, each a little out of line
     const row = Math.floor(i / 3), col = i % 3 - 1, out = row * 8 + rnd() * 3, wide = col * 8 + (rnd() - .5) * 3;
     const [x, z] = side ? place(run.along + up + wide, across + mid + side * out) : place(run.along + up + out, across + mid + wide);

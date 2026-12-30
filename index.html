@@ -1976,13 +1976,13 @@ async function main() {
     spM.colorNode = spC; spM.opacityNode = smoothstep(.5, mix(float(.25), float(0), big), length(q)).mul(mix(float(.85), n.clamp(0, 1).mul(.42), big)).mul(v.x); }
   const spray = new T.Mesh(spG, spM); spray.frustumCulled = false; spray.renderOrder = 5; scene.add(spray);
   const parts = Array.from({ length: NP }, () => ({ p: new T.Vector3(), v: new T.Vector3(), a: 9, l: 1, s: .1 })); let pi = 0;
-  const spit = (x, y, z, vx, vy, vz, s, l) => { const q = parts[pi++ % NP]; q.p.set(x, y, z).applyMatrix4(boat.matrixWorld); q.v.set(vx, vy, vz).transformDirection(boat.matrixWorld).multiplyScalar(Math.hypot(vx, vy, vz)); q.v.x += K.vx * .6; q.v.z += K.vz * .6; q.a = 0; q.l = l; q.s = s; };
+  const spit = (x, y, z, vx, vy, vz, s, l) => { const q = parts[pi++ % NP]; q.p.set(x, y, z).applyMatrix4(boat.matrixWorld); q.v.set(vx, vy, vz).transformDirection(boat.matrixWorld).multiplyScalar(Math.hypot(vx, vy, vz)); q.v.x += K.vx * magic.boost * .6; q.v.z += K.vz * magic.boost * .6; q.a = 0; q.l = l; q.s = s; };
   const fly = dt => {
     const wx = Math.cos(wind.dir) * S.wind * wind.gust * .5, wz = Math.sin(wind.dir) * S.wind * wind.gust * .5;
     for (let i = 0; i < NP; i++) {
       const q = parts[i], big = q.s > .09; q.a += dt; const k = q.a / q.l;
       if (k < 1) { const g = 1 - Math.exp(-(big ? 2.4 : .5) * dt); q.v.x += (wx - q.v.x) * g; q.v.z += (wz - q.v.z) * g; q.v.y -= (big ? 4 : 9.8) * dt; if (big) q.v.y -= q.v.y * g; q.p.addScaledVector(q.v, dt); if (!big && q.p.y < K.wl - .35) q.a = 9; }
-      const o = i * 3; aP.array[o] = q.p.x; aP.array[o + 1] = q.p.y; aP.array[o + 2] = q.p.z; aV.array[o] = q.v.x - K.vx * .5; aV.array[o + 1] = q.v.y; aV.array[o + 2] = q.v.z - K.vz * .5; aD.array[o] = k < 1 ? (1 - k * k) * Math.min(1, k * 14) : 0; aD.array[o + 1] = k < 1 ? q.s * (big ? 1 + k * 3.5 : 1) : 0; aD.array[o + 2] = i * 1.37;
+      const o = i * 3; aP.array[o] = q.p.x; aP.array[o + 1] = q.p.y; aP.array[o + 2] = q.p.z; aV.array[o] = q.v.x - K.vx * magic.boost * .5; aV.array[o + 1] = q.v.y; aV.array[o + 2] = q.v.z - K.vz * magic.boost * .5; aD.array[o] = k < 1 ? (1 - k * k) * Math.min(1, k * 14) : 0; aD.array[o + 1] = k < 1 ? q.s * (big ? 1 + k * 3.5 : 1) : 0; aD.array[o + 2] = i * 1.37;
     }
     aP.needsUpdate = aV.needsUpdate = aD.needsUpdate = true;
     const e = U.sunE.value, to = camera.getWorldDirection(new T.Vector3()).dot(sunDir), h = .17 + .35 * Math.max(0, to) ** 6; spC.value.set(probe[36] * .9 + e.x * h, probe[37] * .9 + e.y * h, probe[38] * .9 + e.z * h).addScalar(U.fl.value.x * .3);
@@ -2075,14 +2075,15 @@ async function main() {
     if (sf || yt) { const v = Math.hypot(K.vx, K.vz), top = yt ? 4 : 5; if (v > top) { K.vx *= top / v; K.vz *= top / v; } rig.tw = windAt(K.x, K.z); const f = Math.atan2(WX * Math.sin(K.h) - WZ * Math.cos(K.h), -WX * Math.cos(K.h) - WZ * Math.sin(K.h)); rig.s = rig.ss = f < 0 ? -1 : 1; rig.belly = undefined; rig.load = 0; }
     rip.was = null; setView(view);
   };
-  const boatPts = pr => { const c = Math.cos(K.h), s = Math.sin(K.h); (craft === 'sail' ? [[0, 0], [1.1, 0], [-1.1, 0], [0, .5], [0, -.5]] : [[0, 0], [3.4, 0], [-3.6, 0], [0, 1.4], [0, -1.4]]).forEach(([a, b], i) => pr.set([K.x + a * c - b * s + K.vx * .03, K.z + a * s + b * c + K.vz * .03], 16 + i * 4)); };
+  const boatPts = pr => { const c = Math.cos(K.h), s = Math.sin(K.h); (craft === 'sail' ? [[0, 0], [1.1, 0], [-1.1, 0], [0, .5], [0, -.5]] : [[0, 0], [3.4, 0], [-3.6, 0], [0, 1.4], [0, -1.4]]).forEach(([a, b], i) => pr.set([K.x + a * c - b * s + K.vx * magic.boost * .03, K.z + a * s + b * c + K.vz * magic.boost * .03], 16 + i * 4)); };
   const FEEL = {
     sail: { spec: boardSpec, drag: boardDrag, side: 2.6, grav: 4.2, roll: 2, k: 60, c: 11, rest: .01, pk: 60, pc: 11, pg: .9, trim: .02, rk: 50, rc: 10, rg: .6, turn: .055, heel: 0, len: 1.1, nose: .12, back: 1.6, easy: 4 },
     yacht: { spec: yachtSpec, drag: hullDrag, side: 1.9, grav: 2.4, roll: .5, k: 16, c: 5.5, rest: .02, pk: 12, pc: 4.6, pg: .75, trim: 0, rk: 9, rc: 3.4, rg: .45, turn: .02, heel: .40, len: 3.6, nose: .55, back: .35, easy: 1.8 },
   };
-  // for a voyage only: with pace 0 and wind null the boats sail exactly by the real wind. pace is the speed wanted straight downwind; wind the angle it must blow towards; gust throws the sailing boat sideways, side < 0 to port, and 0 ends a throw; idle lets go of the helm
+  // for a voyage only: with pace 0 and wind null the boats sail exactly by the real wind. pace is the speed wanted straight downwind; wind the angle it must blow towards; gust throws the sailing boat sideways, side < 0 to port, and 0 ends a throw; idle lets go of the helm.
+  // boost is how much faster she moves over the ground than through the water, so that the hull's drag need not be fought: K.vx, K.vz and K.u stay the speed through the water, and whatever is about the ground, the wake or the look of speed multiplies them by it
   let toss = null;
-  const magic = QA.magic = { pace: 0, wind: null, idle: false, gust(side) { if (!side) toss = null; if (!side || craft !== 'yacht' || toss && toss.t < .35) return false; const k = Math.sign(side); toss = { t: 0, k, x: -Math.sin(K.h) * k, z: Math.cos(K.h) * k }; return true; } };
+  const magic = QA.magic = { pace: 0, boost: 1, wind: null, idle: false, gust(side) { if (!side) toss = null; if (!side || craft !== 'yacht' || toss && toss.t < .35) return false; const k = Math.sign(side); toss = { t: 0, k, x: -Math.sin(K.h) * k, z: Math.cos(K.h) * k }; return true; } };
   // the throw moves the boat but not its own speed, so the course and pace are still there when it ends. It stops short of ground or the buoy, unless that lies behind
   const slide = d => {
     const p = t => { t = Math.min(1, t / .35); return t * t * (3 - 2 * t); }, m = 17 * (p(toss.t + d) - p(toss.t)), c = Math.cos(K.h), s = Math.sin(K.h); if ((toss.t += d) > .8) return void (toss = null); if (!m) return;
@@ -2092,14 +2093,14 @@ async function main() {
   const sail = (dt, thr, rud, hb, hs, avg, sp, sr, dw) => {
     const F = FEEL[craft], keel = craft === 'yacht', hand = rigTrim && !magic.pace;       // in a voyage the sails always set themselves
     const ss = T.MathUtils.smoothstep, real = rig.tw += (windAt(K.x, K.z) - rig.tw) * Math.min(1, dt * 1.5), d = dt / 6;
-    const tw = magic.pace ? Math.max(real, magic.pace * 3.35 + real * .2) : real, quick = magic.pace && keel ? 1.5 : 1;       // magic: the sails feel a stronger wind than there is, and the helm answers faster
+    const tw = magic.pace ? Math.max(real, magic.pace * 3.35 + real * .2) : real, quick = magic.pace && keel ? 1 + magic.boost / 2 : 1;       // magic: the sails feel a stronger wind than there is, and the helm answers faster, the more so the faster she goes, to keep her circle small
     for (let i = 0; i < 6 && dt; i++) {
       K.rud += (rud - K.rud) * Math.min(1, d * (keel ? 2.6 : 5) * quick); K.thr += (thr - K.thr) * Math.min(1, d * (keel ? 1.6 : 4));
       const c = Math.cos(K.h), s = Math.sin(K.h); let u = K.vx * c + K.vz * s, w = -K.vx * s + K.vz * c; const wa = WX * tw * c + WZ * tw * s, wb = -WX * tw * s + WZ * tw * c, dry = ss(K.y - avg, .3, .7);
       rig.from = Math.atan2(-wb, -wa); const [fx, fz] = sailStep(rig, wa - u, wb - w, tw, rig.from, hand ? thr : Math.max(0, K.thr), hand, d, F.spec); rig.fx = fx; rig.fz = fz;
       u += (fx - F.drag(u) * (1 - dry) - F.grav * K.pit * (1 - dry) + (hand ? 0 : Math.min(0, K.thr) * (u > -.6 ? F.back : 0))) * d; w += (fz - (F.side + .9 * Math.abs(u)) * w * (1 - dry) - F.roll * sr) * d;
       rig.plane = keel ? 0 : ss(u, 3.2, 6); const bite = keel ? .13 + .36 * Math.tanh(Math.abs(u) / 2.2) : .55 * (1 - Math.tanh(Math.abs(u) / 2.5)) + (u < 0 ? .3 : .82) * Math.tanh(Math.abs(u) / 3.5) * (1 - .35 * ss(u, 7, 15));   // slow: swing the board round with the rig; fast: carve on the rail; blown backwards: still turns, or it would be stuck facing the wind
-      K.r += (K.rud * bite * quick * (1 - .8 * dry) - K.r) * Math.min(1, d * F.easy * quick); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * d; K.z += K.vz * d; K.u = u; if (toss) slide(d);
+      K.r += (K.rud * bite * quick * (1 - .8 * dry) - K.r) * Math.min(1, d * F.easy * quick); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * magic.boost * d; K.z += K.vz * magic.boost * d; K.u = u; if (toss) slide(d);
       const hug = toss ? 5 : 1;                                                // thrown across the waves it has to follow them closely
       K.vy += Math.max(-9.8 * hug, Math.min(30 * hug, F.k * hug * (avg + F.rest + rig.plane * .05 - K.y) - F.c * Math.sqrt(hug) * (K.vy - dw))) * d; K.y += K.vy * d;
       K.wp += (F.pk * (T.MathUtils.clamp(sp, -.45, .45) * F.pg + rig.plane * .035 + F.trim - K.pit) - F.pc * K.wp) * d * (1 - .7 * dry); K.pit += K.wp * d;
@@ -2140,7 +2141,7 @@ async function main() {
     boat.position.set(K.x, K.y, K.z); boat.rotation.set(T.MathUtils.clamp(K.rol, -.6, .6), -K.h, T.MathUtils.clamp(K.pit, -.5, .5)); boat.updateMatrixWorld(true); U.inv.value.copy(boat.matrixWorld).invert();
     if (yot) { poseYacht(dt, time); boat.updateMatrixWorld(true); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
     if (surf) { poseSurfer(dt, time); boat.updateMatrixWorld(true); rigWorld(); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
-    slamNow = Math.max(slamNow, slam); const u = K.u, way = T.MathUtils.smoothstep(u, 1, 4) /* a boat at rest throws no mist, which would hang there like a small cloud */, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
+    slamNow = Math.max(slamNow, slam); const u = K.u * magic.boost, way = T.MathUtils.smoothstep(u, 1, 4) /* a boat at rest throws no mist, which would hang there like a small cloud */, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
     for (let i = 0; i < n; i++) {                                             // a sheet peeling off the forward chine: many drops, some mist
       const z = Math.random() < .5 ? 1 : -1, mist = Math.random() < .26 * way, x = .6 + Math.random() * 2.7 - fast * .7, h = HL(tx(x)), up = Math.random() ** 1.6;
       spit(x, .22 + Math.random() * .12, (h.bc + .1) * z, u * .18 + Math.random(), .9 + up * (1.5 + fast * 1.4 + slam * 3.2), z * (1.4 + Math.random() * (1 + u * .24)), mist ? .2 + Math.random() * .3 : .018 + Math.random() ** 3 * .05, mist ? .5 + Math.random() * .5 : .5 + Math.random() * .7);
@@ -2390,10 +2391,10 @@ async function main() {
   const sim = (dt, t) => {
     const respec = dirtySea && seaState(); dirtySea = false;
     dSea[0] = t; dSea[1] = dt; dev.queue.writeBuffer(uSea, 0, dSea);
-    const cs = [K.x, K.z, Math.cos(K.h), Math.sin(K.h)], tl = 128 / RN, ahead = Math.min(34, Math.max(0, K.u) * 3), gx = Math.round((K.x - cs[2] * ahead) / tl) * tl, gz = Math.round((K.z - cs[3] * ahead) / tl) * tl, ease = Math.min(1, dt * 1.5);
-    const cx = rip.was ? Math.round((rip.x + K.vx * dt + (gx - rip.x) * ease) / tl) * tl : gx, cz = rip.was ? Math.round((rip.z + K.vz * dt + (gz - rip.z) * ease) / tl) * tl : gz;
-    const sf = craft === 'sail', yt = craft === 'yacht', fastR = T.MathUtils.smoothstep(K.u, yt ? 1.5 : 2, yt ? 6 : 9);
-    brush.set([cx, cz, Math.round((cx - rip.x) / tl), Math.round((cz - rip.z) / tl), ...cs, ...(rip.was || cs), Math.min(dt, 1 / 36), yt ? .24 : sf ? .10 * (1 - .75 * rig.plane) : .3 * (1 - .5 * T.MathUtils.smoothstep(K.u, 4, 12)), yt ? Math.min(.35, Math.abs(K.u) * .05) : sf ? Math.min(.6, Math.abs(K.u) * .06) : Math.min(.8, Math.abs(K.thr) * .5 + Math.abs(K.u) * .04), fastR * (sf ? .45 : yt ? .55 : .9), ...(sf ? [.3, .24, 0, 0] : yt ? [.86, .74, 0, 0] : [1, 1, 0, 0])], 8);
+    const cs = [K.x, K.z, Math.cos(K.h), Math.sin(K.h)], tl = 128 / RN, fastU = K.u * magic.boost, ahead = Math.min(34, Math.max(0, fastU) * 3), gx = Math.round((K.x - cs[2] * ahead) / tl) * tl, gz = Math.round((K.z - cs[3] * ahead) / tl) * tl, ease = Math.min(1, dt * 1.5);
+    const cx = rip.was ? Math.round((rip.x + K.vx * magic.boost * dt + (gx - rip.x) * ease) / tl) * tl : gx, cz = rip.was ? Math.round((rip.z + K.vz * magic.boost * dt + (gz - rip.z) * ease) / tl) * tl : gz;
+    const sf = craft === 'sail', yt = craft === 'yacht', fastR = T.MathUtils.smoothstep(fastU, yt ? 1.5 : 2, yt ? 6 : 9);
+    brush.set([cx, cz, Math.round((cx - rip.x) / tl), Math.round((cz - rip.z) / tl), ...cs, ...(rip.was || cs), Math.min(dt, 1 / 36), yt ? .24 : sf ? .10 * (1 - .75 * rig.plane) : .3 * (1 - .5 * T.MathUtils.smoothstep(K.u, 4, 12)), yt ? Math.min(.35, Math.abs(fastU) * .05) : sf ? Math.min(.6, Math.abs(K.u) * .06) : Math.min(.8, Math.abs(K.thr) * .5 + Math.abs(K.u) * .04), fastR * (sf ? .45 : yt ? .55 : .9), ...(sf ? [.3, .24, 0, 0] : yt ? [.86, .74, 0, 0] : [1, 1, 0, 0])], 8);
     if (dt) { rip.x = cx; rip.z = cz; rip.was = cs; U.rc.value.set(cx, cz); }
     dev.queue.writeBuffer(uRip, 0, brush);
     const pr = new Float32Array(40); pr.set([0, 0], 0); pr.set([1.1, 0], 4); pr.set([0, 1.1], 8); pr.set([camera.position.x, camera.position.z], 12); boatPts(pr); pr.set(LS, 36); dev.queue.writeBuffer(uPr, 0, pr);
@@ -2422,7 +2423,7 @@ async function main() {
     brush.set([0, 0, 1.25, T.MathUtils.clamp((B.v - (h - hOld) / Math.max(dt, .004)) * -.05 + (B.wx + B.wz) * .02, -.12, .12)], 4); hOld = h;
     rot.updateWorldMatrix(true, false);
     const a = new T.Vector3(0, .2, 0).applyMatrix4(rot.matrixWorld), b = new T.Vector3(0, 3.55, 0).applyMatrix4(rot.matrixWorld);
-    U.ba.value.set(a.x, a.y, a.z, U.ba.value.w); U.bb.value.set(b.x, b.y, b.z, T.MathUtils.smoothstep(K.u, 1.5, 9) * (craft === 'sail' ? .3 : 1));
+    U.ba.value.set(a.x, a.y, a.z, U.ba.value.w); U.bb.value.set(b.x, b.y, b.z, T.MathUtils.smoothstep(K.u * magic.boost, 1.5, 9) * (craft === 'sail' ? .3 : 1));
     lampM.emissiveIntensity = (3 + dusk * 14) / Math.max(expo, .1) * (t % 3.2 < .45 ? 1 : 0);
   };
   let hOld = 0;
@@ -2490,7 +2491,7 @@ async function main() {
     const tilt = B.tx + B.tz, far = Math.hypot(c.x, c.z); if (far < 170 && tilt * tiltWas < 0 && t - bellAt > 900) { bellAt = t; k.bell(Math.min(1, Hs * .45) / (1 + (far / 38) ** 2), panOf(-c.x, -c.z) * .8); } tiltWas = tilt;
     if (t - heard < 100) return; heard = t;
     if (t - shoreAt > 400) { shoreAt = t; shore = 0; for (const r of [14, 32, 60, 100, 150]) for (let i = 0; i < 8 && !shore; i++) { const x = Math.cos(i * .7854), z = Math.sin(i * .7854); if (groundAt(c.x + x * r, c.z + z * r) > -.6) { shore = 1 - r / 170; shoreP = panOf(x, z); } } }
-    k.update({ craft, w: sails ? rig.aws || rig.tw : windAt(K.x, K.z), hs: Hs * lull(K.x, K.z), foam: S.foam, rain: S.rain, u: K.u, thr: K.thr, luff: Math.min(1, 1 - (rig.fill || 0)), shore, pan: shoreP, deck });
+    k.update({ craft, w: sails ? rig.aws || rig.tw : windAt(K.x, K.z), hs: Hs * lull(K.x, K.z), foam: S.foam, rain: S.rain, u: K.u * magic.boost, thr: K.thr, luff: Math.min(1, 1 - (rig.fill || 0)), shore, pan: shoreP, deck });
   };
   const frame = now => {
     if (lost || building || busy > (QA.dt ? 0 : 2)) return;

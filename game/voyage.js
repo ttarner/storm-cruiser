@@ -5,7 +5,7 @@ import { createScene } from './scene.js';
 import { createScreen } from './screen.js';
 
 const TALL = 100, AHEAD = 28, EASE = .25, LEVEL = .5, SINK = 3;            // metres of view height; how far ahead of the ship the camera looks, which puts her a third from the bottom; seconds the camera takes to follow; its height; seconds to go down
-const WEATHER = 'Trade wind', GUST = 17, MOST = 12;                        // a throw in metres, as in magic.gust; most steps in one frame
+const WEATHER = 'Trade wind', GUST = 17, MOST = 12, SAILS = 4;             // a throw in metres, as in magic.gust; most steps in one frame; what the sails give through the water, in m/s: magic carries her the rest of the way to vref
 
 export function createVoyage(host, ui) {
   const { T, K, camera, magic, wind, aim } = host, QA = window.__qa || {}, root = document.documentElement;
@@ -33,14 +33,14 @@ export function createVoyage(host, ui) {
     const room = s => {
       let r = -Math.abs(K.x + px * s * GUST - ROUTE.start.x) * .02;                                                         // all else equal, towards the lane
       for (const d of [6, 12, GUST, GUST + 6]) if (host.groundAt(K.x + px * s * d, K.z + pz * s * d) > -2.5) r -= 20;
-      for (const f of run.foes) { const dx = f.x - K.x, dz = f.z - K.z, out = (dx * px + dz * pz) * s, along = dx * pz - dz * px; if (out > 0 && Math.abs(along) < 14) r -= Math.max(0, 1 - out / 40) * (f.kind === 'tentacle' ? 6 : 2); }
+      for (const f of run.foes) { const dx = f.x - K.x, dz = f.z - K.z, out = (dx * px + dz * pz) * s, along = dx * pz - dz * px; if (out > 0 && Math.abs(along) < 22) r -= Math.max(0, 1 - out / 40) * (f.kind === 'tentacle' ? 6 : 2); }
       return r;
     };
     return room(1) >= room(-1) ? 1 : -1;
   }
   function step() {
     const i = screen.input(), was = run.phase; if (was !== 'sailing' && was !== 'choosing') return;
-    act.x = K.x; act.z = K.z; act.h = K.h; act.vx = K.vx; act.vz = K.vz; act.u = K.u; act.aground = !!K.aground; act.cast = i.cast; act.pick = i.pick; act.dodge = i.dodge ? side() : 0;
+    act.x = K.x; act.z = K.z; act.h = K.h; act.vx = K.vx * magic.boost; act.vz = K.vz * magic.boost; act.u = K.u * magic.boost; act.aground = !!K.aground; act.cast = i.cast; act.pick = i.pick; act.dodge = i.dodge ? side() : 0;
     runStep(run, act, STEP, rnd);
     for (const e of run.events) { if (e.type === 'dodge') magic.gust(e.side); scene.event(e); }
     if (run.phase === was) return;
@@ -65,8 +65,8 @@ export function createVoyage(host, ui) {
   function begin() {
     const seed = QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start;
     run = newRun(seed, QA.spells ? { spells: QA.spells } : {}); rnd = makeRnd(seed); acc = over = drawn = took = most = 0; told = '';                             // __qa.spells is for tests: it can start with 'lightning'
-    magic.gust(0); magic.idle = false; magic.pace = ROUTE.vref; magic.wind = s.h; host.still = false; if (!host.playing) host.pause();
-    Object.assign(K, { x: s.x, z: s.z, h: s.h, vx: 0, vz: -ROUTE.vref, u: ROUTE.vref, aground: false }); host.setCraft('yacht'); K.thr = 1;
+    magic.gust(0); magic.idle = false; magic.pace = SAILS; magic.boost = ROUTE.vref / SAILS; magic.wind = s.h; host.still = false; if (!host.playing) host.pause();
+    Object.assign(K, { x: s.x, z: s.z, h: s.h, vx: 0, vz: -SAILS, u: SAILS, aground: false }); host.setCraft('yacht'); K.thr = 1;
     screen.input(); scene.reset(); look(1);
   }
   function start() {
@@ -77,7 +77,7 @@ export function createVoyage(host, ui) {
     } catch (e) { leave(); throw e; }
   }
   function leave() {
-    if (!on) return; on = false; host.frame = null; host.still = false; magic.gust(0); magic.idle = false; magic.pace = 0; magic.wind = null;
+    if (!on) return; on = false; host.frame = null; host.still = false; magic.gust(0); magic.idle = false; magic.pace = 0; magic.boost = 1; magic.wind = null;
     screen.hide(); scene.hide(); root.classList.remove('voyage');
     Object.assign(wind, saved.wind); host.setWeather(saved.S); Object.assign(K, saved.K); host.setCraft(saved.craft); Object.assign(K, saved.K); saved.view(); host.place();      // twice: changing craft clears the helm and slows the boat
     if (host.playing !== saved.playing) host.pause(); saved = null;

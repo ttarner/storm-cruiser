@@ -8,28 +8,31 @@ Today there is one fixed square of 1024 m with twelve islands. A straight route 
 
 | Ship | `Vref` | Route length |
 | --- | --- | --- |
-| Sailing ship | 4 m/s | 2,160 m |
+| Sailing ship | 7 m/s | 3,780 m |
 | Windsurfer | 9 m/s | 4,860 m |
 | Motor ship | 10 m/s | 5,400 m |
 
-So a route is a corridor, longer than the map in one direction. How to build it is in [technical design](technical-design.md). The first prototype can avoid the problem: with the sailing ship, crossing today's map takes a little over 4 minutes, enough to test whether the chase is fun.
+So a route is a corridor, longer than the map in one direction. How to build it is in [technical design](technical-design.md). The first prototype can avoid the problem: with the sailing ship, crossing today's map and a stretch of open sea at each end takes a little over 3 minutes, enough to test whether the chase is fun.
 
 ## M1 route
 
-On today's map, in `game/route.js`. `node tools/route.js` checks it on the real sea bed. Numbers are Proposed; lengths in metres, at 4 m/s.
+On today's map, in `game/route.js`. `node tools/route.js` checks it on the real sea bed. Numbers are Proposed; lengths in metres, at 7 m/s. The lane is 1,400 m long.
 
 | Place | Along | Across | Purpose |
 | --- | --- | --- | --- |
-| Tentacle | 190 | -9 | The first, beside the lane |
-| Tentacle | 325 | 18 | On the way in to the repair |
-| Repair island, ring 42 | 388 | 52 | 40 hull; about 1 s extra |
-| Tentacle | 475 | -22 | On an early way to the spell |
-| Tentacle | 585 | -70 | Before the spell ring |
-| Spell island, ring 38 | 645 | -124 | New spell; about 10 s extra aimed for early, 17 s turning off at 45 degrees |
-| Tentacle | 712 | -48 | On the way back |
-| Tentacle | 850 | 7 | On the lane, shallows to the left |
+| Tentacle | 220 | 11 | The first, beside the lane |
+| Tentacle | 350 | -9 | The same on the other side |
+| Tentacle | 485 | 18 | On the way in to the repair |
+| Repair island, ring 42 | 548 | 52 | 40 hull; about 1 s extra |
+| Tentacle | 635 | -22 | On an early way to the spell |
+| Tentacle | 745 | -70 | Before the spell ring |
+| Spell island, ring 38 | 805 | -124 | New spell; about 5 s extra aimed for early, 10 s turning off at 45 degrees |
+| Tentacle | 872 | -48 | On the way back |
+| Tentacle | 1010 | 7 | On the lane, shallows to the left |
+| Tentacle | 1140 | -12 | The last stretch, open sea |
+| Tentacle | 1265 | 8 | The same on the other side |
 
-The real boat needs about 237 s straight and 11 to 13 s more for both islands. The storm (70 m behind, at 0.94 rising to 1.0 `Vref`) reaches the goal at about 266 s. That is sailing time only, without fights or mistakes. **To test:** the time may not press at all. On an upright phone both islands are off the screen from the lane, so the arrows must show in time to turn.
+The real boat makes about 7.0 m/s, so about 200 s straight and 8 to 10 s more for both islands. The storm (120 m or 17 s behind, at 0.94 rising to 1.0 `Vref`) reaches the goal at about 224 s. That is sailing time only, without fights or mistakes. **To test:** the time may not press at all. On an upright phone both islands are off the screen from the lane, so the arrows must show in time to turn.
 
 ## Shape of a route
 
@@ -51,7 +54,7 @@ Repairs and new spells on islands are Agreed. The set of kinds and their looks a
 | Merchant | Trades for what you picked up | A floating market of tied boats | 0 to 1 |
 | Cursed island | Strong power with a lasting cost | Black rocks like bones, green mist | 1 |
 
-**Visiting:** sail into a ring round the island and stay inside for 3 seconds. No docking, no menu to walk through. Enemies can still attack. The choice itself pauses the game.
+**Visiting:** sail into a ring round the island and stay inside for 2 seconds (Proposed; it was 3 before the ship became faster). No docking, no menu to walk through. Enemies can still attack. The choice itself pauses the game.
 
 **Detour cost:** a special island sits 15 to 25 boat-seconds to one side, so a visit costs about 40 seconds. A route offers 6 to 7, and the time allows about five. Choosing which to skip is the point.
 
