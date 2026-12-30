@@ -53,3 +53,16 @@ magic = { pace: 0, wind: null, gust(side) }
 - `pace`: 0 in free sailing, which leaves every speed exactly as it is. In a voyage it is `Vref`, and the sails are driven so the boat makes that pace straight downwind.
 - `wind`: null, or the angle the wind must blow towards. Set to null, the wind goes back to its own ways.
 - `gust(side)`: throws the boat sideways once. The recharge is a rule, so it is not checked here.
+
+## The screen
+
+`game/screen.js` builds everything the player reads and presses in a voyage. It makes its own elements and styles, so `index.html` stays as it is, and it knows nothing about the sea.
+
+```js
+screen = createScreen(document.getElementById('ui'), { again(), leave(), pause() })
+screen.show() / screen.hide()                 // hide removes every trace
+screen.input()                                // { dodge: -1|0|1, cast: -1|0|1, pick }, presses since the last call; same object each time
+screen.draw(run, dt, points)                  // each frame; points: [{ id, x, y, on, metres }], islands in screen pixels, on = in view
+```
+
+`dodge` is 1 or -1 for a press; the side comes from the helm in `voyage.js`, so the screen may always give 1. The choice and end panels open and close from `run.phase`.

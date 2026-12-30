@@ -119,6 +119,8 @@ input[type=checkbox]:checked{background:var(--mag)}input[type=checkbox]:checked:
 #keys dd{margin:0}
 kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-width:30px;height:30px;padding:0 7px;margin-right:3px;border:1px solid var(--soft);border-bottom-width:3px;border-radius:6px}
 #fps{margin:0 0 10px;color:var(--soft)}
+#tally{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));min-height:0;padding:8px 14px;white-space:pre;text-align:left;line-height:1.3;font-variant-numeric:tabular-nums}#trialtip{margin:4px 0 0;color:var(--soft)}
+@media(min-width:641px){.open #tally{right:calc(var(--g) + var(--sr) + 356px)}}
 #show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 16px}
 .bare #ui>:not(#show){display:none}
 
@@ -215,9 +217,10 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
       <button type="button" value="paint" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gp" x2="0" y2="1"><stop stop-color="#2f86c4"/><stop offset="1" stop-color="#bfe9e4"/></linearGradient><linearGradient id="gq" x2="0" y2="1"><stop stop-color="#37cdb4"/><stop offset="1" stop-color="#0a5c78"/></linearGradient></defs><path fill="url(#gp)" d="M0 0h150v84H0z"/><path fill="#fff6e2" d="M4 34c2-10 13-12 17-6 4-13 23-14 28-2 8-4 16 1 15 8z"/><path fill="#a9c8d8" d="M4 34h60c-6 5-50 6-60 0z"/><path fill="#5d8f2c" d="M92 50c8-16 26-25 58-23v23z"/><path fill="#f4cf82" d="M84 50c14-5 40-6 66-5v7H84z"/><path fill="#0d6f86" d="M0 48h150v36H0z"/><path fill="url(#gq)" d="M0 66c22-1 34-20 60-21 13 0 16 9 7 12 18 1 40 11 83 9v18H0z"/><path fill="#f2fffa" d="M38 52c8-6 15-8 23-8 12 0 16 9 6 13-3-6-14-8-29-5zM86 66c18 5 40 5 64 2v3c-26 4-48 3-64-5z"/></svg><span>Painted</span></button></div>
       <h2>Sound</h2><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
       <div class="act"><button id="bare" type="button">Hide the interface</button><button id="home" type="button">Go back to the start</button><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
-    <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div></div>
+    <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
   </section>
+  <button id="tally" class="card" type="button" hidden></button>
   <button id="show" class="card" type="button" hidden>Show interface</button>
 </div>
 <div id="msg" role="status"><svg viewBox="0 0 430 210" aria-hidden="true"><g fill="none" stroke="#14262e" stroke-opacity=".18"><path d="M0 52h430M0 105h430M0 158h430M86 0v210M172 0v210M258 0v210M344 0v210"/></g><path fill="#fff" d="M40 205C20 150 70 120 60 70 90 20 180 30 230 12c80-22 170 20 190 80 16 60-50 80-90 92-100 26-250 60-290 21z" opacity=".6"/><path fill="#f8dc82" stroke="#14262e" stroke-width="2" d="M262 70c30-26 88-22 104 8 12 26-18 46-48 44-34 0-80-26-56-52zM96 60c14-12 34-6 34 8s-24 18-36 10c-6-6-4-12 2-18z"/><path fill="none" stroke="#ad1f6b" stroke-width="3" stroke-dasharray="7 6" d="M70 180c40-10 60-50 118-52"/><path fill="#ad1f6b" d="m214 128-30-13 7 13-7 13z"/></svg><h1>Storm Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div><button id="start" type="button" hidden>Set sail</button></div>
@@ -1434,10 +1437,10 @@ const dialUp = r => {
 };
 const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the sails set themselves. Down slows you.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
 const CRAFTS = { cruiser: ['sail', 'cruiser', 'M3 14h18l-3 5H6zM7 14V7h7l4 7'], sail: ['yacht', 'windsurfer', 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18'], yacht: ['cruiser', 'sailing boat', 'M11 3v12H4zM14 6l5 9h-5zM3 18h18l-3 3H6z'] };
-const setCraft = v => {
+const setCraft = (v, keep = true) => {
   if (!CRAFTS[v]) return; craft = v; const sf = v !== 'cruiser', next = CRAFTS[v][0]; root.classList.toggle('surf', sf); for (const b of $('crafts').children) b.setAttribute('aria-pressed', b.value === v);
   $('sailset').hidden = !sf; const t = `Switch to the ${CRAFTS[next][1]}`; $('swap').title = t; $('swap').setAttribute('aria-label', t); $('swapd').setAttribute('d', CRAFTS[next][2]);
-  $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; try { localStorage.setItem('open-ocean-craft', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
+  $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; if (keep) try { localStorage.setItem('open-ocean-craft', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
 };
 $('crafts').addEventListener('click', e => setCraft(e.target.closest('button')?.value)); $('swap').onclick = () => setCraft(CRAFTS[craft][0]); $('trim').onchange = e => setTrim(e.target.checked);
 // browsers only allow sound after a click, tap or key
@@ -1460,7 +1463,7 @@ $('mute').onclick = () => setSound(!sound.on); $('sndon').onchange = e => setSou
 // keep a copy for offline play, and offer to install where the browser allows it
 {
   const own = !window.claude && self === top && /^https?:$/.test(location.protocol), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask = null;
-  if (own && 'serviceWorker' in navigator && !QA.manual) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (own && 'serviceWorker' in navigator && !QA.manual) { navigator.serviceWorker.register('sw.js').catch(() => {}); addEventListener('load', () => navigator.serviceWorker.ready.then(g => setTimeout(() => g.active?.postMessage(performance.getEntriesByType('resource').map(e => e.name)), 3000))); }      // the engine and the font were loaded before the helper was there, so it is told to save them
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; $('installtip').hidden = true; });
   addEventListener('appinstalled', () => { $('install').hidden = true; });
   $('install').onclick = async () => { ask?.prompt(); await ask?.userChoice; ask = null; $('install').hidden = true; };
@@ -1497,7 +1500,7 @@ const CHOICES = {
   water: ['Water detail', [...lmh, ['ultra', 'Ultra']]], mirror: ['Reflections', [['off', 'Sky only'], ['boat', 'Sky and boat'], ['all', 'Everything']]],
   plants: ['Plants', [['few', 'Few'], ['normal', 'Normal'], ['dense', 'Dense']]], clouds: ['Clouds', lmh], shadows: ['Shadows', onOff], aa: ['Smooth edges', onOff], glow: ['Glow', onOff],
 };
-const gfx = { quality: 'auto', res: 'auto', cap: 'none' }; let level = phone ? 'low' : 'high', retune = () => { Q = resolveGfx(); showGfx(); };
+const gfx = { quality: 'auto', res: 'auto', cap: 'none' }; let borrowed = null, level = phone ? 'low' : 'high', retune = () => { Q = resolveGfx(); showGfx(); };
 const setGfx = d => { for (const [k, v] of Object.entries(d || {})) if (CHOICES[k]?.[1].some(o => o[0] === v)) gfx[k] = v; };
 try { setGfx(JSON.parse(localStorage.getItem('open-ocean-graphics'))); } catch { /* storage is blocked in some embeds, settings then last for the visit */ }
 setGfx(window.claude?.hot?.data?.gfx); setGfx(QA.gfxSet);
@@ -1513,8 +1516,10 @@ $('styles').addEventListener('click', e => setStyle(e.target.closest('button')?.
 const flip = o => o === onOff, trio = o => o === lmh;
 $('opts').innerHTML = Object.entries(CHOICES).map(([k, [n, o]]) => `${k === 'water' ? '<h2>Fine tuning</h2>' : ''}${trio(o) ? `<div class="row" role="radiogroup" aria-label="${n}"><span>${n}</span><div class="seg">${o.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>` : `<label class="row" for="g-${k}">${n}${flip(o) ? `<input type="checkbox" id="g-${k}" name="${k}">` : `<select id="g-${k}" name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`}</label>`}`).join('');
 const showGfx = () => { for (const k in CHOICES) { const o = CHOICES[k][1]; if (trio(o)) $('opts').querySelector(`[name=${k}][value=${gfx[k]}]`).checked = true; else if (flip(o)) $('g-' + k).checked = gfx[k] === 'on'; else $('g-' + k).value = gfx[k]; } $('g-quality').options[0].textContent = `Auto (${level})`; };
-$('opts').addEventListener('change', e => { const k = e.target.name; gfx[k] = e.target.type === 'checkbox' ? (e.target.checked ? 'on' : 'off') : e.target.value; if (k in LEVEL.high) gfx.quality = 'custom'; try { localStorage.setItem('open-ocean-graphics', JSON.stringify(gfx)); } catch { /* as above */ } retune(); });
+$('opts').addEventListener('change', e => { const k = e.target.name, v = e.target.type === 'checkbox' ? (e.target.checked ? 'on' : 'off') : e.target.value; for (const g of borrowed ? [gfx, borrowed] : [gfx]) { g[k] = v; if (k in LEVEL.high) g.quality = 'custom'; } try { localStorage.setItem('open-ocean-graphics', JSON.stringify(borrowed || gfx)); } catch { /* as above */ } retune(); });
 showGfx();
+// other graphics for a while: not stored, and the returned function gives the player's own back
+const borrowGfx = quality => { borrowed ??= { ...gfx }; gfx.quality = quality; retune(); return () => { if (!borrowed) return; Object.assign(gfx, borrowed); borrowed = null; retune(); }; };
 { let v, t; try { v = localStorage.getItem('open-ocean-craft'); t = localStorage.getItem('open-ocean-trim'); } catch { /* storage blocked */ } setTrim(QA.trim ?? !!t); setCraft(QA.craft || window.claude?.hot?.data?.craft || v || 'cruiser'); }
 { let v; try { v = localStorage.getItem('open-ocean-style'); } catch { /* storage blocked */ } setStyle(QA.style || window.claude?.hot?.data?.style || v || 'real'); }
 
@@ -1526,7 +1531,7 @@ async function main() {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) fail('WebGPU is present but found no usable graphics card. Turn on hardware acceleration in the browser settings, then reload.');
   const T = await import('three/webgpu');
-  const { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4, perspectiveDepthToViewZ } = await import('three/tsl');
+  const tsl = await import('three/tsl'), { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4, perspectiveDepthToViewZ } = tsl;
   const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
   const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
@@ -2003,21 +2008,21 @@ async function main() {
   const START = { x: -22, z: 9, h: -.22 };
   const K = { ...START, vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, y: 0, vy: 0, wl: 0, pit: 0, wp: 0, rol: 0, wr: 0, on: false };
   const wantPose = QA.boat || hot?.data?.boat; if (wantPose) [K.x, K.z, K.h] = wantPose;
-  hot?.snapshot?.(() => ({ gfx, style, craft, sea: S, boat: [K.x, K.z, K.h], view }));
+  hot?.snapshot?.(() => ({ gfx: borrowed || gfx, style, craft, sea: S, boat: [K.x, K.z, K.h], view }));
   const rip = { x: K.x, z: K.z, was: null };
 
   /* cameras. Chase and isometric orbit the boat; deck rides on it. */
   const VIEWS = ['chase', 'deck', 'iso'], ISO_FOV = 8, ISO_POLAR = Math.acos(1 / Math.sqrt(3)), tan = d => Math.tan(d * Math.PI / 360);   // true isometric: 35.26 degrees above the horizon
   const CM = { KeyQ: 'left', KeyE: 'right', KeyR: 'up', KeyF: 'down', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' };
   const cam = { left: false, right: false, up: false, down: false, in: false, out: false, turn: 0 };
-  let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1;
+  let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1, isoTall = 0;                        // isoTall: metres of sea an isometric view shows from top to bottom, 0 for the usual
   const lens = () => {
     camera.fov = iso ? ISO_FOV : (camera.aspect < 1 ? 56 : 42) * (deck ? deckZoom : 1);
     U.lens.value = iso ? tan(ISO_FOV) / tan(42) : 1; camera.near = iso ? 40 : .4; camera.updateProjectionMatrix(); U.nf.value.x = camera.near;
   };
   const resetView = () => {
     lookX = lookY = cam.turn = 0; deckZoom = 1; ctl.target.set(K.x, K.y + (craft === 'yacht' ? 3 : 1.4), K.z);
-    const surf = craft === 'sail', yot = craft === 'yacht'; if (iso) { const d = (camera.aspect < 1 ? 64 : 40) * (surf ? .55 : 1) / (2 * tan(ISO_FOV)), h = d * Math.sin(ISO_POLAR) * Math.SQRT1_2; camera.position.set(-h, d * Math.cos(ISO_POLAR), h).add(ctl.target); }
+    const surf = craft === 'sail', yot = craft === 'yacht'; if (iso) { const d = (isoTall || (camera.aspect < 1 ? 64 : 40) * (surf ? .55 : 1)) / (2 * tan(ISO_FOV)), h = d * Math.sin(ISO_POLAR) * Math.SQRT1_2; camera.position.set(-h, d * Math.cos(ISO_POLAR), h).add(ctl.target); }
     else if (!deck && !QA.cam) { const far = camera.aspect < 1 ? 1.4 : 1.25, d = (surf ? 8.6 : yot ? 18 : 15.5) * far; camera.position.set(K.x - Math.cos(K.h - .3) * d, K.y + (surf ? 2.9 : yot ? 5.6 : 4.6) * far, K.z - Math.sin(K.h - .3) * d); }
     lens();
   };
@@ -2030,6 +2035,11 @@ async function main() {
     ctl.minPolarAngle = iso ? ISO_POLAR : .05; ctl.maxPolarAngle = iso ? ISO_POLAR : 1.62; ctl.minDistance = iso ? 9 / (2 * tan(ISO_FOV)) : craft === 'sail' ? 3.5 : 7; ctl.maxDistance = iso ? 170 / (2 * tan(ISO_FOV)) : 160;
     for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); { const t = $('v-' + v).textContent; $('cam').setAttribute('aria-label', `Camera: ${t}. Change camera`); }
     resetView();
+  };
+  // another view for a while; the returned function goes back to the player's view, angle and zoom
+  const borrowView = (v, tall = 0) => {
+    const w = { view, isoTall, h: K.h, off: camera.position.clone().sub(ctl.target), lookX, lookY, deckZoom }; isoTall = tall; setView(v);
+    return () => { isoTall = w.isoTall; setView(w.view); if (deck) { ({ lookX, lookY, deckZoom } = w); lens(); } else { camera.position.copy(ctl.target).add(w.off.applyAxisAngle(camera.up, iso ? 0 : w.h - K.h)); ctl.update(); } };
   };
   // held buttons and keys turn, tilt and zoom; in isometric each press turns an eighth of a circle
   const hold = (k, on, repeat) => { if (on && iso && !repeat && !cam[k] && (k === 'left' || k === 'right')) cam.turn += (k === 'left' ? 1 : -1) * Math.PI / 4; cam[k] = on; const b = $('c-' + k); if (b) b.classList.toggle('on', on); };
@@ -2419,6 +2429,21 @@ async function main() {
   const size = () => { const q = scale * Q.mirS; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, tall() * q | 0)); renderer.setPixelRatio(scale); renderer.setSize(innerWidth, tall(), false); camera.aspect = innerWidth / tall(); lens(); };
   addEventListener('resize', size); size();
 
+  /* ---------- what the files under game/ may use. They are loaded only when wanted, and if one fails the sea goes on ---------- */
+  const host = {
+    T, tsl, scene, camera, K, U, S, presets, groundAt, src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip, sky: nLo },
+    get craft() { return craft; }, get view() { return view; }, get style() { return style; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
+    setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
+    frame: null,                                                              // frame(dt, now), once for each frame drawn: dt in seconds, 0 while paused
+  };
+  let trial = null;
+  const runTrial = async () => {
+    const tip = $('trialtip'), want = () => +$('trial').querySelector(':checked').value; if (!trial && !want()) return;
+    try { trial ??= (await import('./game/trial.js')).createTrial(host, $('tally')); trial.set(want()); tip.textContent = 'Ships sail round you at low quality, to test this device.'; }
+    catch (e) { console.warn('ship trial:', e.message); $('trial').querySelector('input').checked = true; tip.textContent = 'The ship trial could not load. The rest of the game works. Check your connection and try again.'; }
+  };
+  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.renderer = renderer; }
+
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
   // what the scene is doing, told to the sound about ten times a second
   let heard = 0, slamNow = 0, slapAt = 0, bellAt = 0, side = 0, tiltWas = 0, shore = 0, shoreP = 0, shoreAt = 0;
@@ -2448,6 +2473,7 @@ async function main() {
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
     U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
+    if (host.frame) try { host.frame(playing ? dt : 0, now); } catch (e) { console.warn('game:', e.message); host.frame = null; }       // a fault there must not stop the sea
     const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 6 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !QA.hold && (QA.n ? frames >= QA.n - 1 : frames % Q.skip === 0)) mirror();
     if (!QA.hold && (!QA.n || frames >= QA.n - 1)) { post.render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
     slow += (Math.min(raw, 200) - slow) * .05;

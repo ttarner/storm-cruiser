@@ -1,0 +1,100 @@
+// Many things drawn on moving water. The CPU gives each one a place; the vertex shader finds the water there, in the same
+// wave textures the sea is drawn from, so nothing here needs a wave probe. One fleet is one instanced draw.
+
+export const WATER = `
+// one point of the undisturbed sea and how far the waves carry it, smoothed (l) to the size of what floats and to the sea mesh there
+fn fleetWave(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, sm: sampler, x: vec2f, L: vec4f, h: f32, l: vec3f) -> vec3f {
+  return textureSampleLevel(d0, sm, x/L.x+h, l.x).xyz + textureSampleLevel(d1, sm, x/L.y+h, l.y).xyz + textureSampleLevel(d2, sm, x/L.z+h, l.z).xyz;
+}
+// waves move the water sideways too: search for the point of the sea that ends up at q (as wgsl-probe does)
+fn fleetUnder(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, sm: sampler, q: vec2f, L: vec4f, h: f32, l: vec3f, a: f32) -> vec2f {
+  var x = q;
+  for (var k = 0; k < 4; k++) { let d = textureSampleLevel(d0, sm, x/L.x+h, l.x).xz + textureSampleLevel(d1, sm, x/L.y+h, l.y).xz; x = mix(x, q-d*a, 0.8); }
+  return q - fleetWave(d0, d1, d2, sm, x, L, h, l).xz*a;
+}
+`;
+// A = x, z, heading, size; ride: 0 upright, 1 leans with the waves, 2 every vertex lies on the water. Gives the height, and the water's slope along x and z
+export const SEAT = `
+fn fleetSeat(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, land: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, A: vec4f, p: vec3f, foot: vec2f, ride: f32, L: vec4f, nn: f32, gap: f32, shelf: f32, t: f32, off: vec2f, rc: vec2f) -> vec4f {
+  let f = vec2f(cos(A.z), sin(A.z)); let s = vec2f(-f.y, f.x); let b = foot*A.w; var q = A.xy; if (ride > 1.5) { q += (f*p.x+s*p.z)*A.w; }
+  let sp = max(gap*(distance(q, off)+0.8), b.x*0.4); let l = max(log2(sp*nn/L.xyz), vec3f(0.0)); let h = 0.5/nn;
+  var a = 1.0; var swash = 0.0; let lu = q/1024.0;                                                           // waves shrink over the shallows, as in wgsl-vert
+  if (max(abs(lu.x), abs(lu.y)) < 0.49) { let lo = 0.1*min(1.0, 9.0/shelf); a = lo+(1.0-lo)*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); swash = (1.0-a)*0.11*sin(t*0.85+(q.x+q.y)*0.045); }
+  let x = fleetUnder(d0, d1, d2, sm, q, L, h, l, a);
+  if (ride < 0.5 || ride > 1.5) {
+    var y = fleetWave(d0, d1, d2, sm, x, L, h, l).y*a+swash; let u = q-rc;
+    if (ride > 1.5 && max(abs(u.x), abs(u.y)) < 63.8) { y += textureSampleLevel(rip, sm, u/128.0+0.5, 0.0).x; }
+    return vec4f(y, 0.0, 0.0, 0.0);
+  }
+  // rest on three points of the water: bow, and both sides of the stern
+  let x1 = x+f*b.x; let x2 = x-f*b.x*0.8-s*b.y; let x3 = x-f*b.x*0.8+s*b.y;
+  let w1 = fleetWave(d0, d1, d2, sm, x1, L, h, l)*a; let w2 = fleetWave(d0, d1, d2, sm, x2, L, h, l)*a; let w3 = fleetWave(d0, d1, d2, sm, x3, L, h, l)*a;
+  let P = vec3f(x1.x+w1.x, w1.y, x1.y+w1.z); let e2 = vec3f(x2.x+w2.x, w2.y, x2.y+w2.z)-P; let e3 = vec3f(x3.x+w3.x, w3.y, x3.y+w3.z)-P;
+  var n = cross(e3, e2); if (n.y < 0.0) { n = -n; } let g = -n.xz/max(n.y, 1e-3);
+  return vec4f(P.y+dot(g, q-P.xz)+swash, g, 0.0);
+}`;
+export const PLACE = `
+fn fleetPlace(seat: vec4f, A: vec4f, B: vec4f, p: vec3f, ride: f32) -> vec3f {
+  let f = vec3f(cos(A.z), 0.0, sin(A.z)); let q = vec3f(p.x, p.y*B.y, p.z)*A.w; let up = normalize(vec3f(-seat.y*0.9, 1.0, -seat.z*0.9)); let F = normalize(f-up*dot(f, up));
+  return vec3f(A.x, seat.x+B.x, A.y)+F*q.x+up*q.y+cross(F, up)*q.z;
+}`;
+const TURN = `
+fn fleetTurn(seat: vec4f, A: vec4f, n: vec3f) -> vec3f {
+  let f = vec3f(cos(A.z), 0.0, sin(A.z)); let up = normalize(vec3f(-seat.y*0.9, 1.0, -seat.z*0.9)); let F = normalize(f-up*dot(f, up));
+  return F*n.x+up*n.y+cross(F, up)*n.z;
+}`;
+// plain lighting in the three art styles, much cheaper than the boat's: these are small and there are many
+const COLOR = `
+fn fleetColor(sky: texture_2d<f32>, sm: sampler, n0: vec3f, alb0: vec3f, em: vec3f, flash: f32, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, fl: vec4f, kz: f32, lens: f32, ink: vec4f) -> vec3f {
+  let to = cam-wp; let V = normalize(to); var N = normalize(n0); N *= select(-1.0, 1.0, dot(N, V) > 0.0); let nl = max(dot(N, sun), 0.0); let up = smoothstep(-0.02, 0.04, sun.y); var c: vec3f;
+  let alb = max(mix(vec3f(dot(alb0, vec3f(0.25,0.60,0.15))), alb0, 1.0+0.35*step(0.5, ink.x)), vec3f(0.0));
+  if (ink.x > 1.5) { c = paintLit(alb, smoothstep(0.0, 0.7, nl*up), ink); }
+  else if (ink.x > 0.5) { c = inkLit(alb, cut(0.22, 0.03, nl*up), ink); }
+  else {
+    let amb = 3.14159*0.5*(textureSampleLevel(sky, sm, vec2f(0.25,0.72), 7.0).rgb+textureSampleLevel(sky, sm, vec2f(0.75,0.72), 7.0).rgb)+vec3f(0.62,0.72,1.0)*fl.x*0.6;
+    c = alb/3.14159*(sunE*up*nl+amb*(0.7+0.3*N.y));
+  }
+  return mix(seaHaze(c, V, length(to)*lens, kz, sky, sm, fl, ink, sun), vec3f(1.2)*ink.y, flash)+em*ink.y;
+}`;
+
+/* host: see index.html. Metres and radians; a shape's +x is ahead, +y up, +z starboard, and y = 0 is the waterline.
+   geometry  a BufferGeometry with normals; a 'color' attribute, if it has one, multiplies color
+   color     [r, g, b], linear light, 0 to 1      emissive  [r, g, b], light of its own, 1 is bright by day and by night
+   max       the most at once                     opacity   below 1 it is drawn see-through
+   ride      'tilt' leans with the waves (ships), 'up' only rises and falls (tentacles, shots), 'drape' lies on the water vertex by vertex (shadows, rings, the rogue wave)
+   length, width  how much water a tilting thing rests on   lift  metres added to every height */
+export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1 }) {
+  const { T, tsl, U, sea, scene } = host, { attribute, wgslFn, wgsl, sampler, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
+  const g = new T.InstancedBufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); if (geometry.index) g.setIndex(geometry.index);
+  const data = new Float32Array(max * 8), buf = new T.InstancedInterleavedBuffer(data, 8); buf.setUsage(T.DynamicDrawUsage);
+  g.setAttribute('iA', new T.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
+  const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), p = attribute('position', 'vec3'), mode = float(['up', 'tilt', 'drape'].indexOf(ride));
+  const seat = seatOf(host, A, p, vec2(length / 2, width / 2), mode).toVar();                                    // kept, so that the waves are read once per vertex
+  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, transparent: opacity < 1, depthWrite: opacity === 1 }); m.fog = false;
+  // a draped shape has its x and z in the seat already; the rest of it is the same
+  m.positionNode = wgslFn(PLACE)({ seat, A, B, p, ride: mode });
+  const alb = 'color' in geometry.attributes ? varying(attribute('color', 'vec3')).mul(vec3(...color)) : vec3(...color), b = varying(B);
+  m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ sky: sea.sky, sm: sampler(sea.sky), n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
+  if (opacity < 1) m.opacityNode = b.z.mul(opacity);
+  const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);               // not on the mirror's layer, so never drawn twice
+  return {
+    mesh, max, count: 0,
+    // place number i. size scales it all; tall its height alone; up lifts it; seen fades it if it is see-through; flash turns it white (0 to 1)
+    set(i, x, z, h = 0, size = 1, up = 0, tall = 1, seen = 1, flash = 0) { if (i >= max) return; const o = i * 8; data[o] = x; data[o + 1] = z; data[o + 2] = h; data[o + 3] = size; data[o + 4] = up + lift; data[o + 5] = tall; data[o + 6] = seen; data[o + 7] = flash; },
+    // after the places of a frame are set, and count is how many to draw
+    commit() { const n = Math.min(this.count, max); g.instanceCount = n; mesh.visible = n > 0; if (n) buf.needsUpdate = true; },
+    dispose() { scene.remove(mesh); g.dispose(); m.dispose(); },
+  };
+}
+let water = null; export const waterOf = tsl => water ??= tsl.wgsl(WATER);                                          // one node, or a shader that uses it twice declares it twice
+export const seatOf = ({ tsl, U, sea }, A, p, foot, ride) => tsl.wgslFn(SEAT, [waterOf(tsl)])({ d0: sea.d[0], d1: sea.d[1], d2: sea.d[2], land: sea.land, rip: sea.wakes, sm: tsl.sampler(sea.d[0]), A, p, foot, ride, L: U.L, nn: U.nn, gap: U.gap, shelf: U.shelf, t: U.W.y, off: U.off, rc: U.rc });
+
+// a flat-sided shape from a list of [[r, g, b], corner, corner, corner, ...]
+export function facets(T, faces) {
+  const pos = [], nor = [], col = [];
+  for (const [c, ...v] of faces) {
+    const [a, b, d] = v, u = b.map((k, i) => k - a[i]), w = d.map((k, i) => k - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1;
+    for (let i = 1; i < v.length - 1; i++) for (const k of [a, v[i], v[i + 1]]) { pos.push(...k); nor.push(n[0] / l, n[1] / l, n[2] / l); col.push(...c); }
+  }
+  const g = new T.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)); return g;
+}
