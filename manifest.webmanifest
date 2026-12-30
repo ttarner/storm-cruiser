@@ -1,0 +1,18 @@
+{
+  "id": "/storm-cruiser/",
+  "name": "Storm Cruiser",
+  "short_name": "Storm Cruiser",
+  "description": "Drive a cabin cruiser or sail through calm dawns, gales and thunderstorms on a real-time 3D ocean.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c3e6f2",
+  "theme_color": "#0c2436",
+  "categories": ["games", "simulation"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

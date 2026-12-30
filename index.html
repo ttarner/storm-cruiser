@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Open ocean simulation</title>
-<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer you sail with real wind and sail forces, by keyboard or touch. Switch the art style between realistic and bold inked comic at any time. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
+<title>Storm Cruiser</title>
+<meta name="description" content="Drive a cabin cruiser or sail through calm dawns, gales and thunderstorms on a real-time 3D ocean.">
+<meta name="application-name" content="Storm Cruiser"><meta name="apple-mobile-web-app-title" content="Storm Cruiser">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c2436">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer and a sailing boat you sail with real wind and sail forces, by keyboard or touch. Switch the art style between realistic and bold inked comic at any time. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
 <style>
 :root{color-scheme:light;--paper:#fff;--ink:#14262e;--soft:#51646c;--line:#14262e2e;--land:#f8dc82;--shoal:#c3e6f2;--mag:#ad1f6b;--on:#fff;--edge:1px solid #14262e24;--cast:0 2px 10px #06182040;--r:12px;--g:16px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 :root.night{color-scheme:dark;--paper:#0f1d24;--ink:#dfe9ea;--soft:#9db0b6;--line:#dfe9ea2e;--land:#6d5a22;--shoal:#1b4a5b;--mag:#ff7ab8;--on:#2a0718;--edge:1px solid #dfe9ea24}
@@ -62,7 +67,7 @@ svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentC
 #d-no{fill:var(--soft);opacity:.42}#d-hub{fill:var(--paper)}#d-arrow{fill:var(--ink)}
 #d-ring{fill:none;stroke:var(--mag);stroke-width:7;stroke-dasharray:0 100;transform:rotate(90deg)}
 .surf #knob{width:54px;height:54px}
-#sailset h2{margin-top:18px}#how{margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px}#trimtip{margin:0;color:var(--soft);font-size:16px}
+#sailset h2{margin-top:18px}#how{margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px}#trimtip,#installtip{margin:0;color:var(--soft);font-size:16px}
 /* lens */
 #lens{right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb));display:grid;padding:4px;touch-action:none}
 #lens button{width:44px;padding:0}
@@ -101,11 +106,12 @@ select{background:var(--paper);border:1px solid var(--line);border-radius:8px;he
 input[type=checkbox]{-webkit-appearance:none;appearance:none;width:50px;height:30px;margin:7px 0;border-radius:15px;background:var(--line);cursor:pointer;position:relative}
 input[type=checkbox]::before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;border-radius:50%;background:var(--paper);transition:left .15s}
 input[type=checkbox]:checked{background:var(--mag)}input[type=checkbox]:checked::before{left:24px}
+#installtip{margin-top:8px}
 .act{display:grid;gap:8px;margin-top:14px}
 .act button{border:1px solid var(--line);padding:0 14px}.act button:hover{background:var(--shoal)}
-.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pics button{padding:0;overflow:hidden;border:2px solid var(--line);background:var(--paper)}
-.pics svg{display:block;width:100%;height:84px}.pics span{display:block;padding:8px 0}
+.pics svg{display:block;width:100%;height:72px}.pics span{display:grid;place-content:center;min-height:40px;line-height:1.1;font-size:16px}
 .pics [aria-pressed=true]{border-color:var(--mag);background:var(--mag);color:var(--on)}
 #keys{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center}
 #keys dd{margin:0}
@@ -181,19 +187,20 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
     <div id="p-sky" class="tab" role="tabpanel" aria-labelledby="t-sky"><div id="setbox"><div id="sets" role="group" aria-label="Weather"></div></div><div id="dials"></div></div>
     <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="crafts" class="pics" role="group" aria-label="Boat">
       <button type="button" value="cruiser" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 56h150v28H0z"/><path fill="#fff" d="M26 48h98l-14 18H34z"/><path fill="#0c1a33" d="M29 55h90l-3 4H31z"/><path fill="#fff" d="M48 24h40l12 24H48z"/><path fill="#22343c" d="M54 30h13v11H54zM71 30h14l6 11H71z"/><path fill="#dbeef4" d="M8 68h60v3H8zM86 74h50v3H86z"/></svg><span>Cruiser</span></button>
-      <button type="button" value="sail" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 60h150v24H0z"/><path fill="#d8431c" d="M80 4c4 18 5 36 2 56H62C46 52 50 36 80 4z"/><path fill="#fff3d6" d="M81 22c2 8 2 14 2 22l-31-1c3-8 14-15 29-21z"/><path fill="none" stroke="#14262e" stroke-width="2" d="M80 3c5 20 6 38 2 58M49 46l34-3"/><circle cx="101" cy="27" r="4.5" fill="#14262e"/><path fill="none" stroke="#14262e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m100 34 1 14-9 12M101 48l1 12M99 37l-15 6"/><path fill="#fff" d="M46 61h74l10-5-6 9H50z"/><path fill="#dbeef4" d="M8 70h50v3H8zM74 76h60v3H74z"/></svg><span>Windsurfer</span></button></div>
+      <button type="button" value="sail" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 60h150v24H0z"/><path fill="#d8431c" d="M80 4c4 18 5 36 2 56H62C46 52 50 36 80 4z"/><path fill="#fff3d6" d="M81 22c2 8 2 14 2 22l-31-1c3-8 14-15 29-21z"/><path fill="none" stroke="#14262e" stroke-width="2" d="M80 3c5 20 6 38 2 58M49 46l34-3"/><circle cx="101" cy="27" r="4.5" fill="#14262e"/><path fill="none" stroke="#14262e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m100 34 1 14-9 12M101 48l1 12M99 37l-15 6"/><path fill="#fff" d="M46 61h74l10-5-6 9H50z"/><path fill="#dbeef4" d="M8 70h50v3H8zM74 76h60v3H74z"/></svg><span>Windsurfer</span></button>
+      <button type="button" value="yacht" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 62h150v22H0z"/><path fill="#fff8e6" d="M76 6v46H42C50 38 66 20 76 6z"/><path fill="#ecdfc2" d="M80 10c8 12 20 30 30 43-10 1-20 0-30-3z"/><path fill="none" stroke="#6b3a16" stroke-width="2.4" d="M78 3v56M40 54h38"/><path fill="#8a4a1c" d="M62 52h26l4 6H60z"/><path fill="#17594b" d="M34 57h84l-12 13H42z"/><path fill="#e8c069" d="M35 59h81l-2 2H37z"/><path fill="#dbeef4" d="M8 72h44v3H8zM92 77h50v3H92z"/></svg><span>Sailing boat</span></button></div>
       <div id="sailset"><h2>Sail</h2><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
-      <h2>How to windsurf</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>Pick up speed and the board lifts out and planes. A little downwind of side-on is fastest.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
+      <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
     <div id="p-look" class="tab" role="tabpanel" aria-labelledby="t-look" hidden><h2>Art style</h2><div id="styles" class="pics" role="group" aria-label="Art style">
       <button type="button" value="real" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#7fb4d6"/><stop offset="1" stop-color="#f6e3bf"/></linearGradient><linearGradient id="gw" x2="0" y2="1"><stop stop-color="#2f8f95"/><stop offset="1" stop-color="#0c3b4c"/></linearGradient></defs><path fill="url(#gs)" d="M0 0h150v84H0z"/><path fill="#51704a" d="M84 46c12-16 30-22 66-20v20z"/><path fill="url(#gw)" d="M0 46h150v38H0z"/><path fill="#ecece4" d="M30 58h54l-7 12H37z"/><path fill="#c9d0cf" d="M42 46h22v12H42z"/><path fill="#22343c" d="M46 49h14v5H46z"/></svg><span>Realistic</span></button>
       <button type="button" value="ink" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#f0561d" d="M0 0h150v84H0z"/><circle cx="34" cy="38" r="20" fill="#ffc64a"/><path fill="#b01238" d="M0 0h150v12C100 22 60 8 0 20z"/><path fill="#1c6b4b" stroke="#170612" stroke-width="4" d="M84 48c12-18 30-24 70-22v24z"/><path fill="#3a0f57" d="M0 46h150v38H0z"/><path fill="#ffc64a" d="M18 50h30v3H18zM24 57h16v3H24z"/><path fill="#fff3d6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M30 58h54l-7 13H37z"/><path fill="#b9a1e6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M42 44h22v14H42z"/></svg><span>Ink</span></button></div>
-      <div class="act"><button id="bare" type="button">Hide the interface</button><button id="home" type="button">Go back to the start</button></div></div>
+      <div class="act"><button id="bare" type="button">Hide the interface</button><button id="home" type="button">Go back to the start</button><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
     <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
   </section>
   <button id="show" class="card" type="button" hidden>Show interface</button>
 </div>
-<div id="msg" role="status"><svg viewBox="0 0 430 210" aria-hidden="true"><g fill="none" stroke="#14262e" stroke-opacity=".18"><path d="M0 52h430M0 105h430M0 158h430M86 0v210M172 0v210M258 0v210M344 0v210"/></g><path fill="#fff" d="M40 205C20 150 70 120 60 70 90 20 180 30 230 12c80-22 170 20 190 80 16 60-50 80-90 92-100 26-250 60-290 21z" opacity=".6"/><path fill="#f8dc82" stroke="#14262e" stroke-width="2" d="M262 70c30-26 88-22 104 8 12 26-18 46-48 44-34 0-80-26-56-52zM96 60c14-12 34-6 34 8s-24 18-36 10c-6-6-4-12 2-18z"/><path fill="none" stroke="#ad1f6b" stroke-width="3" stroke-dasharray="7 6" d="M70 180c40-10 60-50 118-52"/><path fill="#ad1f6b" d="m214 128-30-13 7 13-7 13z"/></svg><h1>Open ocean</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div></div>
+<div id="msg" role="status"><svg viewBox="0 0 430 210" aria-hidden="true"><g fill="none" stroke="#14262e" stroke-opacity=".18"><path d="M0 52h430M0 105h430M0 158h430M86 0v210M172 0v210M258 0v210M344 0v210"/></g><path fill="#fff" d="M40 205C20 150 70 120 60 70 90 20 180 30 230 12c80-22 170 20 190 80 16 60-50 80-90 92-100 26-250 60-290 21z" opacity=".6"/><path fill="#f8dc82" stroke="#14262e" stroke-width="2" d="M262 70c30-26 88-22 104 8 12 26-18 46-48 44-34 0-80-26-56-52zM96 60c14-12 34-6 34 8s-24 18-36 10c-6-6-4-12 2-18z"/><path fill="none" stroke="#ad1f6b" stroke-width="3" stroke-dasharray="7 6" d="M70 180c40-10 60-50 118-52"/><path fill="#ad1f6b" d="m214 128-30-13 7 13-7 13z"/></svg><h1>Storm Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div></div>
 
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
@@ -465,7 +472,7 @@ fn wall(x: vec2f, per: i32) -> f32 {
 const PI = 3.14159265359;
 const RG = 6360.0;
 const RT = 6460.0;
-struct K { sun: vec4f, E: vec4f, cl: vec4f, tile: vec4f, st: vec4f }; // cl: cover, steps, wind drift ; tile: y offset
+struct K { sun: vec4f, E: vec4f, cl: vec4f, tile: vec4f, st: vec4f }; // cl: cover, steps, wind drift x z ; tile: y offset, -, wind direction x z
 @group(0) @binding(0) var<uniform> k: K;
 @group(0) @binding(1) var dst: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(2) var sm: sampler;
@@ -507,8 +514,8 @@ fn n3(p: vec3f) -> vec4f { return textureSampleLevel(vol, sm, p, 0.0); }
 fn cloudD(p: vec3f, fine: bool) -> f32 {
   let h = (length(p+vec3f(0.0,RG,0.0))-RG-C0())/(C1()-C0());
   if (h<0.0||h>1.0){ return 0.0; }
-  var q = p + vec3f(k.cl.z, 0.0, k.cl.z*0.4);
-  q.x += h*0.5;                                                              // tops lean downwind
+  var q = p + vec3f(k.cl.z, 0.0, k.cl.w);
+  q -= vec3f(k.tile.z, 0.0, k.tile.w)*h*0.5;                                                              // tops lean downwind
   let w = n3(vec3f(q.x*0.017, 0.31, q.z*0.017)).r*0.6 + n3(vec3f(q.x*0.043+0.3, 0.77, q.z*0.043)).r*0.4;
   let cover = clamp(k.cl.x*1.15 + (w-0.5)*1.15 - 0.12 + k.st.x*0.12, 0.0, 1.0);
   let top = mix(0.22, 1.0, cover*cover);
@@ -638,6 +645,14 @@ fn sailHit(o: vec3f, d: vec3f, A: vec3f, B: vec3f, C: vec3f) -> vec2f {   // dis
   let e1 = B-A; let e2 = C-A; let p = cross(d, e2); let k = dot(e1, p); if (abs(k) < 1e-4) { return vec2f(-1.0, 0.0); }
   let s = (o-A)/k; let u = dot(s, p); let q = cross(s, e1); let v = dot(d, q); return vec2f(dot(e2, q), smoothstep(-0.10, 0.03, min(min(u, v), 1.0-u-v)));
 }
+// sailing boat, same space: half width at a given station and height
+fn yachtHalf(x: f32, y: f32) -> f32 {
+  let t = (x+4.0)/8.3; if (t<0.0||t>1.0) { return -1.0; }
+  let ys = 0.92+0.26*t*t; let a = max((0.4-t)/0.4, 0.0); let yk = min(-0.42+0.52*a*a+1.45*pow(max((t-0.55)/0.45, 0.0), 2.8), ys-0.02);
+  if (y<yk) { return -1.0; }
+  let bs = 1.28*select(1.0-pow(max((t-0.42)/0.58, 0.0), 2.3), 0.78+0.22*sin(t/0.42*1.5708), t<0.42);
+  return bs*pow(max(1.0-pow(1.0-min((y-yk)/(ys-yk), 1.0), 2.6), 0.0), 0.55);
+}
 fn eggSoft(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> f32 { let p = (o-c)/r; let q = normalize(d/r); let m = p-q*dot(p,q); return 1.0-smoothstep(0.7, 1.0, length(m)); }
 fn eggHit(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> vec4f {
   let p = (o-c)/r; let q = d/r; let a = dot(q,q); let b = dot(p,q); let h = b*b-a*(dot(p,p)-1.0);
@@ -690,7 +705,8 @@ fn boatAO(p: vec3f) -> f32 {
 </script>
 <script type="text/wgsl" id="wgsl-land">
 // height of the islands and sea bed, 1024 m square, 1 m texels: height, normal xz, bare rock
-const ISL = array<vec4f, 4>(vec4f(205.0,-135.0,82.0,15.0), vec4f(300.0,165.0,108.0,25.0), vec4f(88.0,92.0,19.0,0.6), vec4f(-265.0,-60.0,104.0,19.0));
+const ISL = array<vec4f, 12>(vec4f(205.0,-135.0,82.0,15.0), vec4f(300.0,165.0,108.0,25.0), vec4f(88.0,92.0,19.0,0.6), vec4f(-265.0,-60.0,104.0,19.0),
+  vec4f(-60.0,-335.0,66.0,13.0), vec4f(-325.0,-325.0,58.0,22.0), vec4f(320.0,-345.0,52.0,10.0), vec4f(-120.0,285.0,60.0,15.0), vec4f(-345.0,262.0,60.0,24.0), vec4f(125.0,352.0,42.0,5.0), vec4f(-88.0,-165.0,15.0,0.6), vec4f(390.0,345.0,36.0,9.0));
 @group(0) @binding(0) var oLand: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(1) var<storage, read_write> oH: array<f32>;
 @group(0) @binding(2) var oGrain: texture_storage_2d<rgba16float, write>;
@@ -701,8 +717,8 @@ fn fbm(p0: vec2f, n: i32) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (va
 fn ridge(p0: vec2f) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (var i = 0; i < 5; i++) { s += a*(1.0-abs(vn(p)*2.0-1.0)); p = mat2x2<f32>(1.6,1.2,-1.2,1.6)*p + 3.1; a *= 0.5; } return s; }
 fn land(p: vec2f) -> vec2f {
   var H = -30.0; var rk = 0.0;
-  for (var i = 0; i < 4; i++) {
-    let I = ISL[i]; let sd = f32(i)*17.7+3.0; let r = I.z; var q = p-I.xy; let a = sd; q = vec2f(q.x*cos(a)-q.y*sin(a), q.x*sin(a)+q.y*cos(a))*vec2f(1.0, 1.35);
+  for (var i = 0; i < 12; i++) {
+    let I = ISL[i]; if (distance(p, I.xy) > I.z*1.9+125.0) { continue; } let sd = f32(i)*17.7+3.0; let r = I.z; var q = p-I.xy; let a = sd; q = vec2f(q.x*cos(a)-q.y*sin(a), q.x*sin(a)+q.y*cos(a))*vec2f(1.0, 1.35);
     let x = (length(q)/r - 1.0 + (fbm(p/(r*0.62)+sd, 5)-0.5)*0.75)*r;                                    // metres offshore
     let s = max(-x, 0.0); let o = max(x, 0.0);
     var h = 2.5*(1.0-exp(-s/19.0)) - o*0.075 - o*o*0.0030 + (fbm(p/9.0, 3)-0.5)*smoothstep(3.0, 20.0, o)*1.4;
@@ -877,13 +893,17 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   let lt = textureSample(land, sm, wp.xz/1024.0+0.5); let dep = select(30.0, wp.y-lt.x, max(abs(wp.x), abs(wp.z)) < 500.0); let shoal = 1.0-smoothstep(0.0, 9.0, dep);
   let inR = step(max(abs(wp.x-rc.x), abs(wp.z-rc.y)), 63.6);
   let lp = (inv*vec4f(wp, 1.0)).xyz; let sl = (inv*vec4f(sun, 0.0)).xyz;
-  let brd = cr > 0.5; let bq = vec2f(lp.x/1.24, lp.z/0.30);
+  let brd = cr > 0.5 && cr < 1.5; let yac = cr > 1.5; let bq = vec2f(lp.x/1.24, lp.z/0.30);
   if (brd && lp.y < 0.30 && lp.y > -0.1 && dot(bq*bq, bq*bq) < 0.85) { discard; }
-  if (!brd && abs(lp.x) < 5.0 && lp.y < 2.2 && abs(lp.z) < hullHalf(lp.x, lp.y)-0.025) { discard; }   // no sea inside the boat
+  if (yac) { if (abs(lp.x) < 4.4 && lp.y < 1.7 && abs(lp.z) < yachtHalf(lp.x, lp.y)-0.02) { discard; } }
+  else if (!brd && abs(lp.x) < 5.0 && lp.y < 2.2 && abs(lp.z) < hullHalf(lp.x, lp.y)-0.025) { discard; }   // no sea inside the boat
 
   // hull shadow: direct sun blocked by hull and wheelhouse
   var sh = 0.0;
-  if (brd && dot(lp.xz, lp.xz) < 2500.0) {
+  if (yac) { if (dot(lp.xz, lp.xz) < 4900.0) {
+    let st = sailHit(wp, sun, sA, sB, sC); if (st.x > 0.0) { sh = st.y*0.8; }
+    for (var i = 0; i < 2; i++) { let c = select(vec3f(0.8,1.2,0.0), vec3f(0.1,0.3,0.0), i == 0); let q = select(vec3f(1.7,0.45,0.75), vec3f(4.3,0.85,1.3), i == 0); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
+  } } else if (brd && dot(lp.xz, lp.xz) < 2500.0) {
     let st = sailHit(wp, sun, sA, sB, sC); if (st.x > 0.0) { sh = st.y*0.78; }
     for (var i = 0; i < 2; i++) { let c = select(vec3f(-0.4,0.9,0.0), vec3f(0.0,0.04,0.0), i == 0); let q = select(vec3f(0.42,0.95,0.55), vec3f(1.25,0.12,0.31), i == 0); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
   } else if (dot(lp.xz, lp.xz) < 2500.0) {
@@ -892,7 +912,8 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   }
   let vs = select(1.0, textureSample(vis, sm, wp.xz/1024.0+0.5).r, max(abs(wp.x), abs(wp.z)) < 505.0);
   let sE = sunE*(1.0-0.94*sh)*vs;
-  let hd = select(length(vec2f(max(abs(lp.x)-4.6, 0.0), max(abs(lp.z)-max(hullHalf(clamp(lp.x, -4.6, 4.6), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))), max(length(bq)-1.0, 0.0)*0.9, brd);
+  var hd = select(length(vec2f(max(abs(lp.x)-4.6, 0.0), max(abs(lp.z)-max(hullHalf(clamp(lp.x, -4.6, 4.6), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))), max(length(bq)-1.0, 0.0)*0.9, brd);
+  if (yac) { hd = length(vec2f(max(abs(lp.x-0.1)-4.0, 0.0), max(abs(lp.z)-max(yachtHalf(clamp(lp.x, -3.95, 4.1), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))); }
   let toC = cam - wp; let V = normalize(toC); let dist = length(toC)*lens;   // a long lens far away counts as a normal one nearby
   let d = a0+a1+a2+a3;
   let rr = rainRings(wp.xz, W.y, W.x)*(1.0-smoothstep(7.0, 30.0, dist));
@@ -928,7 +949,10 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
     if (nb < 34.0) {                                                           // does the ray meet the boat or the buoy?
       let W2 = ba.xz-wp.xz; let al = max(dot(W2, R.xz)/Rh, 0.0); let miss = length(W2-R.xz/Rh*al);
       if (bd < 34.0 && miss < 1.9 && R.y*al < 5.0*Rh) { t = max(al/Rh, 0.25); own = true; }
-      if (brd) {
+      if (yac) {
+        let st = sailHit(wp, R, sA, sB, sC); if (st.x > 0.0 && st.y > 0.02) { t = st.x; own = true; }
+        if (eggHit(lp, rl, vec3f(0.1,0.7,0.0), vec3f(4.6,1.3,1.6)).x > -0.5) { t = clamp((abs(lp.z)-1.15)/max(-sign(lp.z)*rl.z, 0.03), 0.12, max(dot(bc-wp, R), 0.3)); own = true; }
+      } else if (brd) {
         let st = sailHit(wp, R, sA, sB, sC); if (st.x > 0.0 && st.y > 0.02) { t = st.x; own = true; }
         else if (eggHit(lp, rl, vec3f(-0.3,0.8,0.0), vec3f(1.5,1.3,0.9)).x > -0.5) { t = max(dot(bc-vec3f(0.0,0.5,0.0)-wp, R), 0.15); own = true; }
       } else if (eggHit(lp, rl, vec3f(-0.2,1.5,0.0), vec3f(6.0,4.2,2.6)).x > -0.5) { t = clamp((abs(lp.z)-1.45)/max(-sign(lp.z)*rl.z, 0.03), 0.12, max(dot(bc-wp, R), 0.3)); own = true; }
@@ -1081,8 +1105,10 @@ const say = t => { $('say').textContent = t; };
 const QA = window.__qa || {};                        // hooks for automated screenshots, unused otherwise
 
 /* ---------- controls ---------- */
+const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
 const dials = [
   ['wind', 'Wind', 1, 26, .1, v => `${(+v).toFixed(1)} m/s, force ${[.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5].findIndex(b => v < b)}`],
+  ['from', 'Wind from', 0, 355, 5, v => `${String(v).padStart(3, '0')}° ${compass(v)}`],
   ['swell', 'Swell height', 0, 6, .1, v => `${(+v).toFixed(1)} m`],
   ['chop', 'Crest sharpness', 0, 1.3, .01, v => (+v).toFixed(2)],
   ['foam', 'Foam', 0, 1.6, .01, v => `${Math.round(v * 100)}%`],
@@ -1101,28 +1127,46 @@ const presets = {
   'Rain shower': { wind: 8, swell: 1.2, chop: 1, foam: .9, sun: 30, az: 70, cloud: .72, rain: .55, bolt: 0 },
   'Thunderstorm': { wind: 17, swell: 3, chop: 1.1, foam: 1.1, sun: 16, az: 35, cloud: .92, rain: 1, bolt: 7 },
 };
-const S = { speed: 1, ...presets['Golden hour'], ...QA.set };
+const S = { speed: 1, from: 300, ...presets['Golden hour'], ...QA.set };
 /* ---------- windsurfing: forces on a sail from the wind it actually feels ---------- */
 const sailArea = w => Math.max(3.7, Math.min(8.5, 9.6 - .33 * w));             // a smaller sail for stronger wind
 const sailLift = a => a <= 0 ? 0 : a < .36 ? 1.45 * Math.sin(a / .36 * Math.PI / 2) : 1.45 * Math.max(0, Math.cos((a - .36) / 1.21 * Math.PI / 2)) ** 1.3;
 const sailDrag = a => .1 + 1.15 * Math.sin(Math.max(0, a)) ** 2;
+const boardSpec = { area: sailArea, mass: 92, cap: 540, swing: 2.3 }, yachtSpec = { area: w => Math.max(17, Math.min(36, 45 - 1.55 * w)), mass: 2300, cap: 5400, swing: 1.05 };
+const hullDrag = u => { const v = Math.abs(u); return Math.sign(u) * (.03 * v + .022 * v * v + .00165 * v ** 4); };             // the wave it makes holds a keelboat back
 const newRig = () => ({ s: 1, ss: 1, over: false, del: 1.2, sheet: .6, beta: 1.5, aoa: 0, eff: 0, load: 0, aws: 0, ab: 1.5 });
 // one step: board speed ahead u and sideways w, wind blowing along (ax, az) as felt on board, +x ahead and +z to the right
-const sailStep = (r, ax, az, tw, pull, manual, d) => {
+const sailStep = (r, ax, az, tw, pull, manual, d, sp = boardSpec) => {
   const aws = Math.hypot(ax, az), beta = Math.atan2(-az, -ax), ab = Math.abs(beta), want = beta < 0 ? -1 : 1;
   if (want !== r.s && ab > .12 && ab < 3.02) { r.s = want; r.over = ab > 1.6; }  // the wind has crossed the bow (tack) or the stern (gybe)
-  r.ss += Math.max(-d * 2.3, Math.min(d * 2.3, r.s - r.ss));
+  r.ss += Math.max(-d * sp.swing, Math.min(d * sp.swing, r.s - r.ss));
   const free = Math.min(ab, 1.5), ideal = Math.max(.1, Math.min(1.45, ab - .32));
   if (manual) r.sheet = Math.max(0, Math.min(1, r.sheet + pull * d * .55));
   const goal = manual ? Math.min(free, 1.5 - 1.4 * r.sheet) : free + (ideal - free) * Math.max(0, pull);
   r.del += (goal - r.del) * Math.min(1, d * 6);
   const push = a => { const l = sailLift(a), g = a > 0 ? sailDrag(a) : .06, S = Math.sin(ab), C = Math.cos(ab); return [l * S - g * C, l * C + g * S]; };
-  const a = Math.max(0, ab - r.del), q = .6 * sailArea(tw) * aws * aws * r.ss ** 2, [fx, fz] = push(a), best = push(ab - ideal)[0], k = Math.min(1, 540 / Math.max(1, q * Math.hypot(fx, fz)));   // past this the sailor has to spill wind
-  r.beta = beta; r.ab = ab; r.aoa = a; r.aws = aws; r.load = Math.min(1, q * Math.hypot(fx, fz) / 420) * (a > .02 ? 1 : 0); r.eff = best > .02 ? Math.max(0, Math.min(1, fx / best)) * Math.abs(r.ss) : 0; r.ideal = ideal;
-  return [q * k * fx / 92, -r.s * q * k * fz / 92];
+  const a = Math.max(0, ab - r.del), q = .6 * sp.area(tw) * aws * aws * r.ss ** 2, [fx, fz] = push(a), best = push(ab - ideal)[0], k = Math.min(1, sp.cap / Math.max(1, q * Math.hypot(fx, fz)));   // past this the sailor has to spill wind
+  r.beta = beta; r.ab = ab; r.aoa = a; r.aws = aws; r.load = Math.min(1, q * Math.hypot(fx, fz) / (sp.cap * .78)) * (a > .02 ? 1 : 0); r.eff = best > .02 ? Math.max(0, Math.min(1, fx / best)) * Math.abs(r.ss) : 0; r.ideal = ideal;
+  return [q * k * fx / sp.mass, -r.s * q * k * fz / sp.mass];
 };
 // water: ploughs at low speed, then climbs out and planes
 const boardDrag = u => { const v = Math.abs(u), p = Math.max(0, Math.min(1, (v - 3) / 2.6)), s = p * p * (3 - 2 * p); return Math.sign(u) * ((10 * v + 11 * v * v) * (1 - s) + (62 * Math.min(1, v) + 4 * v + 1.05 * v * v) * s) / 92; };
+
+/* ---------- wind: swings slowly around its main direction, restless when it blows, and squalls bring a lull, then a sharp shift and a gust ---------- */
+const TURN = Math.PI * 2, bearing = a => ((a * 360 / TURN + 270) % 360 + 360) % 360, turnTo = (a, b) => ((b - a + Math.PI) % TURN + TURN) % TURN - Math.PI;     // compass bearing the wind comes from; shortest way round
+const newWind = from => { const d = (from - 270) / 360 * TURN; return { dir: d, sea: d, gust: 1, ox: 0, oz: 0, ph: 0, t: 99, next: 35, turn: 0 }; };
+const windStep = (w, S, d, rnd = Math.random) => {
+  const st = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }, rest = Math.min(1, .04 + S.wind / 30 + S.rain * .45);
+  w.ph += d * TURN / (120 - 65 * rest); w.t += d;
+  if (w.t > 48 && (S.rain > .1 || S.wind > 15) && (w.next -= d) <= 0) { w.t = -9; w.turn = (rnd() < .5 ? -1 : 1) * (.45 + .55 * rnd()) * (.45 + .65 * rest); w.next = 30 + rnd() * 50; }
+  const front = st(-1, 5, w.t) * (1 - st(20, 46, w.t)), lull = st(-9, -5, w.t) * (1 - st(-2, 1, w.t));
+  const swing = (4 + 21 * rest) / 360 * TURN * (.62 * Math.sin(w.ph) + .38 * Math.sin(w.ph * 2.7 + 1.1) - .34), off = turnTo(w.dir, (S.from - 270) / 360 * TURN + swing + w.turn * (front - .22 * lull)), max = (1.2 + 6 * rest) / 360 * TURN * (Math.abs(off) > 1.4 ? 5 : 1);
+  w.dir = turnTo(0, w.dir + Math.max(-max * d, Math.min(max * d, off * d * .6))); w.gust = 1 + .32 * front - .3 * lull; w.squall = w.t < 0 ? Math.sign(w.turn) : 0;
+  w.sea = turnTo(0, w.sea + turnTo(w.sea, w.dir) * Math.min(1, d / 16));                      // the sea takes a while to follow
+  const v = S.wind * w.gust * d; w.ox += Math.cos(w.dir) * v; w.oz += Math.sin(w.dir) * v;
+};
+
+const wind = newWind(S.from);
 
 /* ---------- interface ---------- */
 const root = document.documentElement;
@@ -1148,8 +1192,8 @@ $('bare').onclick = () => bare(true); $('show').onclick = () => bare(false);
 const tabs = [...$('tabs').children], openTab = t => { for (const b of tabs) { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; } };
 for (const t of tabs) t.onclick = () => openTab(t);
 $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const v = tabs.filter(t => t.offsetParent), t = v[(v.indexOf(document.activeElement) + d + v.length) % v.length]; openTab(t); t.focus(); });
-$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Switch between cruiser and windsurfer'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['M', 'Enlarge the chart'], ['P', 'Pause'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyB') setCraft(craft === 'sail' ? 'cruiser' : 'sail'); else if (e.code === 'KeyT' && craft === 'sail') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
+$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['M', 'Enlarge the chart'], ['P', 'Pause'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyB') setCraft(CRAFTS[craft][0]); else if (e.code === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
 const wide = matchMedia('(min-width:1380px) and (min-height:600px)'), place = () => $(wide.matches ? 'strip' : 'setbox').append($('sets')); wide.addEventListener('change', place); place();
 
 // the chart: drawn from the real sea bed, buff land, blue shoals, north up
@@ -1173,34 +1217,45 @@ const plotter = (() => {
     if (trail.length > 1) { g.strokeStyle = v('--mag'); g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); trail.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); g.lineTo(X(p.x), Z(p.z)); g.stroke(); g.setLineDash([]); }
     g.fillStyle = '#d8261c'; g.strokeStyle = v('--ink'); g.lineWidth = 1.5; g.beginPath(); g.arc(X(0), Z(0), big ? 5 : 4, 0, 7); g.fill(); g.stroke();
     const k = big ? 1.25 : 1, bx = Math.max(10, Math.min(w - 10, X(p.x))), bz = Math.max(10, Math.min(w - 10, Z(p.z))); g.save(); g.translate(bx, bz); g.rotate(p.h); g.scale(k, k); g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 6.5); g.lineTo(-4, 0); g.lineTo(-7, -6.5); g.closePath(); g.fillStyle = v('--mag'); g.fill(); g.lineWidth = 1.5; g.strokeStyle = v('--paper'); g.stroke(); g.restore();
-    { g.save(); g.translate(18, w - 18); g.rotate(.55); g.strokeStyle = v('--ink'); g.lineWidth = 2; g.beginPath(); g.moveTo(-11, 0); g.lineTo(10, 0); g.moveTo(4, -5); g.lineTo(10, 0); g.lineTo(4, 5); g.moveTo(-11, 0); g.lineTo(-15, -5); g.moveTo(-6, 0); g.lineTo(-10, -5); g.stroke(); g.restore(); }   // which way the wind blows
+    { g.save(); g.translate(18, w - 18); g.rotate(wind.dir); g.strokeStyle = v('--ink'); g.lineWidth = 2; g.beginPath(); g.moveTo(-11, 0); g.lineTo(10, 0); g.moveTo(4, -5); g.lineTo(10, 0); g.lineTo(4, 5); g.moveTo(-11, 0); g.lineTo(-15, -5); g.moveTo(-6, 0); g.lineTo(-10, -5); g.stroke(); g.restore(); }   // which way the wind blows
     g.fillStyle = v('--ink'); g.font = `700 14px ${getComputedStyle(document.body).fontFamily}`; g.fillText('N', w - 14, 24); g.beginPath(); g.moveTo(w - 14, 4); g.lineTo(w - 9, 15); g.lineTo(w - 19, 15); g.fill();
   };
   return { draw, survey: f => { ground = f; draw(); }, track: p => { const l = trail[trail.length - 1]; if (l && Math.hypot(l[0] - p.x, l[1] - p.z) > 60) trail.length = 0; if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 6) { trail.push([p.x, p.z]); if (trail.length > 160) trail.shift(); } draw(p); }, forget: () => { trail.length = 0; } };
 })();
 const hud = o => {
   const deg = Math.round((o.h * 180 / Math.PI + 90) % 360 + 360) % 360, d = Math.max(0, o.depth);
-  $('kn').textContent = Math.abs(o.u * 1.944).toFixed(0); $('dir').textContent = `${String(deg).padStart(3, '0')}° ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8]}`;
-  $('deep').textContent = d > 28 ? 'over 28 m' : `${d.toFixed(1)} m`; $('high').textContent = `${o.waves.toFixed(1)} m`; $('blow').textContent = `${((craft === 'sail' ? o.tw : S.wind) * 1.944).toFixed(0)} kn`; $('fps').textContent = `${o.fps} frames a second at ${o.res} pixels`;
-  plotter.track(o); if (craft !== 'sail' && Math.abs(o.u) > 1.5) $('hint').classList.add('gone');
+  $('kn').textContent = Math.abs(o.u * 1.944).toFixed(0); $('dir').textContent = `${String(deg).padStart(3, '0')}° ${compass(deg)}`;
+  $('deep').textContent = d > 28 ? 'over 28 m' : `${d.toFixed(1)} m`; $('high').textContent = `${o.waves.toFixed(1)} m`; $('blow').textContent = `${((craft !== 'cruiser' ? o.tw : S.wind * wind.gust) * 1.944).toFixed(0)} kn ${compass(bearing(wind.dir))}`; $('fps').textContent = `${o.fps} frames a second at ${o.res} pixels`;
+  plotter.track(o); if (craft === 'cruiser' && Math.abs(o.u) > 1.5) $('hint').classList.add('gone');
 };
 // the ring round the helm is the sailor's wind dial
 let craft = 'cruiser', rigTrim = false, recraft = () => {}, said = '', saidAt = 0;
-const coach = m => { if (m !== said) { said = m; saidAt = performance.now(); } const on = !!m && performance.now() - saidAt > (m[0] === '!' ? 0 : 1300); if (on) $('hint').textContent = m; $('hint').classList.toggle('gone', !on); };
+const coach = m => { if (m !== said) { said = m; saidAt = performance.now(); } const on = !!m && performance.now() - saidAt > (m[0] === '!' ? 0 : 1300); if (on) $('hint').textContent = m.replace('!', ''); $('hint').classList.toggle('gone', !on); };
 const dialUp = r => {
   if (r.from === undefined) return; const deg = r.from * 180 / Math.PI, a = Math.abs(deg), key = v => matchMedia('(pointer:coarse)').matches ? v[1] : v[0];
   $('d-wind').setAttribute('transform', `rotate(${deg.toFixed(1)})`); const p = (r.eff * Math.min(1, .15 + r.load) * 100).toFixed(0); $('d-ring').style.strokeDasharray = `${p} 100`;
   $('point').textContent = a < 40 ? 'Into the wind' : a < 62 ? 'Close-hauled' : a < 80 ? 'Close reach' : a < 102 ? 'Beam reach' : a < 160 ? 'Broad reach' : 'Running';
   if (!playing) return;
-  coach(a < 40 ? `Too close to the wind. Steer ${deg > 0 ? 'left' : 'right'}, away from the arrow.` : r.tw < 1.8 && S.wind > 3 ? 'The island is blocking the wind. Steer away from it.' : rigTrim ? (r.aoa < .16 && r.ab > .7 ? `The sail is flapping. Pull it in: ${key(['W', 'helm up'])}.` : r.ab < 2 && r.aoa > .62 ? `The sail is in too far. Let it out: ${key(['S', 'helm down'])}.` : '') : r.eff < .2 && Math.abs(r.ss) > .95 ? key(['Hold W to pull in the sail', 'Hold the helm up to pull in the sail']) : '');
+  coach(wind.squall ? `!A squall is coming. The wind will swing ${wind.squall > 0 ? 'clockwise' : 'anticlockwise'} and blow harder.` : a < 40 ? `Too close to the wind. Steer ${deg > 0 ? 'left' : 'right'}, away from the arrow.` : r.tw < 1.8 && S.wind > 3 ? 'The island is blocking the wind. Steer away from it.' : rigTrim ? (r.aoa < .16 && r.ab > .7 ? `The sail is flapping. Pull it in: ${key(['W', 'helm up'])}.` : r.ab < 2 && r.aoa > .62 ? `The sail is in too far. Let it out: ${key(['S', 'helm down'])}.` : '') : r.eff < .2 && Math.abs(r.ss) > .95 ? key(['Hold W to pull in the sail', 'Hold the helm up to pull in the sail']) : '');
 };
-const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the sailor sets the sail for you. Down slows the board.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
+const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the crew sets the sails for you. Down slows you.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
+const CRAFTS = { cruiser: ['sail', 'cruiser', 'M3 14h18l-3 5H6zM7 14V7h7l4 7'], sail: ['yacht', 'windsurfer', 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18'], yacht: ['cruiser', 'sailing boat', 'M11 3v12H4zM14 6l5 9h-5zM3 18h18l-3 3H6z'] };
 const setCraft = v => {
-  if (v !== 'cruiser' && v !== 'sail') return; craft = v; const sf = v === 'sail'; root.classList.toggle('surf', sf); for (const b of $('crafts').children) b.setAttribute('aria-pressed', b.value === v);
-  $('sailset').hidden = !sf; const t = sf ? 'Switch to the cruiser' : 'Switch to the windsurfer'; $('swap').title = t; $('swap').setAttribute('aria-label', t); $('swapd').setAttribute('d', sf ? 'M3 14h18l-3 5H6zM7 14V7h7l4 7' : 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18');
+  if (!CRAFTS[v]) return; craft = v; const sf = v !== 'cruiser', next = CRAFTS[v][0]; root.classList.toggle('surf', sf); for (const b of $('crafts').children) b.setAttribute('aria-pressed', b.value === v);
+  $('sailset').hidden = !sf; const t = `Switch to the ${CRAFTS[next][1]}`; $('swap').title = t; $('swap').setAttribute('aria-label', t); $('swapd').setAttribute('d', CRAFTS[next][2]);
   $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; try { localStorage.setItem('open-ocean-craft', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
 };
-$('crafts').addEventListener('click', e => setCraft(e.target.closest('button')?.value)); $('swap').onclick = () => setCraft(craft === 'sail' ? 'cruiser' : 'sail'); $('trim').onchange = e => setTrim(e.target.checked);
+$('crafts').addEventListener('click', e => setCraft(e.target.closest('button')?.value)); $('swap').onclick = () => setCraft(CRAFTS[craft][0]); $('trim').onchange = e => setTrim(e.target.checked);
+// keep a copy for offline play, and offer to install where the browser allows it
+{
+  const own = !window.claude && self === top && /^https?:$/.test(location.protocol), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask = null;
+  if (own && 'serviceWorker' in navigator && !QA.manual) navigator.serviceWorker.register('sw.js').catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; $('installtip').hidden = true; });
+  addEventListener('appinstalled', () => { $('install').hidden = true; });
+  $('install').onclick = async () => { ask?.prompt(); await ask?.userChoice; ask = null; $('install').hidden = true; };
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  if (own && !app && (ios || /^((?!chrome|android).)*safari/i.test(ua))) { $('installtip').textContent = ios ? 'To install it as an app, open Share and choose Add to Home Screen.' : 'To install it as an app, open the File menu and choose Add to Dock.'; $('installtip').hidden = false; }
+}
 const loaded = (p, t) => { $('loadbar').style.width = p + '%'; if (t) say(t); };
 show();
 const hot = window.claude?.hot;                       // keep the sliders when a new version loads
@@ -1289,7 +1344,7 @@ async function main() {
   const l0 = lay([st('uniform'), st('storage'), st('storage'), st('storage')]), l1 = lay([sto, sto, sto, st('uniform')]);
   const pl0 = dev.createPipelineLayout({ bindGroupLayouts: [l0] }), pl1 = dev.createPipelineLayout({ bindGroupLayouts: [l0, l1] });
   const uSea = buf(80, UNIFORM | COPY_DST), dSea = new Float32Array(20);
-  let poseSurfer = () => {}, rigWorld = () => {}, castIsles = () => {}, sunAt = () => 1, pSpec, pEvo, pX, pY, pFin, g0, casc, seaBufs = [], pRip, gRip, tRip, RN = 1024, rb = [], flip = 0, gPr;
+  let poseSurfer = () => {}, poseYacht = () => {}, rigWorld = () => {}, castIsles = () => {}, sunAt = () => 1, pSpec, pEvo, pX, pY, pFin, g0, casc, seaBufs = [], pRip, gRip, tRip, RN = 1024, rb = [], flip = 0, gPr;
   /* mip chains */
   const pMip = await pipe(mod('wgsl-mip'), 'main');
   const mipSets = new Map();
@@ -1556,7 +1611,7 @@ async function main() {
   const cruiser = new T.Group(); cruiser.add(...boat.children); boat.add(cruiser);
   const surfer = new T.Group(); surfer.visible = false; boat.add(surfer);
   const rig = newRig(), RG = new T.Group(); surfer.add(RG); Object.assign(rig, { lean: .1, fill: 0, tw: S.wind, plane: 0, manual: false });
-  const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), rigTri = [v3(), v3(), v3()];
+  const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), rigTri = [v3(), v3(), v3()]; let kit;
   {
     const sm = (c, o = {}) => { const m = new T.MeshPhysicalNodeMaterial({ roughness: o.r ?? .5, metalness: 0, side: T.DoubleSide, clearcoat: o.coat ?? 0, clearcoatRoughness: .08 }); return lit(m, o.alb || vec3(...c), { f0: float(o.f0 ?? .04), lod: float(o.lod ?? 3) }); };
     const add2 = (g, m, to = surfer) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
@@ -1584,16 +1639,27 @@ async function main() {
     sailM.transparent = true; sailM.opacityNode = mix(float(.97), float(.62), clear.mul(batten.oneMinus())); const sail = add2(sg, sailM, RG); sail.frustumCulled = false; sail.renderOrder = 4;
     for (const z of [1, -1]) add2(new T.TubeGeometry(new T.CatmullRomCurve3([[.03, 0], [-.18, .13], [-.7, .235], [-1.3, .17], [-1.98, .02]].map(([x, w]) => v3(x - .03, BY, w * z))), 40, .0155, 8), dark, RG);
     // sailor: fixed-length bones, joints solved every frame
-    const suit = sm(0, { alb: vec3(.016, .018, .022).add(noise(30, .006)), r: .62, lod: 5 }), skin = sm([.42, .22, .13], { r: .55, lod: 4 }), vest = sm(0, { alb: mix(vec3(.80, .13, .02), vec3(.05, .055, .06), smoothstep(.012, .008, film.y.sub(.2).abs()).max(smoothstep(.012, .008, film.y.sub(.32).abs()))), r: .7, lod: 5 }), shell = sm([.78, .77, .72], { r: .25, coat: 1, lod: 1.5 });
-    const bone = (L, a, b, c, m) => { const p = []; for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; p.push(new T.Vector2(a * Math.sin(t) + 1e-4, -a * Math.cos(t))); } for (let i = 1; i < 10; i++) { const t = i / 10; p.push(new T.Vector2(a + (c - a) * t + b * Math.sin(Math.PI * t ** .75), L * t)); } for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; p.push(new T.Vector2(c * Math.cos(t) + 1e-4, L + c * Math.sin(t))); } return add2(new T.LatheGeometry(p, 16), m); };
-    const loft = (rows, m, dz = .62) => { const at = t => { const k = Math.min(rows.length - 1.001, t * (rows.length - 1)), i = k | 0, f = k - i, s = f * f * (3 - 2 * f); return rows[i].map((x, j) => x + (rows[i + 1][j] - x) * (j ? s : f)); }; return add2(grid((t, v) => { const [y, w, d] = at(t), a = -v * Math.PI * 2; return [Math.cos(a) * w, y, Math.sin(a) * (d ?? w * dz)]; }, 26, 22), m); };
-    const TH = .45, SH = .45, UA = .30, FA = .30, legs = [0, 1].map(() => [bone(TH, .078, .012, .052, suit), bone(SH, .052, .014, .036, suit), add2(new T.CapsuleGeometry(.042, .17, 6, 12).rotateX(Math.PI / 2), dark)]), arms = [0, 1].map(() => [bone(UA, .048, .006, .038, suit), bone(FA, .038, .005, .026, suit), add2(new T.SphereGeometry(.045, 14, 10), skin)]);
+    const crew = (to, vc) => {
+    const add3 = (g, m, t = to) => add2(g, m, t);
+    const suit = sm(0, { alb: vec3(.016, .018, .022).add(noise(30, .006)), r: .62, lod: 5 }), skin = sm([.42, .22, .13], { r: .55, lod: 4 }), vest = sm(0, { alb: mix(vec3(...vc), vec3(.05, .055, .06), smoothstep(.012, .008, film.y.sub(.2).abs()).max(smoothstep(.012, .008, film.y.sub(.32).abs()))), r: .7, lod: 5 }), shell = sm([.78, .77, .72], { r: .25, coat: 1, lod: 1.5 });
+    const bone = (L, a, b, c, m) => { const p = []; for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; p.push(new T.Vector2(a * Math.sin(t) + 1e-4, -a * Math.cos(t))); } for (let i = 1; i < 10; i++) { const t = i / 10; p.push(new T.Vector2(a + (c - a) * t + b * Math.sin(Math.PI * t ** .75), L * t)); } for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; p.push(new T.Vector2(c * Math.cos(t) + 1e-4, L + c * Math.sin(t))); } return add3(new T.LatheGeometry(p, 16), m); };
+    const loft = (rows, m, dz = .62) => { const at = t => { const k = Math.min(rows.length - 1.001, t * (rows.length - 1)), i = k | 0, f = k - i, s = f * f * (3 - 2 * f); return rows[i].map((x, j) => x + (rows[i + 1][j] - x) * (j ? s : f)); }; return add3(grid((t, v) => { const [y, w, d] = at(t), a = -v * Math.PI * 2; return [Math.cos(a) * w, y, Math.sin(a) * (d ?? w * dz)]; }, 26, 22), m); };
+    const TH = .45, SH = .45, UA = .30, FA = .30, legs = [0, 1].map(() => [bone(TH, .078, .012, .052, suit), bone(SH, .052, .014, .036, suit), add3(new T.CapsuleGeometry(.042, .17, 6, 12).rotateX(Math.PI / 2), dark)]), arms = [0, 1].map(() => [bone(UA, .048, .006, .038, suit), bone(FA, .038, .005, .026, suit), add3(new T.SphereGeometry(.045, 14, 10), skin)]);
     const torso = loft([[-.10, .02, .02], [-.07, .13, .09], [.02, .155, .105], [.16, .13, .09], [.32, .165, .11], [.44, .17, .10], [.50, .10, .07], [.56, .05, .05], [.62, .048, .05]], suit), jacket = loft([[.10, .15, .115], [.13, .165, .135], [.28, .185, .15], [.40, .175, .14], [.47, .12, .10], [.485, .07, .075]], vest);
-    const head = new T.Group(); surfer.add(head); { const f = add2(new T.SphereGeometry(.098, 20, 16), skin, head); f.scale.set(1.02, 1.22, .88); const h = add2(new T.SphereGeometry(.123, 24, 14, 0, Math.PI * 2, 0, Math.PI * .52), shell, head); h.position.set(-.008, .035, 0); h.scale.set(1.12, 1, .95); const g = add2(new T.CapsuleGeometry(.024, .1, 6, 12).rotateX(Math.PI / 2), dark, head); g.position.set(.085, .02, 0); }
+    const head = new T.Group(); to.add(head); { const f = add3(new T.SphereGeometry(.098, 20, 16), skin, head); f.scale.set(1.02, 1.22, .88); const h = add3(new T.SphereGeometry(.123, 24, 14, 0, Math.PI * 2, 0, Math.PI * .52), shell, head); h.position.set(-.008, .035, 0); h.scale.set(1.12, 1, .95); const g = add3(new T.CapsuleGeometry(.024, .1, 6, 12).rotateX(Math.PI / 2), dark, head); g.position.set(.085, .02, 0); }
+    return (hip, up, face0, f1, f2, hF, hB, yaw, hide) => {
+      const face = face0.clone(); face.addScaledVector(up, -face.dot(up)).normalize(); const side = v3().crossVectors(up, face), sh = hip.clone().addScaledVector(up, .43);
+      basis(torso, side, up, face, hip); jacket.quaternion.copy(torso.quaternion); jacket.position.copy(torso.position);
+      const fwd = Math.sign(side.dot(v3().subVectors(hF, hB))) || 1;
+      [[f1, 1], [f2, -1]].forEach(([f, e], i) => { const h = hip.clone().addScaledVector(side, .085 * e * fwd), ank = f.clone().add(v3(0, .045, 0)), k = bend2(h, ank, TH, SH, W1.copy(face).addScaledVector(side, .35 * e * fwd)); setBone(legs[i][0], h, k); setBone(legs[i][1], k, ank); const o = legs[i][2]; o.position.copy(ank).add(v3(face.x * .06, -.03, face.z * .06)); o.rotation.y = Math.atan2(face.x, face.z) + .3 * e; });
+      [[hF, 1], [hB, -1]].forEach(([g, e], i) => { const s = sh.clone().addScaledVector(side, .185 * e * fwd), k = bend2(s, g, UA, FA + .03, W1.set(0, -1, 0).addScaledVector(side, .5 * e * fwd)); setBone(arms[i][0], s, k); setBone(arms[i][1], k, g); arms[i][2].position.copy(g); });
+      head.position.copy(hip).addScaledVector(up, .70).add(v3(.015, 0, 0)); head.rotation.set(up.z * .35, yaw, 0); head.visible = !hide; return head.position;
+    }; };
     const Y = v3(0, 1, 0), setBone = (o, a, b) => { o.position.copy(a); o.quaternion.setFromUnitVectors(Y, v3().subVectors(b, a).normalize()); };
     const bend2 = (a, b, l1, l2, hint) => { const d = v3().subVectors(b, a); let L = d.length(); const top = (l1 + l2) * .995; if (L > top) { b.copy(a).addScaledVector(d, top / L); L = top; } d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = hint.clone().addScaledVector(d, -hint.dot(d)).normalize(); return a.clone().addScaledVector(d, x).addScaledVector(n, h); };
     const basis = (o, X, Yv, Z, p) => { o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Yv, Z)); o.position.copy(p); }, J = {}, ease = (k, to, a) => J[k] ? J[k].lerp(to, a) : (J[k] = to.clone());
     const ss = T.MathUtils.smoothstep, W1 = v3();
+    const person = crew(surfer, [.80, .13, .02]); kit = { sm, grid, crew };
     poseSurfer = (dt, t) => {
       const r = rig, a = Math.min(1, dt * 7) || 1, p = (1 + r.ss * r.s) / 2, phi = r.over && p < 1 ? -r.s * (r.del + p * (2 * Math.PI - 2 * r.del)) : r.ss * r.del;   // tacking swings the clew past the tail, gybing past the nose
       r.lean += (.05 + .27 * r.load - r.lean) * Math.min(1, dt * 4); r.fill += (Math.min(1, r.load * 1.5) - r.fill) * Math.min(1, dt * 7);
@@ -1609,14 +1675,81 @@ async function main() {
       const grab = (x, z) => v3(-x, BY, z).applyMatrix4(RG.matrix), sd = -r.belly, hF = grab(.42 - .14 * run, .19 * sd), hB = grab(.92 - .3 * run, .23 * sd), hm = hF.clone().add(hB).multiplyScalar(.5), fm = f1.clone().add(f2).multiplyScalar(.5);
       const hip = fm.clone().add(v3(.03, .80 - .10 * hk, 0)).addScaledVector(wn, .16 + .44 * hk), chest = hm.clone().add(v3(0, .06 - .16 * hk, 0)).addScaledVector(wn, .40 + .10 * hk);
       ease('hip', hip, a); for (const f of [f1, f2]) { const d = v3().subVectors(J.hip, f), l = d.length(); if (l > .94) J.hip.copy(f).addScaledVector(d, .94 / l); }
-      const up = ease('up', chest.sub(J.hip).normalize(), a).normalize(), face = wn.clone().negate(); face.addScaledVector(up, -face.dot(up)).normalize(); const side = v3().crossVectors(up, face), sh = J.hip.clone().addScaledVector(up, .43);
-      basis(torso, side, up, face, J.hip); jacket.quaternion.copy(torso.quaternion); jacket.position.copy(torso.position);
-      const fwd = Math.sign(side.dot(v3().subVectors(hF, hB))) || 1;
-      [[f1, 1], [f2, -1]].forEach(([f, e], i) => { const h = J.hip.clone().addScaledVector(side, .085 * e * fwd), ank = f.clone().add(v3(0, .045, 0)), k = bend2(h, ank, TH, SH, W1.copy(face).addScaledVector(side, .35 * e * fwd)); setBone(legs[i][0], h, k); setBone(legs[i][1], k, ank); const o = legs[i][2]; o.position.copy(ank).add(v3(face.x * .06, -.03, face.z * .06)); o.rotation.y = Math.atan2(face.x, face.z) + .3 * e; });
-      [[hF, 1], [hB, -1]].forEach(([g, e], i) => { const s = sh.clone().addScaledVector(side, .185 * e * fwd), k = bend2(s, g, UA, FA + .03, W1.set(0, -1, 0).addScaledVector(side, .5 * e * fwd)); setBone(arms[i][0], s, k); setBone(arms[i][1], k, g); arms[i][2].position.copy(g); });
-      head.position.copy(J.hip).addScaledVector(up, .70).add(v3(.015, 0, 0)); head.rotation.set(up.z * .35, -.25 * r.ss, 0); surfer.eye = head.position; head.visible = !deck;
+      const up = ease('up', chest.sub(J.hip).normalize(), a).normalize(), face = wn.clone().negate(); 
+      surfer.eye = person(J.hip, up, face, f1, f2, hF, hB, -.25 * r.ss, deck);
     };
     rigWorld = () => { RG.updateWorldMatrix(true, false); [[0, .15, 0], [-.32, 4.5, 0], [-1.95, BY, 0]].forEach((c, i) => rigTri[i].set(...c).applyMatrix4(RG.matrixWorld)); };
+  }
+
+  /* ---------- sailing boat: an 8 m sloop that heels, with mainsail, jib and someone at the tiller ---------- */
+  const yacht = new T.Group(); yacht.visible = false; boat.add(yacht);
+  {
+    // same lines as yachtHalf() in WGSL, which keeps the sea out of the hull
+    const YL = t => { const ys = .92 + .26 * t * t, yk = -.42 + (t < .4 ? .52 * ((.4 - t) / .4) ** 2 : 0) + (t > .55 ? 1.45 * ((t - .55) / .45) ** 2.8 : 0), bs = 1.28 * (t < .42 ? .78 + .22 * Math.sin(t / .42 * Math.PI / 2) : Math.max(0, 1 - ((t - .42) / .58) ** 2.3)); return { x: -4 + 8.3 * t, ys, yk: Math.min(yk, ys - .02), bs }; };
+    const tx2 = x => (x + 4) / 8.3, side = (h, q) => h.bs * Math.max(0, 1 - (1 - q) ** 2.6) ** .55;
+    const { sm, grid } = kit, Q2 = positionLocal, nz2 = (v, a) => mx_noise_float(Q2.mul(v)).mul(a), put2 = (g, m, to = yacht) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+    const plank = (a, b, k) => { const g = Q2.z.mul(k).add(100), f = g.fract(), w = fwidth(Q2.z).mul(k).add(.001), seam = smoothstep(w.mul(.5).add(.06), .03, f.min(f.oneMinus())).mul(float(.1).div(w).clamp(0, .85)), tone = mx_noise_float(vec3(g.floor().mul(3.7), Q2.x.mul(.3), 0)).mul(.4).add(mx_noise_float(vec3(Q2.x.mul(5), Q2.z.mul(110), Q2.y.mul(60))).mul(.24)).add(1); return mix(vec3(...a).mul(tone), vec3(...b), seam); };
+    const wl = smoothstep(.10, .112, Q2.y).mul(smoothstep(.172, .16, Q2.y)), cove = smoothstep(.70, .708, Q2.y.sub(Q2.x.add(4).mul(.0037).mul(Q2.x.add(4)).mul(1))).mul(smoothstep(.735, .727, Q2.y.sub(Q2.x.add(4).mul(.0037).mul(Q2.x.add(4)))));
+    const paintC = mix(mix(mix(vec3(.012, .075, .062).add(nz2(vec3(2, 6, 2), .006)), vec3(.20, .035, .02), smoothstep(.112, .10, Q2.y)), vec3(.74, .70, .58), wl), vec3(.62, .40, .10), cove);
+    const MM = { hull: sm(0, { alb: paintC, r: .3, coat: 1, lod: .8 }), cream: sm(0, { alb: vec3(.70, .67, .58).mul(nz2(3, .05).add(.98)), r: .4, coat: .4 }), teak: sm(0, { alb: plank([.33, .20, .105], [.012, .011, .01], 15), r: .75, lod: 5, f0: .025 }), wood: sm(0, { alb: vec3(.27, .10, .034).mul(nz2(vec3(3, 24, 24), .5).add(1)), r: .25, coat: 1, lod: 1.5 }), steel: sm([.34, .35, .36], { f0: .6, r: .2, coat: 1, lod: .6 }), spar: sm(0, { alb: vec3(.40, .20, .075).mul(nz2(vec3(16, 1.4, 16), .4).add(1)), r: .28, coat: 1, lod: 1.6 }), rope: sm([.55, .50, .40], { r: .95, lod: 6, f0: .01 }), dark: sm([.03, .032, .035], { r: .5, lod: 4 }), seat: sm(0, { alb: vec3(.09, .19, .17).mul(nz2(6, .12).add(1)), r: .8, lod: 5 }) };
+    const glassM = sm([.012, .02, .024], { r: .06, coat: 1, lod: .4, f0: .07 }); glassM.emissiveNode = glassM.emissiveNode.add(vec3(1, .62, .26).mul(cabin).mul(.5));
+    const mirrorZ = (f, nu, nv, m) => { put2(grid(f, nu, nv), m); put2(grid((u, v) => { const p = f(1 - u, v); p[2] *= -1; return p; }, nu, nv), m); }, L = T.MathUtils.lerp;
+    const rod2 = (a, b, r, m, to = yacht) => { const A = v3(...a), D = v3(...b).sub(A), o = put2(new T.CylinderGeometry(r, r, D.length(), 10), m, to); o.position.copy(A).addScaledVector(D, .5); o.quaternion.setFromUnitVectors(v3(0, 1, 0), D.normalize()); return o; }, tube2 = (pts, r, m, n = 40, to = yacht) => put2(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => v3(...p))), n, r, 8), m, to), box2 = (w, h, d, m, x, y, z, r = .02) => { const o = put2(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w * .49, h * .49, d * .49)), m); o.position.set(x, y, z); return o; };
+    mirrorZ((t, v) => { const h = YL(t), q = v ** 1.6; return [h.x, L(h.yk, h.ys, q), side(h, q)]; }, 80, 22, MM.hull);
+    put2(grid((u, v) => { const h = YL(0), q = u, w = side(h, q); return [-4.005 - .06 * q, L(h.yk, h.ys, q), w * (v * 2 - 1)]; }, 12, 12), MM.hull);
+    // deck, with a cockpit well cut in
+    const CA = -3.55, CB = -.75, cw = x => Math.min(.74, YL(tx2(x)).bs - .30), camb = (x, z) => .05 * (1 - (z / Math.max(.1, YL(tx2(x)).bs)) ** 2);
+    mirrorZ((u, v) => { const h = YL(L(0, tx2(CA), u)), z = h.bs * (1 - v); return [h.x, h.ys + camb(h.x, z), z]; }, 5, 8, MM.teak);
+    mirrorZ((u, v) => { const h = YL(L(tx2(CA), tx2(CB), u)), z = L(h.bs, cw(h.x), v); return [h.x, h.ys + camb(h.x, z), z]; }, 24, 5, MM.teak);
+    mirrorZ((u, v) => { const h = YL(L(tx2(CB), .998, u)), z = h.bs * (1 - v); return [h.x, h.ys + camb(h.x, z), z]; }, 44, 10, MM.teak);
+    mirrorZ((u, v) => { const x = L(CA, CB, u); return [x, L(YL(tx2(x)).ys + .04, .68, v), cw(x)]; }, 20, 3, MM.cream);
+    mirrorZ((u, v) => { const x = L(CA, CB, u); return [x, .68, L(cw(x), .30, v)]; }, 20, 3, MM.teak); mirrorZ((u, v) => { const x = L(CA, CB, u); return [x, L(.68, .36, v), .30]; }, 20, 2, MM.cream);
+    put2(grid((u, v) => [L(CA, CB, u), .36, L(-.30, .30, v)], 12, 4), MM.teak); for (const x of [CA, CB]) box2(.03, .62, 1.5, MM.cream, x, .67, 0, .01);
+    mirrorZ((u, v) => { const x = L(CA - .1, CB + .1, u), h = YL(tx2(x)), a = v * Math.PI * 2; return [x, h.ys + .13 + .1 * Math.sin(a), cw(x) + .03 + .022 * Math.cos(a)]; }, 24, 10, MM.wood);
+    for (const z of [1, -1]) { box2(2.1, .07, .34, MM.seat, -2.05, .72, .53 * z, .03); tube2(Array.from({ length: 21 }, (_, i) => { const h = YL(i / 20); return [h.x, h.ys + .035, Math.max(0, h.bs - .015) * z]; }), .034, MM.wood, 90); }
+    // cabin
+    const CX0 = -.72, CX1 = 2.35, cz = x => Math.min(.80, YL(tx2(x)).bs - .34) * (1 - .10 * Math.max(0, (x - 1.2) / 1.15)), ch = x => .43 - .13 * Math.max(0, (x - .4) / 1.95);
+    mirrorZ((u, v) => { const x = L(CX0, CX1, u), b = YL(tx2(x)).ys; return [x, b + ch(x) * v, cz(x) - .06 * v]; }, 24, 4, MM.wood);
+    mirrorZ((u, v) => { const x = L(CX0 - .05, CX1 + .04, u), b = YL(tx2(x)).ys, w = cz(x) - .03; return [x, b + ch(x) + .07 * (1 - (1 - v) ** 2), w * (1 - v)]; }, 24, 8, MM.cream);
+    for (const [x, d] of [[CX1, 1], [CX0, -1]]) { const w = cz(x), b = YL(tx2(x)).ys, h = ch(x); put2(grid((u, v) => [x + d * .05 * (1 - (u * 2 - 1) ** 2) * v, b + (h + .06 * (1 - (u * 2 - 1) ** 2)) * v, (w - .06 * v) * (u * 2 - 1)], 14, 4), MM.wood); }
+    for (const z of [1, -1]) for (const x of [-.25, .45, 1.15, 1.75]) { const w = x > 1.5 ? .11 : .2, o = put2(new T.CapsuleGeometry(.075, w, 6, 18), glassM), b = YL(tx2(x)).ys + ch(x) * .56, dz = (cz(x + .1) - cz(x - .1)) / .2; o.scale.z = .16; o.rotation.set(0, -Math.atan(dz) * 1, Math.PI / 2); o.position.set(x, b, (cz(x) - .024) * z); const f = put2(new T.TorusGeometry(.085, .012, 8, 28), MM.steel); f.scale.x = (w + .17) / .17; f.rotation.y = -Math.atan(dz) * z; f.position.set(x, b, (cz(x) - .018) * z); }
+    box2(.75, .05, .62, MM.wood, -.28, YL(tx2(-.3)).ys + ch(-.3) + .085, 0, .02); box2(.5, .05, .5, MM.wood, 2.95, YL(tx2(2.95)).ys + .07, 0, .02); box2(.4, .02, .4, glassM, 2.95, YL(tx2(2.95)).ys + .097, 0, .008); box2(.03, .42, .5, MM.dark, CX0 - .03, 1.12, 0, .01);
+    // keel, rudder, tiller
+    put2(grid((u, v) => { const a = u * Math.PI * 2, c = L(1.5, .9, v), x = .25 + Math.cos(a) * c / 2 - .25 * v; return [x, L(-.3, -1.5, v), Math.sin(a) * .07]; }, 20, 4), MM.hull); put2(new T.SphereGeometry(.2, 18, 12), MM.hull).position.set(0, -1.5, 0); yacht.children.at(-1).scale.set(4, .7, .9);
+    const helmG = new T.Group(); helmG.position.set(-4.08, 0, 0); yacht.add(helmG); { const o = put2(new RoundedBoxGeometry(.42, 1.65, .05, 3, .02), MM.wood, helmG); o.position.set(-.12, -.05, 0); tube2([[-.02, .98, 0], [.5, 1.08, 0], [1.25, 1.10, 0]], .024, MM.wood, 20, helmG); }
+    // rails
+    for (const z of [1, -1]) {
+      const at = x => { const h = YL(tx2(x)); return [x, h.ys + .03, (h.bs - .09) * z]; }, xs = [-3.7, -2.3, -.8, .7, 2.1, 3.3];
+      for (const x of xs) { const p = at(x); rod2(p, [p[0], p[1] + .56, p[2]], .011, MM.steel); }
+      for (const k of [.30, .555]) tube2(xs.map(x => { const p = at(x); p[1] += k; return p; }), .005, MM.steel, 40);
+      { const p = at(3.3), q = at(-3.7); tube2([[p[0], p[1] + .56, p[2]], [3.95, p[1] + .62, .12 * z], [4.08, p[1] + .62, 0]], .013, MM.steel, 24); tube2([[q[0], q[1] + .56, q[2]], [-3.98, q[1] + .56, .6 * z], [-4.0, q[1] + .56, 0]], .013, MM.steel, 24); }
+      for (const x of [-1.15, -.55]) { const h = YL(tx2(x)), o = put2(new T.CylinderGeometry(.055, .075, .13, 18), MM.steel); o.position.set(x, h.ys + .1, (h.bs - .32) * z); }
+      const s = at(.35); rod2(s, [.52, 6.35, .62 * z], .006, MM.steel); rod2([.52, 6.35, .62 * z], [.60, 10.2, 0], .006, MM.steel); rod2([s[0] - .35, s[1], s[2]], [.56, 6.3, .02 * z], .006, MM.steel); rod2([.60, 6.35, 0], [.52, 6.35, .62 * z], .018, MM.spar);
+    }
+    // mast, boom and stays
+    const MX = .62, BYm = 2.12, TOP = 10.4; { const o = put2(new T.CylinderGeometry(.045, .068, TOP - 1.15, 16), MM.spar); o.position.set(MX, (TOP + 1.15) / 2, 0); } rod2([4.12, 1.18, 0], [MX + .04, 9.7, 0], .007, MM.steel); rod2([-4.0, .98, 0], [MX - .04, TOP - .05, 0], .006, MM.steel);
+    const boomG = new T.Group(); boomG.position.set(MX, BYm, 0); yacht.add(boomG); { const o = put2(new T.CylinderGeometry(.042, .048, 3.75, 14), MM.spar, boomG); o.rotation.z = Math.PI / 2; o.position.x = -1.93; }
+    const sheet = put2(new T.CylinderGeometry(.012, .012, 1, 6), MM.rope), jsheet = put2(new T.CylinderGeometry(.01, .01, 1, 6), MM.rope), stretch = (o, a, b) => { const d = v3().subVectors(b, a); o.position.copy(a).addScaledVector(d, .5); o.scale.y = d.length(); o.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); };
+    const mastLamp = put2(new T.SphereGeometry(.05, 12, 8), new T.MeshStandardNodeMaterial({ color: 0x111111, emissive: 0xfff0d0 })); mastLamp.position.set(MX, TOP + .06, 0);
+    // sails: cloth panels with seams, sun shining through
+    const cloth = accent => { const u = attribute('uv', 'vec2'), seam = k => { const g = u.y.mul(k).add(u.x.mul(.5)), f = g.fract(), w = fwidth(g).add(.0005); return smoothstep(w.add(.02), .012, f.min(f.oneMinus())).mul(float(.05).div(w).clamp(0, 1)); };
+      const base = mix(vec3(.80, .74, .60), vec3(.60, .51, .37), seam(accent ? 13 : 11).mul(.75)).mul(mx_noise_float(u.mul(vec2(5, 9))).mul(.06).add(1)), col = accent ? mix(base, vec3(.50, .055, .03), smoothstep(.735, .74, u.y).mul(smoothstep(.875, .87, u.y))) : mix(base, vec3(.05, .20, .17), smoothstep(.93, .935, u.x.add(u.y.mul(.06)))), m = sm(0, { alb: col, r: .8, lod: 5, f0: .02 });
+      m.emissiveNode = m.emissiveNode.add(col.mul(col).mul(U.sunE).mul(normalWorld.dot(U.sun).negate().max(0)).mul(smoothstep(0, .04, U.sun.y)).mul(.13)); return m; };
+    const NU = 16, NV = 30, mk = m => { const g = grid((u, v) => [u, v, 0], NU, NV); g.getAttribute('position').setUsage(T.DynamicDrawUsage); const o = put2(g, m); o.frustumCulled = false; return g; }, mainG = mk(cloth(1)), jibG = mk(cloth(0));
+    const helm = kit.crew(yacht, [.62, .43, .06]), belly = { v: 0, f: 0 }, E = v3(), tri = [v3(4.05, 1.3, 0), v3(MX, TOP - .1, 0), v3()];
+    const fill = (g, luff, chord, ang, tw, dir, full, flap, t) => { const p = g.getAttribute('position').array; for (let i = 0, n = 0; i <= NU; i++) for (let j = 0; j <= NV; j++, n += 3) { const u = i / NU, v = j / NV, c = chord(v), a = ang + dir * tw * v, l = luff(v), ca = Math.cos(a), sa = Math.sin(a), d = c * (.115 * full + .02) * dir * Math.sin(Math.PI * u ** .75) * (1 - .35 * v) + flap * .16 * u * c * .4 * Math.sin(t * 13 - u * 5 + v * 5) * (1 - v * .5); p[n] = l[0] - ca * u * c - sa * -d * 1; p[n + 1] = l[1] - (l[2] || 0) * u; p[n + 2] = -sa * u * c - ca * d; } g.getAttribute('position').needsUpdate = true; g.computeVertexNormals(); };
+    poseYacht = (dt, t) => {
+      const r = rig, phi = r.ss * r.del, dir = r.ss || .001, full = r.fill += (Math.min(1, r.load * 1.8) - r.fill) * Math.min(1, dt * 5), flap = (1 - full) * Math.min(1, r.aws / 7), reef = Math.max(.72, Math.min(1, Math.sqrt(yachtSpec.area(r.tw) / 34)));
+      const top = L(BYm + .1, TOP - .35, reef); fill(mainG, v => [MX - .06, L(BYm + .08, top, v), 0], v => 3.62 * (1 - v ** 1.5) * L(.86, 1, reef) + .14, phi, .20 * full, dir, full, flap, t);
+      const ja = Math.sign(dir) * Math.min(1.05, Math.max(.22, Math.abs(phi) * .85)) * Math.min(1, Math.abs(r.ss) * 1.4); fill(jibG, v => [L(4.05, MX + .28, v * reef), L(1.32, 9.3, v * reef), -.18 * (1 - v)], v => 3.55 * (1 - v) * reef + .04, ja, .24 * full, dir, full, flap, t + .7);
+      boomG.rotation.y = -phi; helmG.rotation.y = -K.rud * .5; const end = E.set(MX - Math.cos(phi) * 3.3, BYm - .05, -Math.sin(phi) * 3.3); stretch(sheet, v3(-2.9, .78, 0), end); tri[2].copy(end); tri[2].y = 2;
+      { const c = 3.55 * reef, b = v3(4.05 - Math.cos(ja) * c, 1.5, -Math.sin(ja) * c); stretch(jsheet, b, v3(-1.1, 1.15, -Math.sign(dir) * .92)); }
+      // helmsman sits up to windward and crosses over when the boat tacks
+      const s = r.ss, x = -2.35, hk = Math.min(1, Math.abs(K.rol) * 2.4), hip = v3(x, .92 + .16 * Math.abs(s), s * .82), up = v3(.05, 1, s * (.10 + .30 * hk)).normalize(), face = v3(.75, 0, -s * .75 + (Math.abs(s) < .1 ? .01 : 0)).normalize(), tip = v3(1.22, 1.12, 0).applyAxisAngle(v3(0, 1, 0), helmG.rotation.y).add(helmG.position); 
+      helm(hip, up, face, v3(x + .35, .42, s * .16), v3(x - .02, .42, s * .14), v3(x + .42, 1.28, s * .42), tip, -.35 * s, deck); yacht.eye = v3().copy(hip).addScaledVector(up, .74);
+      mastLamp.material.emissiveIntensity = (1 + dusk * 8) / Math.max(expo, .1); cabin.value = .1 + dusk * .55 / Math.max(expo, .1); cabin.value *= 1.4;
+      yacht.updateWorldMatrix(true, false); tri.forEach((c, i) => rigTri[i].copy(c).applyMatrix4(yacht.matrixWorld));
+    };
   }
 
   /* spray: droplets drawn as short streaks, plus soft mist */
@@ -1631,7 +1764,7 @@ async function main() {
   const parts = Array.from({ length: NP }, () => ({ p: new T.Vector3(), v: new T.Vector3(), a: 9, l: 1, s: .1 })); let pi = 0;
   const spit = (x, y, z, vx, vy, vz, s, l) => { const q = parts[pi++ % NP]; q.p.set(x, y, z).applyMatrix4(boat.matrixWorld); q.v.set(vx, vy, vz).transformDirection(boat.matrixWorld).multiplyScalar(Math.hypot(vx, vy, vz)); q.v.x += K.vx * .6; q.v.z += K.vz * .6; q.a = 0; q.l = l; q.s = s; };
   const fly = dt => {
-    const wx = Math.cos(.55) * S.wind * .5, wz = Math.sin(.55) * S.wind * .5;
+    const wx = Math.cos(wind.dir) * S.wind * wind.gust * .5, wz = Math.sin(wind.dir) * S.wind * wind.gust * .5;
     for (let i = 0; i < NP; i++) {
       const q = parts[i], big = q.s > .09; q.a += dt; const k = q.a / q.l;
       if (k < 1) { const g = 1 - Math.exp(-(big ? 2.4 : .5) * dt); q.v.x += (wx - q.v.x) * g; q.v.z += (wz - q.v.z) * g; q.v.y -= (big ? 4 : 9.8) * dt; if (big) q.v.y -= q.v.y * g; q.p.addScaledVector(q.v, dt); if (!big && q.p.y < K.wl - .35) q.a = 9; }
@@ -1679,9 +1812,9 @@ async function main() {
     U.lens.value = iso ? tan(ISO_FOV) / tan(42) : 1; camera.near = iso ? 40 : .4; camera.updateProjectionMatrix(); U.nf.value.x = camera.near;
   };
   const resetView = () => {
-    lookX = lookY = cam.turn = 0; deckZoom = 1; ctl.target.set(K.x, K.y + 1.4, K.z);
-    const surf = craft === 'sail'; if (iso) { const d = (camera.aspect < 1 ? 48 : 30) * (surf ? .55 : 1) / (2 * tan(ISO_FOV)), h = d * Math.sin(ISO_POLAR) * Math.SQRT1_2; camera.position.set(-h, d * Math.cos(ISO_POLAR), h).add(ctl.target); }
-    else if (!deck && !QA.cam) camera.position.set(K.x - Math.cos(K.h - .3) * (surf ? 8.6 : 15.5), K.y + (surf ? 2.9 : 4.6), K.z - Math.sin(K.h - .3) * (surf ? 8.6 : 15.5));
+    lookX = lookY = cam.turn = 0; deckZoom = 1; ctl.target.set(K.x, K.y + (craft === 'yacht' ? 3 : 1.4), K.z);
+    const surf = craft === 'sail', yot = craft === 'yacht'; if (iso) { const d = (camera.aspect < 1 ? 48 : 30) * (surf ? .55 : 1) / (2 * tan(ISO_FOV)), h = d * Math.sin(ISO_POLAR) * Math.SQRT1_2; camera.position.set(-h, d * Math.cos(ISO_POLAR), h).add(ctl.target); }
+    else if (!deck && !QA.cam) camera.position.set(K.x - Math.cos(K.h - .3) * (surf ? 8.6 : yot ? 18 : 15.5), K.y + (surf ? 2.9 : yot ? 5.6 : 4.6), K.z - Math.sin(K.h - .3) * (surf ? 8.6 : yot ? 18 : 15.5));
     lens();
   };
   const W0 = new T.Vector3();
@@ -1709,33 +1842,44 @@ async function main() {
   $('cam').onclick = () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); $('reset').onclick = resetView;
   $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; plotter.forget(); resetView(); };
   // wind where you are: gusts drift past, and islands leave a calm patch behind them
-  const WX = Math.cos(.55), WZ = Math.sin(.55);
-  const windAt = (x, z) => { const a = x * WX + z * WZ, b = z * WX - x * WZ; let hide = 0; for (const d of [15, 35, 60, 95, 140]) { const g = groundAt(x - WX * d, z - WZ * d); if (g > .5) hide = Math.max(hide, (g + 5 - d * .07) / 9); } return S.wind * (1 + .12 * Math.sin((a - time * S.wind * .7) * .045 + Math.sin(b * .03)) + .06 * Math.sin((a - time * S.wind * .8) * .13 + b * .06)) * (1 - .72 * Math.max(0, Math.min(1, hide))); };
+  let WX = Math.cos(wind.dir), WZ = Math.sin(wind.dir), seaSet = wind.sea;
+  const vane = dt => { windStep(wind, S, dt); WX = Math.cos(wind.dir); WZ = Math.sin(wind.dir); if (Math.abs(turnTo(seaSet, wind.sea)) > .008) { seaSet = wind.sea; dirtySea = true; } }; QA.vane = vane; QA.wind = wind;
+  const windAt = (x, z) => { const a = (x - wind.ox * .7) * .853 + (z - wind.oz * .7) * .523, b = (z - wind.oz * .7) * .853 - (x - wind.ox * .7) * .523; let hide = 0; for (const d of [15, 35, 60, 95, 140]) { const g = groundAt(x - WX * d, z - WZ * d); if (g > .5) hide = Math.max(hide, (g + 5 - d * .07) / 9); } return S.wind * wind.gust * (1 + .12 * Math.sin(a * .045 + Math.sin(b * .03)) + .06 * Math.sin(a * .13 + b * .06)) * (1 - .72 * Math.max(0, Math.min(1, hide))); };
   setView(QA.view || hot?.data?.view || 'chase');
-  recraft = () => { const sf = craft === 'sail'; cruiser.visible = !sf; surfer.visible = sf; U.cr.value = sf ? 1 : 0; K.on = false; K.wp = K.wr = K.vy = K.r = K.thr = K.rud = 0; if (sf) { const v = Math.hypot(K.vx, K.vz); if (v > 5) { K.vx *= 5 / v; K.vz *= 5 / v; } rig.tw = windAt(K.x, K.z); const f = Math.atan2(WX * Math.sin(K.h) - WZ * Math.cos(K.h), -WX * Math.cos(K.h) - WZ * Math.sin(K.h)); rig.s = rig.ss = f < 0 ? -1 : 1; rig.belly = undefined; } rip.was = null; setView(view); };
+  recraft = () => {
+    const sf = craft === 'sail', yt = craft === 'yacht', w = yt ? 9.5 : 7, sc = sunL.shadow.camera; cruiser.visible = craft === 'cruiser'; surfer.visible = sf; yacht.visible = yt; U.cr.value = sf ? 1 : yt ? 2 : 0; K.on = false; K.wp = K.wr = K.vy = K.r = K.thr = K.rud = 0;
+    Object.assign(sc, { left: -w, right: w, top: w, bottom: -w }); sc.updateProjectionMatrix();
+    if (sf || yt) { const v = Math.hypot(K.vx, K.vz), top = yt ? 4 : 5; if (v > top) { K.vx *= top / v; K.vz *= top / v; } rig.tw = windAt(K.x, K.z); const f = Math.atan2(WX * Math.sin(K.h) - WZ * Math.cos(K.h), -WX * Math.cos(K.h) - WZ * Math.sin(K.h)); rig.s = rig.ss = f < 0 ? -1 : 1; rig.belly = undefined; rig.load = 0; }
+    rip.was = null; setView(view);
+  };
   const boatPts = pr => { const c = Math.cos(K.h), s = Math.sin(K.h); (craft === 'sail' ? [[0, 0], [1.1, 0], [-1.1, 0], [0, .5], [0, -.5]] : [[0, 0], [3.4, 0], [-3.6, 0], [0, 1.4], [0, -1.4]]).forEach(([a, b], i) => pr.set([K.x + a * c - b * s + K.vx * .03, K.z + a * s + b * c + K.vz * .03], 16 + i * 4)); };
+  const FEEL = {
+    sail: { spec: boardSpec, drag: boardDrag, side: 2.6, grav: 4.2, roll: 2, k: 60, c: 11, rest: .01, pk: 60, pc: 11, pg: .9, trim: .02, rk: 50, rc: 10, rg: .6, turn: .055, heel: 0, len: 1.1, nose: .12, back: 1.6, easy: 4 },
+    yacht: { spec: yachtSpec, drag: hullDrag, side: 1.9, grav: 2.4, roll: .5, k: 16, c: 5.5, rest: .02, pk: 12, pc: 4.6, pg: .75, trim: 0, rk: 9, rc: 3.4, rg: .45, turn: .02, heel: .40, len: 3.6, nose: .55, back: .35, easy: 1.8 },
+  };
   const sail = (dt, thr, rud, hb, hs, avg, sp, sr, dw) => {
+    const F = FEEL[craft], keel = craft === 'yacht';
     const ss = T.MathUtils.smoothstep, tw = rig.tw += (windAt(K.x, K.z) - rig.tw) * Math.min(1, dt * 1.5), d = dt / 6;
     for (let i = 0; i < 6 && dt; i++) {
-      K.rud += (rud - K.rud) * Math.min(1, d * 5); K.thr += (thr - K.thr) * Math.min(1, d * 4);
+      K.rud += (rud - K.rud) * Math.min(1, d * (keel ? 2.6 : 5)); K.thr += (thr - K.thr) * Math.min(1, d * (keel ? 1.6 : 4));
       const c = Math.cos(K.h), s = Math.sin(K.h); let u = K.vx * c + K.vz * s, w = -K.vx * s + K.vz * c; const wa = WX * tw * c + WZ * tw * s, wb = -WX * tw * s + WZ * tw * c, dry = ss(K.y - avg, .3, .7);
-      const [fx, fz] = sailStep(rig, wa - u, wb - w, tw, rigTrim ? thr : Math.max(0, K.thr), rigTrim, d); rig.fx = fx; rig.fz = fz; rig.from = Math.atan2(-wb, -wa);
-      u += (fx - boardDrag(u) * (1 - dry) - 4.2 * K.pit * (1 - dry) + (rigTrim ? 0 : Math.min(0, K.thr) * (u > -.6 ? 1.6 : 0))) * d; w += (fz - (2.6 + .9 * Math.abs(u)) * w * (1 - dry) - 2 * sr) * d;
-      rig.plane = ss(u, 3.2, 6); const bite = .55 * (1 - Math.tanh(Math.abs(u) / 2.5)) + (u < 0 ? -.3 : .82) * Math.tanh(Math.abs(u) / 3.5) * (1 - .35 * ss(u, 7, 15));   // slow: swing the board round with the rig; fast: carve on the rail
-      K.r += (K.rud * bite * (1 - .8 * dry) - K.r) * Math.min(1, d * 4); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * d; K.z += K.vz * d; K.u = u;
-      K.vy += Math.max(-9.8, Math.min(30, 60 * (avg + .01 + rig.plane * .05 - K.y) - 11 * (K.vy - dw))) * d; K.y += K.vy * d;
-      K.wp += (60 * (T.MathUtils.clamp(sp, -.45, .45) * .9 + rig.plane * .035 + .02 - K.pit) - 11 * K.wp) * d * (1 - .7 * dry); K.pit += K.wp * d;
-      K.wr += (50 * (T.MathUtils.clamp(-sr, -.4, .4) * .6 + K.r * Math.min(u, 9) * .055 - K.rol) - 10 * K.wr) * d; K.rol += K.wr * d;
+      const [fx, fz] = sailStep(rig, wa - u, wb - w, tw, rigTrim ? thr : Math.max(0, K.thr), rigTrim, d, F.spec); rig.fx = fx; rig.fz = fz; rig.from = Math.atan2(-wb, -wa);
+      u += (fx - F.drag(u) * (1 - dry) - F.grav * K.pit * (1 - dry) + (rigTrim ? 0 : Math.min(0, K.thr) * (u > -.6 ? F.back : 0))) * d; w += (fz - (F.side + .9 * Math.abs(u)) * w * (1 - dry) - F.roll * sr) * d;
+      rig.plane = keel ? 0 : ss(u, 3.2, 6); const bite = keel ? .13 + .36 * Math.tanh(Math.abs(u) / 2.2) : .55 * (1 - Math.tanh(Math.abs(u) / 2.5)) + (u < 0 ? -.3 : .82) * Math.tanh(Math.abs(u) / 3.5) * (1 - .35 * ss(u, 7, 15));   // slow: swing the board round with the rig; fast: carve on the rail
+      K.r += (K.rud * bite * (1 - .8 * dry) - K.r) * Math.min(1, d * F.easy); K.h += K.r * d; K.vx = u * c - w * s; K.vz = u * s + w * c; K.x += K.vx * d; K.z += K.vz * d; K.u = u;
+      K.vy += Math.max(-9.8, Math.min(30, F.k * (avg + F.rest + rig.plane * .05 - K.y) - F.c * (K.vy - dw))) * d; K.y += K.vy * d;
+      K.wp += (F.pk * (T.MathUtils.clamp(sp, -.45, .45) * F.pg + rig.plane * .035 + F.trim - K.pit) - F.pc * K.wp) * d * (1 - .7 * dry); K.pit += K.wp * d;
+      K.wr += (F.rk * (T.MathUtils.clamp(-sr, -.4, .4) * F.rg + K.r * Math.min(u, 9) * F.turn + F.heel * T.MathUtils.clamp(fz * F.spec.mass / F.spec.cap, -1.1, 1.1) - K.rol) - F.rc * K.wr) * d; K.rol += K.wr * d;
     }
-    return Math.max(0, hb - K.y - 1.1 * Math.sin(K.pit) - .12);
+    return Math.max(0, hb - K.y - F.len * Math.sin(K.pit) - F.nose);
   };
   const drive = dt => {
     const D = QA.drive || {}, thr = D.thr ?? (stick.on ? stick.y * (stick.y < 0 ? .5 : 1) : (keys.fwd ? 1 : 0) - (keys.back ? .4 : 0)), rud = D.rud ?? (stick.on ? stick.x : (keys.right ? 1 : 0) - (keys.left ? 1 : 0));
-    const [hc, hb, hs, ht, hp] = [17, 21, 25, 29, 33].map(i => probe[i]), avg = hc * .3 + (hb + hs) * .25 + (ht + hp) * .1, surf = craft === 'sail', sp = (hb - hs) / (surf ? 2.2 : 7), sr = (ht - hp) / (surf ? 1 : 2.8);
-    if (!K.on && probe[36]) { K.on = true; K.wl = avg; K.y = avg - (surf ? 0 : .24); K.pit = sp; K.rol = -sr; }
+    const [hc, hb, hs, ht, hp] = [17, 21, 25, 29, 33].map(i => probe[i]), avg = hc * .3 + (hb + hs) * .25 + (ht + hp) * .1, surf = craft === 'sail', yot = craft === 'yacht', sp = (hb - hs) / (surf ? 2.2 : 7), sr = (ht - hp) / (surf ? 1 : 2.8);
+    if (!K.on && probe[36]) { K.on = true; K.wl = avg; K.y = avg - (surf || yot ? 0 : .24); K.pit = sp; K.rol = -sr; }
     const x0 = K.x, z0 = K.z, h0 = K.h, dw = T.MathUtils.clamp((avg - K.wl) / Math.max(dt, .004), -6, 6); K.wl = avg;
     let slam = 0; const d = dt / 4;
-    if (surf) slam = sail(dt, thr, rud, hb, hs, avg, sp, sr, dw);
+    if (surf || yot) slam = sail(dt, thr, rud, hb, hs, avg, sp, sr, dw);
     else for (let i = 0; i < 4 && dt; i++) {
       K.thr += (thr - K.thr) * Math.min(1, d * 1.8); K.rud += (rud - K.rud) * Math.min(1, d * 3.2);
       const c = Math.cos(K.h), s = Math.sin(K.h); let u = K.vx * c + K.vz * s, w = -K.vx * s + K.vz * c;
@@ -1749,17 +1893,18 @@ async function main() {
       slam = Math.max(slam, hb - (K.y + Math.sin(K.pit) * 3.4) - .14 - K.wp * .25);
     }
     // bump against the buoy
-    const c = Math.cos(K.h), s = Math.sin(K.h), along = T.MathUtils.clamp(-(K.x * c + K.z * s), surf ? -1.1 : -3.8, surf ? 1.1 : 3.6), nx = K.x + along * c, nz = K.z + along * s, gap = Math.hypot(nx, nz), lim = 1.25 + (surf ? .32 : along > 2 ? 1 : 1.55);
+    const c = Math.cos(K.h), s = Math.sin(K.h), along = T.MathUtils.clamp(-(K.x * c + K.z * s), surf ? -1.1 : -3.8, surf ? 1.1 : 3.6), nx = K.x + along * c, nz = K.z + along * s, gap = Math.hypot(nx, nz), lim = 1.25 + (surf ? .32 : yot ? .5 + .75 * T.MathUtils.smoothstep(3.6 - along, 0, 3) : along > 2 ? 1 : 1.55);
     if (gap < lim) { const ax = nx / (gap || 1), az = nz / (gap || 1), vn = K.vx * ax + K.vz * az; K.x += ax * (lim - gap); K.z += az * (lim - gap); if (vn < 0) { K.vx -= ax * vn * 1.3; K.vz -= az * vn * 1.3; B.wx += az * vn * .5; B.wz -= ax * vn * .5; } }
     // run aground: the keel meets the sand and slides back down the slope
-    for (const a of surf ? [1.1, 0, -1.1] : [4, 1.5, -2, -4.4]) {
-      const x = K.x + a * c, z = K.z + a * s, pen = groundAt(x, z) - (K.wl - (surf ? (a < 0 ? .38 : .12) : a > 3 ? .45 : .7)); if (pen <= 0) continue;
+    for (const a of surf ? [1.1, 0, -1.1] : yot ? [3.7, 1.2, -.4, -3.6] : [4, 1.5, -2, -4.4]) {
+      const x = K.x + a * c, z = K.z + a * s, pen = groundAt(x, z) - (K.wl - (surf ? (a < 0 ? .38 : .12) : yot ? (a > 3 ? .25 : a < -3 ? .75 : 1.45) : a > 3 ? .45 : .7)); if (pen <= 0) continue;
       const [gx, gz] = slopeAt(x, z), l = Math.hypot(gx, gz) || 1, ax = -gx / l, az = -gz / l, out = Math.min(.3, pen * .5), vn = K.vx * ax + K.vz * az, rub = Math.exp(-dt * 3);
       K.x += ax * out; K.z += az * out; if (vn < 0) { K.vx -= ax * vn * 1.15; K.vz -= az * vn * 1.15; K.r += (c * az - s * ax) * Math.sign(a) * Math.min(1, -vn * .12) * .5; } K.vx *= rub; K.vz *= rub;
     }
     boat.position.set(K.x, K.y, K.z); boat.rotation.set(T.MathUtils.clamp(K.rol, -.6, .6), -K.h, T.MathUtils.clamp(K.pit, -.5, .5)); boat.updateMatrixWorld(true); U.inv.value.copy(boat.matrixWorld).invert();
+    if (yot) { poseYacht(dt, time); boat.updateMatrixWorld(true); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
     if (surf) { poseSurfer(dt, time); boat.updateMatrixWorld(true); rigWorld(); U.sA.value.copy(rigTri[0]); U.sB.value.copy(rigTri[1]); U.sC.value.copy(rigTri[2]); }
-    const u = K.u, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
+    const u = K.u, fast = T.MathUtils.smoothstep(u, 3, 11), hit = Math.max(0, slam) * Math.max(u, .6), n = dt && !surf && !yot ? Math.min(70, (fast * 900 + hit * 420) * dt + Math.random()) | 0 : 0;
     for (let i = 0; i < n; i++) {                                             // a sheet peeling off the forward chine: many drops, some mist
       const z = Math.random() < .5 ? 1 : -1, mist = Math.random() < .26, x = .6 + Math.random() * 2.7 - fast * .7, h = HL(tx(x)), up = Math.random() ** 1.6;
       spit(x, .22 + Math.random() * .12, (h.bc + .1) * z, u * .18 + Math.random(), .9 + up * (1.5 + fast * 1.4 + slam * 3.2), z * (1.4 + Math.random() * (1 + u * .24)), mist ? .2 + Math.random() * .3 : .018 + Math.random() ** 3 * .05, mist ? .5 + Math.random() * .5 : .5 + Math.random() * .7);
@@ -1768,7 +1913,11 @@ async function main() {
       const m = Math.min(46, (fast * (300 + 260 * Math.abs(K.r)) + Math.min(1, slam * 4) * Math.max(u, 0) * 70) * dt + Math.random()) | 0, side = Math.abs(K.r) > .35 ? Math.sign(K.r) : -rig.s;
       for (let i = 0; i < m; i++) { const tail = Math.random() < .35, z = Math.random() < .72 ? side : -side, mist = Math.random() < .12; spit(tail ? -1.25 : .1 - Math.random() * .7, .02, tail ? (Math.random() - .5) * .2 : z * .3, u * (tail ? -.05 : .12), .5 + Math.random() ** 1.6 * (tail ? 1.5 : 1.1 + Math.abs(K.r)) + slam * 3, z * (tail ? .3 : 1 + Math.random() * (1 + u * .12)), mist ? .12 + Math.random() * .14 : .009 + Math.random() ** 3 * .028, mist ? .45 : .35 + Math.random() * .45); }
     }
-    const wn = dt && !surf && K.thr > .3 ? 90 * K.thr * dt + Math.random() | 0 : 0;
+    if (yot && dt) {                                                          // the bow throws a sheet when it drops into a wave
+      const m = Math.min(60, Math.min(1.2, slam * 3) * Math.max(u, .5) * 160 * dt + T.MathUtils.smoothstep(u, 3, 6) * 60 * dt + Math.random()) | 0;
+      for (let i = 0; i < m; i++) { const z = Math.random() < .5 ? 1 : -1, x = 2.4 + Math.random() * 1.5, mist = Math.random() < .2; spit(x, .25 + Math.random() * .3, z * (4.3 - x) * .42, u * .2 + Math.random(), .8 + Math.random() ** 1.6 * (1.4 + slam * 4), z * (1 + Math.random() * 1.8), mist ? .2 + Math.random() * .25 : .016 + Math.random() ** 3 * .045, .5 + Math.random() * .6); }
+    }
+    const wn = dt && !surf && !yot && K.thr > .3 ? 90 * K.thr * dt + Math.random() | 0 : 0;
     for (let i = 0; i < wn; i++) spit(-5.35, .2, (Math.random() - .5) * 1.7, -1.4, .7 + Math.random() * 1.6 * K.thr, (Math.random() - .5) * 1.5, Math.random() < .12 ? .16 : .012 + Math.random() ** 3 * .035, .55);
     for (let i = 0; i < 3; i++) lamps[i].emissiveIntensity = (1 + dusk * 9) / Math.max(expo, .1); cabin.value = .1 + dusk * .55 / Math.max(expo, .1);
     // the view travels and turns with the boat
@@ -1776,17 +1925,17 @@ async function main() {
     if (!deck) {
       const ox = camera.position.x - x0, oz = camera.position.z - z0;
       if (iso) turn = 0;                                                      // isometric keeps its compass direction, like a chart
-      const ct = Math.cos(turn), st = Math.sin(turn), ty = ctl.target.y + (K.y + (surf ? 1.7 : 1.4) - ctl.target.y) * Math.min(1, dt * 2.5);
+      const ct = Math.cos(turn), st = Math.sin(turn), ty = ctl.target.y + (K.y + (surf ? 1.7 : yot ? 3 : 1.4) - ctl.target.y) * Math.min(1, dt * 2.5);
       camera.position.set(K.x + ox * ct - oz * st, camera.position.y + ty - ctl.target.y, K.z + ox * st + oz * ct); ctl.target.set(K.x, ty, K.z);
     }
   };
-  const deckCam = () => { if (craft === 'sail' && surfer.eye) camera.position.copy(surfer.eye).add(W0.set(-.05, .16, 0)).applyMatrix4(boat.matrixWorld); else camera.position.set(1.3, 3.2, 0).applyMatrix4(boat.matrixWorld); camera.rotation.order = 'YXZ'; camera.rotation.set(-.1 + K.pit * .55 + lookY, -K.h - Math.PI / 2 + lookX, -K.rol * .6); };
+  const deckCam = () => { const eye = craft === 'sail' ? surfer.eye : craft === 'yacht' ? yacht.eye : null; if (eye) camera.position.copy(eye).add(W0.set(-.05, .16, 0)).applyMatrix4(boat.matrixWorld); else camera.position.set(1.3, 3.2, 0).applyMatrix4(boat.matrixWorld); camera.rotation.order = 'YXZ'; camera.rotation.set(-.1 + K.pit * .55 + lookY, -K.h - Math.PI / 2 + lookX, -K.rol * .6); };
 
-  surfer.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  for (const g of [surfer, yacht]) g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   for (const g of [boat, buoy]) g.traverse(o => { if (!o.userData.noMirror) o.layers.enable(1); });
 
   /* ---------- islands: ground, palms, trees, shrubs, grass, boulders ---------- */
-  const ISL = [[205, -135, 82], [300, 165, 108], [88, 92, 19], [-265, -60, 104]], nGrain = texture(ext(tGrain, 4)), hazeL = wgsl(src('wgsl-haze')), landF = wgslFn(src('wgsl-landf'), [lib, hazeL]), plantF = wgslFn(src('wgsl-plantf'), [lib, hazeL]), plantV = wgslFn(src('wgsl-plantv'));
+  const ISL = [[205, -135, 82], [300, 165, 108], [88, 92, 19], [-265, -60, 104], [-60, -335, 66], [-325, -325, 58], [320, -345, 52], [-120, 285, 60], [-345, 262, 60], [125, 352, 42], [-88, -165, 15], [390, 345, 36]], nGrain = texture(ext(tGrain, 4)), hazeL = wgsl(src('wgsl-haze')), landF = wgslFn(src('wgsl-landf'), [lib, hazeL]), plantF = wgslFn(src('wgsl-plantf'), [lib, hazeL]), plantV = wgslFn(src('wgsl-plantv'));
   const rnd = (s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(20), rr = (a, b) => a + rnd() * (b - a);
   const shade = new Uint8Array(LN * LN), tShade = new T.DataTexture(shade, LN, LN, T.RedFormat); tShade.minFilter = T.LinearMipmapLinearFilter; tShade.magFilter = T.LinearFilter; tShade.generateMipmaps = true;
   const gm = new T.MeshBasicNodeMaterial(); gm.fog = false;
@@ -1946,7 +2095,7 @@ async function main() {
     const en = dev.createCommandEncoder(), ps = en.beginComputePass(); if (off < 0) { ps.setPipeline(pAtm); ps.setBindGroup(0, gAtm); } else { ps.setPipeline(pCl); ps.setBindGroup(0, g); } ps.dispatchWorkgroups(x, y); return [en, ps];
   };
   const go = ([en, ps]) => { ps.end(); dev.queue.submit([en.finish()]); };
-  const drift = () => { skyData[10] = 3.7 + time * (.011 + S.wind * .0011); };
+  const drift = () => { skyData[10] = 3.7 - wind.ox * .0024; skyData[11] = 1.48 - wind.oz * .0024; skyData[14] = Math.cos(wind.dir); skyData[15] = Math.sin(wind.dir); };
   const loStrip = i => { const p = skyPass(uSkyA, gLo, 128, 8, i * 64, 24); if (i === 3) mips(p[1], tLo); go(p); };
   const runSky = () => {
     const el = S.sun * Math.PI / 180, az = S.az * Math.PI / 180, ss = T.MathUtils.smoothstep;
@@ -1995,7 +2144,7 @@ async function main() {
     Hs = 4 * Math.sqrt(m + S.swell ** 2 / 16);
     dSea.set([S.chop, .32], 2); dSea.set(LS, 4);
     dSea.set([0, ...LS.slice(1).map(l => 5 * 2 * Math.PI / l)], 8);
-    dSea.set([u, .55, F, Math.min(.92, .8 + u * .006)], 12); dSea.set([S.swell, -.25, 9.5 + S.swell * .7, 4], 16);
+    dSea.set([u, wind.sea, F, Math.min(.92, .8 + u * .006)], 12); dSea.set([S.swell, -.25, 9.5 + S.swell * .7, 4], 16);
     U.k.value.set(.0004 + .00012 * u, S.foam, (15000 - S.cloud ** 3 * 8000) * (.05 + .95 * (1 - S.rain) ** 2), Hs);
     return true;
   };
@@ -2005,8 +2154,8 @@ async function main() {
     dSea[0] = t; dSea[1] = dt; dev.queue.writeBuffer(uSea, 0, dSea);
     const cs = [K.x, K.z, Math.cos(K.h), Math.sin(K.h)], tl = 128 / RN, ahead = Math.min(34, Math.max(0, K.u) * 3), gx = Math.round((K.x - cs[2] * ahead) / tl) * tl, gz = Math.round((K.z - cs[3] * ahead) / tl) * tl, ease = Math.min(1, dt * 1.5);
     const cx = rip.was ? Math.round((rip.x + K.vx * dt + (gx - rip.x) * ease) / tl) * tl : gx, cz = rip.was ? Math.round((rip.z + K.vz * dt + (gz - rip.z) * ease) / tl) * tl : gz;
-    const sf = craft === 'sail', fastR = T.MathUtils.smoothstep(K.u, 2, 9);
-    brush.set([cx, cz, Math.round((cx - rip.x) / tl), Math.round((cz - rip.z) / tl), ...cs, ...(rip.was || cs), Math.min(dt, 1 / 36), sf ? .10 * (1 - .75 * rig.plane) : .3 * (1 - .5 * T.MathUtils.smoothstep(K.u, 4, 12)), sf ? Math.min(.6, Math.abs(K.u) * .06) : Math.min(.8, Math.abs(K.thr) * .5 + Math.abs(K.u) * .04), fastR * (sf ? .45 : .9), ...(sf ? [.3, .24, 0, 0] : [1, 1, 0, 0])], 8);
+    const sf = craft === 'sail', yt = craft === 'yacht', fastR = T.MathUtils.smoothstep(K.u, yt ? 1.5 : 2, yt ? 6 : 9);
+    brush.set([cx, cz, Math.round((cx - rip.x) / tl), Math.round((cz - rip.z) / tl), ...cs, ...(rip.was || cs), Math.min(dt, 1 / 36), yt ? .24 : sf ? .10 * (1 - .75 * rig.plane) : .3 * (1 - .5 * T.MathUtils.smoothstep(K.u, 4, 12)), yt ? Math.min(.35, Math.abs(K.u) * .05) : sf ? Math.min(.6, Math.abs(K.u) * .06) : Math.min(.8, Math.abs(K.thr) * .5 + Math.abs(K.u) * .04), fastR * (sf ? .45 : yt ? .55 : .9), ...(sf ? [.3, .24, 0, 0] : yt ? [.86, .74, 0, 0] : [1, 1, 0, 0])], 8);
     if (dt) { rip.x = cx; rip.z = cz; rip.was = cs; U.rc.value.set(cx, cz); }
     dev.queue.writeBuffer(uRip, 0, brush);
     const pr = new Float32Array(40); pr.set([0, 0], 0); pr.set([1.1, 0], 4); pr.set([0, 1.1], 8); pr.set([camera.position.x, camera.position.z], 12); boatPts(pr); pr.set(LS, 36); dev.queue.writeBuffer(uPr, 0, pr);
@@ -2070,20 +2219,20 @@ async function main() {
     const raw = now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
     if (dirtySky) { dirtySky = false; runSky(); }
     stepHi(); if (QA.n && !frames) { while (fresh) stepHi(); U.ready.value = 1; }
-    if (playing || !frames) { time += dt; float3(dt, time); drive(dt); thunder(dt); moveCam(real); sim(dt, time); fly(dt); } else moveCam(real);
+    if (playing || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); moveCam(real); sim(dt, time); fly(dt); } else moveCam(real);
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
     meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = (style === 'ink' ? 1.5 : 1.15) / expo;
     const e = U.sunE.value; sunny += (sunAt(K.x, K.y + 1.5, K.z, sunDir) - sunny) * (QA.manual ? 1 : Math.min(1, real * 5)); sunL.color.setRGB(e.x, e.y, e.z).multiplyScalar(sunny); U.ba.value.w = craft === 'sail' ? 0 : dusk / Math.max(expo, .1);
-    { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(style === 'ink' ? 1 : 0, 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.nf.value.z = px / (innerWidth * scale); U.nf.value.w = px / (innerHeight * scale); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position);
+    { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(style === 'ink' ? 1 : 0, 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.nf.value.z = px / (innerWidth * scale); U.nf.value.w = px / (innerHeight * scale); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position); if (craft === 'yacht') { sunL.position.y += 4; sunL.target.position.y += 4; }
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
-    U.W.value.set(S.rain, time % 600, Math.cos(.55) * S.wind, Math.sin(.55) * S.wind); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
+    U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
     const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 6 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !QA.hold && (QA.n ? frames >= QA.n - 1 : frames % Q.skip === 0)) mirror();
     if (!QA.hold && (!QA.n || frames >= QA.n - 1)) { post.render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
     slow += (Math.min(raw, 200) - slow) * .05;
     if (++tick % 8 === 0 || QA.manual) hud({ x: K.x, z: K.z, h: K.h, u: K.u, depth: K.wl - groundAt(K.x, K.z), waves: Hs * lull(K.x, K.z), fps: Math.round(1000 / slow), res: `${Math.round(innerWidth * scale)} × ${Math.round(innerHeight * scale)}`, rig, tw: windAt(K.x, K.z) });
-    if (craft === 'sail' && tick % 2 === 0) dialUp(rig);
+    if (craft !== 'cruiser' && tick % 2 === 0) dialUp(rig);
     if (tick >= (QA.beat || 60)) {
       tick = 0;
       if (!QA.dpr && !document.hidden && gfx.res === 'auto') { const lag = gfx.cap === '30' ? 40 : 24, s = slow > lag ? Math.max(.5, scale * .85) : slow < (gfx.cap === '30' ? 34 : 17.5) && scale < topS() && !strain ? Math.min(topS(), scale * 1.08) : scale; if (Math.abs(s - scale) > .02) { scale = s; size(); } }
@@ -2110,7 +2259,7 @@ async function main() {
     if (again) { again = false; retune(); }
   };
   const tune = () => { U.isl.value = Q.mirror === 'all' ? 1 : Q.mirror === 'boat' ? 0 : -1; sunL.castShadow = Q.shadows; rnG.instanceCount = Q.drops; };
-  if (craft === 'sail') recraft();
+  if (craft !== 'cruiser') recraft();
   tune(); cull(); QA.kinds = () => kinds.map(k => [k.k, k.list.length, ...k.lods.map(l => l ? [l.g.instanceCount, l.g.getAttribute('position').count / 3] : 0)]); QA.ground = groundAt; QA.gfx = () => ({ ...gfx, level, scale, slow, N, RN, HW });
   loaded(80, 'Painting the first frame');
   await renderer.compileAsync(scene, camera); loaded(100);

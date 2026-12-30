@@ -1,10 +1,12 @@
 # Storm Cruiser
 
-Drive a cabin cruiser, or sail a windsurfer, across a real-time 3D ocean, through calm dawns, gales and thunderstorms, around islands you can beach on. It runs in the browser with WebGPU and three.js.
+Drive a cabin cruiser, or sail a windsurfer or a sloop, across a real-time 3D ocean, through calm dawns, gales and thunderstorms, around islands you can beach on. It runs in the browser with WebGPU and three.js.
 
 **Play: https://ttarner.github.io/storm-cruiser/**
 
 You need a browser with WebGPU: a current version of Chrome, Edge or Safari.
+
+To install it as an app with its own icon, use the install button in the address bar (Chrome, Edge), Share, then Add to Home Screen (iPhone, iPad), or File, then Add to Dock (Safari on a Mac). After the first visit it also opens offline.
 
 ## Controls
 
@@ -30,6 +32,7 @@ The wind does the work. The arrow on the helm shows where it comes from, and the
 - A little downwind of side-on is fastest.
 - To get upwind, zigzag: sail beside the wedge, then steer through it to the other side.
 - Islands block the wind behind them.
+- The wind swings slowly around its main direction, which you can set in Settings, Weather. In rough weather squalls come through: the wind drops, then turns sharply and blows harder for half a minute.
 
 With "Trim the sail yourself" on, W pulls the sail in, S lets it out, and it stays where you leave it.
 
