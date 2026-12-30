@@ -14,6 +14,23 @@ Today there is one fixed square of 1024 m with twelve islands. A straight route 
 
 So a route is a corridor, longer than the map in one direction. How to build it is in [technical design](technical-design.md). The first prototype can avoid the problem: with the sailing ship, crossing today's map takes a little over 4 minutes, enough to test whether the chase is fun.
 
+## M1 route
+
+On today's map, in `game/route.js`. `node tools/route.js` checks it on the real sea bed. Numbers are Proposed; lengths in metres, at 4 m/s.
+
+| Place | Along | Across | Purpose |
+| --- | --- | --- | --- |
+| Tentacle | 190 | -9 | The first, beside the lane |
+| Tentacle | 325 | 18 | On the way in to the repair |
+| Repair island, ring 42 | 388 | 52 | 40 hull; about 1 s extra |
+| Tentacle | 475 | -22 | On an early way to the spell |
+| Tentacle | 585 | -70 | Before the spell ring |
+| Spell island, ring 38 | 645 | -124 | New spell; about 10 s extra aimed for early, 17 s turning off at 45 degrees |
+| Tentacle | 712 | -48 | On the way back |
+| Tentacle | 850 | 7 | On the lane, shallows to the left |
+
+Both islands cost 14 to 18 s, and the storm leaves about 52 s (it starts 90 m behind, at 0.85 rising to 0.95 `Vref`). That is sailing time only, without fights or mistakes. **To test:** the time may not press at all. On an upright phone both islands are off the screen from the lane, so the arrows must show in time to turn.
+
 ## Shape of a route
 
 - **Corridor:** about 120 boat-seconds wide. The screen shows only part of it, so there is something to find to the left and right.

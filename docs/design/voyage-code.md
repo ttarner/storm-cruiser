@@ -17,7 +17,7 @@ For milestone M1. Rules know nothing about drawing, drawing knows nothing about 
 - Metres and seconds. The boat's heading `h`: ahead is `(cos h, sin h)` in x, z.
 - The lane runs north along `x = 36`, from `z = 480` to `z = -480`. So `along = 480 - z` (0 to 960) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`.
 - The wind blows from the storm to the goal, so also at angle `-PI / 2`.
-- `Vref` is 4 m/s. The storm's front is a value of `along`, starting at -120.
+- `Vref` is 4 m/s. The storm's front is a value of `along`, starting at -90.
 
 ## The voyage object
 
