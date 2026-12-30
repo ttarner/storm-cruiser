@@ -1,21 +1,8 @@
 // The ship trial: simple ships sail round the player, to find out how many a phone can draw. Nothing it changes is stored.
-import { createFleet, facets } from './fleet.js';
+import { createFleet } from './fleet.js';
+import { longboat } from './shapes.js';
 
 const TALL = 100, SPEED = 4, SPAN = 30000;                                        // metres of sea from top to bottom of the screen; m/s; ms measured
-
-export const shipShapes = T => {
-  const wood = [.20, .085, .035], dark = [.10, .042, .02], deck = [.34, .20, .10], red = [.50, .035, .025], cream = [.72, .60, .40], hull = [], sail = [];
-  const st = [[-3.7, 1.5, .06, .35], [-2.6, .85, .72, -.35], [0, .62, 1, -.45], [2.6, .85, .72, -.35], [3.8, 1.8, .05, .35]];    // x, rail height, half width, keel height
-  for (let i = 0; i < 4; i++) {
-    const [x, y, w, k] = st[i], [X, Y, W, Kl] = st[i + 1], m = (y + k) / 2, M = (Y + Kl) / 2;
-    for (const s of [-1, 1]) hull.push([dark, [x, k, 0], [X, Kl, 0], [X, M, W * .9 * s], [x, m, w * .9 * s]], [wood, [x, m, w * .9 * s], [X, M, W * .9 * s], [X, Y, W * s], [x, y, w * s]]);
-    hull.push([deck, [x, y - .22, -w], [X, Y - .22, -W], [X, Y - .22, W], [x, y - .22, w]]);
-  }
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = -1.9 + i * 1.05; hull.push([i % 2 ? red : cream, [x, .32, 1.04 * s], [x + .7, .32, 1.04 * s], [x + .7, .95, 1.04 * s], [x, .95, 1.04 * s]]); }
-  hull.push([dark, [-.08, .3, 0], [.08, .3, 0], [.08, 5.4, 0], [-.08, 5.4, 0]], [dark, [0, .3, -.08], [0, .3, .08], [0, 5.4, .08], [0, 5.4, -.08]]);
-  for (let i = 0; i < 6; i++) { const z = -1.8 + i * .6, b = v => .15 + .75 * Math.cos(v / 1.8 * 1.3); sail.push([i % 2 ? cream : red, [.12, 5.1, z], [.12, 5.1, z + .6], [b(z + .6), 3, z + .6], [b(z), 3, z]], [i % 2 ? cream : red, [b(z), 3, z], [b(z + .6), 3, z + .6], [.3, 1.5, z + .6], [.3, 1.5, z]]); }
-  return [facets(T, hull), facets(T, sail)];
-};
 
 export function createTrial(host, out) {
   const { T, K, camera } = host, turn = new Float32Array(40), stamps = new Float64Array(8192);
@@ -46,7 +33,7 @@ export function createTrial(host, out) {
     // 0 is off: the ships go and the graphics, view and zoom are as they were. The readout stays until it is tapped.
     // -1 is the same sea and view without ships, to compare
     set(want) {
-      on = want !== 0; if (want > 0) parts ??= shipShapes(T).map(geometry => createFleet(host, { geometry, length: 7, width: 2 }));
+      on = want !== 0; if (want > 0) parts ??= [createFleet(host, { geometry: longboat(T), length: 7, width: 2 })];
       n = Math.max(0, want); for (let i = 0; i < n; i++) turn[i] = (Math.floor(i / 4) + (i % 4) * .37) / Math.ceil(n / 4) * Math.PI * 2;
       if (on && !giveBack) giveBack = [host.borrowQuality('low'), host.borrowView('iso', TALL)];
       if (!on) { giveBack?.forEach(f => f()); giveBack = null; } if (!n) { parts?.forEach(p => p.dispose()); parts = null; }

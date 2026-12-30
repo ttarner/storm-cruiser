@@ -57,25 +57,42 @@ fn fleetColor(sky: texture_2d<f32>, sm: sampler, n0: vec3f, alb0: vec3f, em: vec
   return mix(seaHaze(c, V, length(to)*lens, kz, sky, sm, fl, ink, sun), vec3f(1.2)*ink.y, flash)+em*ink.y;
 }`;
 
+// Light and smoke painted by a small piece of WGSL. It sees: p the point on the shape in metres before size, turn and lift; A = x, z, heading, size; B = up, tall, seen, flash;
+// w the point in the world; N its normal, V the way to the eye; t seconds (starts again every ten minutes). It returns light already times its cover, and the cover: cover 0 is pure light
+const NOISE = `
+fn fxHash(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx)*0.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+fn fxNoise(p: vec2f) -> f32 { let i = floor(p); let f = p-i; let u = f*f*(3.0-2.0*f); return mix(mix(fxHash(i), fxHash(i+vec2f(1.0,0.0)), u.x), mix(fxHash(i+vec2f(0.0,1.0)), fxHash(i+1.0), u.x), u.y); }
+fn fxCloud(p: vec2f) -> f32 { return fxNoise(p)*0.55+fxNoise(p*2.13+17.7)*0.29+fxNoise(p*4.31+5.2)*0.16; }
+fn fxLine(p: vec2f, a: vec2f, b: vec2f) -> f32 { let q = p-a; let d = b-a; return length(q-d*clamp(dot(q,d)/max(dot(d,d),1e-5), 0.0, 1.0)); }
+`;
+const SWAY = 'fn fleetSway(p: vec3f, A: vec4f, t: f32, much: f32) -> vec3f { let k = max(p.y, 0.0); let s = much*k*k*0.012; let q = t*1.9+A.x*0.7+atan2(p.z, p.x)*1.3-k*0.35; return p+vec3f(sin(q)*s, sin(q*0.7)*s*0.35, cos(q*0.83)*s); }';
+let noise = null;
+
 /* host: see index.html. Metres and radians; a shape's +x is ahead, +y up, +z starboard, and y = 0 is the waterline.
    geometry  a BufferGeometry with normals; a 'color' attribute, if it has one, multiplies color
    color     [r, g, b], linear light, 0 to 1      emissive  [r, g, b], light of its own, 1 is bright by day and by night
    max       the most at once                     opacity   below 1 it is drawn see-through
    ride      'tilt' leans with the waves (ships), 'up' only rises and falls (tentacles, shots), 'drape' lies on the water vertex by vertex (shadows, rings, the rogue wave)
+   fx        WGSL that paints the shape itself instead of color and emissive, see NOISE   front  true draws only the side that faces the eye   sway  how much it writhes, more the higher up
    length, width  how much water a tilting thing rests on   lift  metres added to every height */
-export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1 }) {
+export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0 }) {
   const { T, tsl, U, sea, scene } = host, { attribute, wgslFn, wgsl, sampler, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
   const g = new T.InstancedBufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); if (geometry.index) g.setIndex(geometry.index);
   const data = new Float32Array(max * 8), buf = new T.InstancedInterleavedBuffer(data, 8); buf.setUsage(T.DynamicDrawUsage);
   g.setAttribute('iA', new T.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
   const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), p = attribute('position', 'vec3'), mode = float(['up', 'tilt', 'drape'].indexOf(ride));
+  const body = sway ? wgslFn(SWAY)({ p, A, t: U.W.y, much: float(sway) }).toVar() : p;
   const seat = seatOf(host, A, p, vec2(length / 2, width / 2), mode).toVar();                                    // kept, so that the waves are read once per vertex
-  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, transparent: opacity < 1, depthWrite: opacity === 1 }); m.fog = false;
+  const m = new T.MeshBasicNodeMaterial({ side: front ? T.FrontSide : T.DoubleSide, transparent: !!fx || opacity < 1, depthWrite: !fx && opacity === 1 }); m.fog = false;
   // a draped shape has its x and z in the seat already; the rest of it is the same
-  m.positionNode = wgslFn(PLACE)({ seat, A, B, p, ride: mode });
+  m.positionNode = wgslFn(PLACE)({ seat, A, B, p: body, ride: mode });
   const alb = 'color' in geometry.attributes ? varying(attribute('color', 'vec3')).mul(vec3(...color)) : vec3(...color), b = varying(B);
-  m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ sky: sea.sky, sm: sampler(sea.sky), n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
-  if (opacity < 1) m.opacityNode = b.z.mul(opacity);
+  if (fx) {
+    noise ??= wgsl(NOISE); m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor;
+    const f = wgslFn(`fn fleetFx(p: vec3f, A: vec4f, B: vec4f, w: vec3f, N: vec3f, V: vec3f, t: f32) -> vec4f {${fx}}`, [noise])({ p: varying(p), A: varying(A), B: b, w: positionWorld, N: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), V: cameraPosition.sub(positionWorld).normalize(), t: U.W.y }).toVar();
+    m.outputNode = tsl.vec4(f.xyz.mul(U.ink.y), f.w);
+  } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ sky: sea.sky, sm: sampler(sea.sky), n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(varying(attribute('glow', 'float')))) : vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
+  if (!fx && opacity < 1) m.opacityNode = b.z.mul(opacity);
   const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);               // not on the mirror's layer, so never drawn twice
   return {
     mesh, max, count: 0,
@@ -88,13 +105,3 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
 }
 let water = null; export const waterOf = tsl => water ??= tsl.wgsl(WATER);                                          // one node, or a shader that uses it twice declares it twice
 export const seatOf = ({ tsl, U, sea }, A, p, foot, ride) => tsl.wgslFn(SEAT, [waterOf(tsl)])({ d0: sea.d[0], d1: sea.d[1], d2: sea.d[2], land: sea.land, rip: sea.wakes, sm: tsl.sampler(sea.d[0]), A, p, foot, ride, L: U.L, nn: U.nn, gap: U.gap, shelf: U.shelf, t: U.W.y, off: U.off, rc: U.rc });
-
-// a flat-sided shape from a list of [[r, g, b], corner, corner, corner, ...]
-export function facets(T, faces) {
-  const pos = [], nor = [], col = [];
-  for (const [c, ...v] of faces) {
-    const [a, b, d] = v, u = b.map((k, i) => k - a[i]), w = d.map((k, i) => k - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1;
-    for (let i = 1; i < v.length - 1; i++) for (const k of [a, v[i], v[i + 1]]) { pos.push(...k); nor.push(n[0] / l, n[1] / l, n[2] / l); col.push(...c); }
-  }
-  const g = new T.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)); return g;
-}
