@@ -117,6 +117,7 @@ Each thing the player meets, what it is in this world, and its last look review.
 | What | Why | Decided by |
 | --- | --- | --- |
 | Pause, tick, slider, arrow | Known at a glance; the form is ours | Team |
+| Strokes counted in fives | The game's motif: somebody is counting | User |
 | Speed and wind in a voyage | Asked for; the sailing is real | User |
 
 ## History

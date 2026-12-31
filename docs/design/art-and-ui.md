@@ -45,7 +45,7 @@ A broad pen, cut straight at both ends as if with a knife. The letters, the icon
 
 The helm is a brass ship's wheel that turns with the thumb. A page never covers a fight, and an instrument never appears on a page.
 
-One motif runs through everything: **somebody is counting** (Proposed). Strokes in fives stand on the damned sails, in the rings round the islands, on the page while a route rises and on the app's icon.
+One motif runs through everything: **somebody is counting** (Agreed). Who counts, and what for, is Open. Strokes in fives stand on the damned sails, in the rings round the islands, on the page while a route rises and on the app's icon.
 
 ## Shapes
 
