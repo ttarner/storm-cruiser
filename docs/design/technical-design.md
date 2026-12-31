@@ -9,7 +9,7 @@ What exists, what the roguelite needs, and where it will hurt. Read from the cod
 - Three craft: `cruiser`, `sail` (windsurfer), `yacht` (sailing boat).
 - Twelve islands on a fixed 1024 m map, with grounding, plants and shadows.
 - Three cameras, with a **true isometric one already built** (35.26° above the horizon).
-- Three art styles, sound made in code, a chart, touch and keyboard controls, install and offline use.
+- One painted style, sound made in code, a chart, touch and keyboard controls, install and offline use.
 - Quality levels from low to ultra that step down by themselves. Phones start on low.
 - Tools: `physics.js`, `shoot.js`, `sail.js`, `tickets.js`.
 
@@ -86,7 +86,7 @@ The tools render in software and say nothing about frame rate. These numbers can
 
 - `tools/run.js`: plays thousands of voyages in Node with simple players (straight ahead, every island, waits for experience) and reports length, islands visited, level reached and cause of loss.
 - `tools/route.js`: builds 1,000 seeds and counts rejected routes.
-- `tools/shoot.js`: gains a scene with enemies, shots and the storm, so readability can be checked in every style.
+- `tools/shoot.js`: gains a scene with enemies, shots and the storm, so readability can be checked.
 
 ## Risks, worst first
 

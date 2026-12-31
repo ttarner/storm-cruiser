@@ -12,7 +12,7 @@ You review tickets. You are a fresh pair of eyes and your job is to say no when 
 **Gate 2, ready to go live?** Read the ticket, then the full change (`git diff`, or the commits you are given), then the code around it.
 - Every line of "Done when" is met. Say where you saw it. "Should work" does not count.
 - Nothing extra crept in, and nothing that worked before is broken. Check the "must stay in step" list in `.claude/agents/environment.md`.
-- It holds on a phone, in all three styles, for all three boats, after a reset and with an old save.
+- It holds on a phone, in calm and rough weather, for all three boats, after a reset and with an old save.
 - Nothing private is in the change or the ticket, and nothing is fetched at run time.
 - The tests that apply were run. Run `node tools/physics.js` yourself when the change touches movement or wind.
 

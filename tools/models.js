@@ -1,7 +1,7 @@
 // The big models of game/models.js: their numbers, and pictures from the voyage's camera in its own weather, in tools/out/. Each run opens one page; about a minute at most.
 //   node tools/models.js check              triangles against the budget, finite places, colours and normals, sizes. No browser
 //   node tools/models.js shoot [sheet ...]  sheets: galleon ghostship finds market (close), sea (true size), shipyard crystals bones (close, on a real island), isles (true size). Default: galleon
-// True size is 8 pixels a metre, as on an upright phone. STYLE=real|ink|paint, HEAD=radians turns the models of a sheet
+// True size is 8 pixels a metre, as on an upright phone. HEAD=radians turns the models of a sheet
 const { open, OUT } = require('./lib'), fs = require('fs'), path = require('path');
 const load = f => import('data:text/javascript,' + encodeURIComponent(f));
 async function check() {
@@ -39,7 +39,7 @@ async function shoot(names) {
     };
   });
   say('ready'); for (const n of names) {
-    const up = await p.evaluate(([s, h]) => window.sheet(s, h), [SHEETS[n], +(process.env.HEAD || 0)]), png = await p.evaluate(st => __qa.shoot({}, st, null, 'iso'), process.env.STYLE || 'paint'), file = path.join(OUT, `models-${n}.png`); fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64')); say('drawn'); console.log(file, up ? `ground at ${up.toFixed(1)} m` : '');
+    const up = await p.evaluate(([s, h]) => window.sheet(s, h), [SHEETS[n], +(process.env.HEAD || 0)]), png = await p.evaluate(() => __qa.shoot({}, null, 'iso')), file = path.join(OUT, `models-${n}.png`); fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64')); say('drawn'); console.log(file, up ? `ground at ${up.toFixed(1)} m` : '');
     if (!await p.evaluate(() => !!__qa.host.frame)) { console.log('FAILED the frame of the sheet was dropped, see the page errors'); bad++; }
   }
   clearInterval(stop); const errors = [...g.errors, ...await p.evaluate(() => __qa.errors.map(String))]; if (errors.length) { console.log('FAILED', errors[0]); bad++; } await Promise.race([g.close(), new Promise(r => setTimeout(r, 3000))]); return bad;

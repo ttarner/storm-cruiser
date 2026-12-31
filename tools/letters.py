@@ -1,0 +1,121 @@
+"""The game's own letters and icons. Both are lines followed by one broad pen and then cut straight, as with a knife, so they look like the work of one hand.
+    pip install fonttools shapely svgelements brotli
+    python3 tools/letters.py          writes the font into index.html, and the icons into index.html and game/icons.js
+    node tools/icon.js                then draws icons/*.png from icons/icon.svg, which this tool writes too
+    python3 tools/letters.py sheet    draws them all to tools/out/letters.html, to look at
+A letter is a list of pen lines, y down, 0 on the line the letters stand on, small letters 500 high. An icon is drawn in a box of 24 by 24."""
+import base64, io, json, math, os, re, sys
+from shapely.geometry import Polygon, MultiPolygon
+from shapely.ops import unary_union
+from svgelements import Path, Move, Line, Close
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+LETTERS = {
+ 'a': 'M110-478 400-24M262-262C130-270 60-180 82-90 104 4 240 6 330-120',
+ 'b': 'M100-740V-70C190 14 408 6 404-236 400-470 220-500 104-370',
+ 'c': 'M376-392C310-500 80-500 80-236 80 14 300 16 392-92',
+ 'd': 'M210-740C330-650 410-470 404-236 394 10 80 14 80-226 80-470 290-500 392-330',
+ 'e': 'M96-250 340-300C380-440 250-500 170-440 40-340 60 0 240 0 300 0 350-40 386-92',
+ 'f': 'M356-650C290-740 160-720 160-560V20L120 130M50-450 330-468',
+ 'g': 'M366-410C290-500 80-500 80-262 80-50 290-40 366-170M366-476V40C366 200 170 226 70 126',
+ 'h': 'M100-740V-10M100-360C180-500 372-490 372-300V-90C372 30 330 90 270 130',
+ 'i': 'M100-478V-60L150-6M88-662 118-626', 'j': 'M124-478V60C124 150 80 180 40 140M112-662 142-626',
+ 'k': 'M100-740V-10M366-470 124-226M186-280 390-10', 'l': 'M100-740V-90C104 10 190 10 236-60',
+ 'm': 'M90-478V-10M90-370C160-500 316-490 316-320V-10M316-370C386-500 542-490 542-300V-90C542 20 500 80 444 120',
+ 'n': 'M90-478V-10M90-360C170-500 356-490 356-310V-60L406-6', 'o': 'M250-482C10-470 10-4 250 2 490-4 490-470 250-482',
+ 'p': 'M100-478V216M100-360C190-500 410-490 408-236 406 10 190 20 104-90', 'q': 'M372-478V216M372-380C290-506 74-490 74-236 74 16 290 16 372-110',
+ 'r': 'M100-478V-10M100-330C150-450 240-510 344-424', 's': 'M346-400C280-510 86-490 98-366 112-240 360-270 362-130 362 16 150 24 70-84',
+ 't': 'M56-444 350-478M196-640V-120C200 10 300 14 356-76', 'u': 'M90-478V-150C94 20 270 14 356-120M356-478V-60L404-6',
+ 'v': 'M70-478 230-20C330-150 396-310 380-478', 'w': 'M70-478 200-20 330-400 460-20C560-150 616-320 596-478',
+ 'x': 'M76-478 390-6M374-474 70-6', 'y': 'M76-478 236-130M396-478C360-240 270 0 190 110 140 180 80 180 30 130', 'z': 'M80-444 376-470 76-10 400-20',
+ '0': 'M230-640C20-620 20-10 230 2 440-10 440-620 230-640', '1': 'M70-530 180-640V-10', '2': 'M70-520C110-660 380-670 370-490 360-330 180-180 80-14L390-20',
+ '3': 'M80-600C200-680 370-640 350-480 336-380 240-350 180-346 300-350 400-280 380-160 350 20 160 30 66-60', '4': 'M280-640 60-200 410-216M290-420V0',
+ '5': 'M370-630 120-620 106-370C240-440 390-370 380-210 370 0 170 40 70-60', '6': 'M350-620C170-600 80-440 80-230 84 20 380 20 384-180 380-360 180-400 86-240',
+ '7': 'M66-610 390-640C270-440 200-240 180 0', '8': 'M230-340C60-380 60-630 230-640 400-630 400-380 230-340 30-310 30-10 230 2 430-10 430-310 230-340',
+ '9': 'M376-420C340-270 90-270 86-440 84-650 380-660 384-420 384-200 290-40 130 10',
+ '.': 'M66-34 96 2', ',': 'M66-34 92-6 40 90', "'": 'M90-700 66-600', ':': 'M66-34 96 2M66-390 96-354', '-': 'M60-236 240-256', '?': 'M70-560C120-660 330-660 320-510 310-400 200-370 196-210M182-34 212 2', '!': 'M96-700 90-210M70-34 100 2',
+}
+BIG = {  # capitals that need a shape of their own; the rest are the small letters, larger
+ 'a': 'M50-6 236-490 410-10M120-176 330-190M150-470 236-490', 'n': 'M100-10V-480L390-20V-490M50-476 100-480',
+ 's': 'M372-420C330-520 96-520 88-376 90-230 392-280 388-120 380 20 150 40 40-70M372-420 410-300', 'c': 'M396-380C330-510 70-510 70-236 70 20 310 20 410-90M210-430V-60',
+ 'g': 'M396-380C330-510 70-510 70-236 70 20 330 20 396-100V-240L250-250M210-430V-60', 'o': 'M250-486C0-470 0-4 250 4 500-4 500-470 250-486M200-420V-70',
+ 'l': 'M110-500V-20L370-24 400-90', 'b': 'M110-486V-10M40-470 230-486C390-470 370-290 220-270 420-270 410 10 220 4L60-4', 'd': 'M130-470V-20M40-476 220-486C450-470 450-10 220 4L50-4',
+ 'h': 'M100-500V-10M100-270 390-290M390-500V-60L430-6', 'k': 'M100-500V-10M376-480 124-250M190-300 400-10', 'i': 'M110-500V-10M40-486 180-500M40-4 180-16', 'f': 'M110-490V20M60-486 370-486M110-260 300-276', 't': 'M40-460 400-486M220-470C110-270 110 0 260 2 330 2 370-40 400-90',
+ 'p': 'M110-486V30M40-470 230-486C420-470 410-220 230-210L130-216', 'r': 'M110-486V-10M40-470 230-486C390-470 380-270 220-260L130-256M230-256 420-4', 'y': 'M66-490 236-250M410-490 236-250V10', 'e': 'M390-400C320-510 80-500 76-236 80 20 310 20 406-90M100-250 330-270',
+}
+def cuts(seed, deep, n=9):            # one torn edge, the same at both ends so that it can repeat
+    import random
+    q = random.Random(seed); return [(i / n, deep * (.25 + .75 * q.random()) if 0 < i < n else deep * .5) for i in range(n + 1)]
+def torn(seed, inset, deep):          # a sheet of 160 by 160: corners of 40, edges between them that repeat
+    P = []; T = lambda x, y, k: [(x, y), (160 - y, x), (160 - x, 160 - y), (y, 160 - x)][k]
+    for k in range(4):
+        P += [T(40 + 80 * a, inset + d, k) for a, d in cuts(seed + k, deep)]; e = inset + deep * .5
+        P += [T(160 - 40 + b, c, k) for b, c in ((11, e + deep * .5), (22, e - deep * .2), (31 - inset * .7, e + deep * .9), (36 - inset, e + 6))]
+    return svg([Polygon(P).buffer(0)])
+def frames():
+    from urllib.parse import quote
+    u = lambda s: 'url("data:image/svg+xml,' + quote(s, safe=" =:/,()';").replace('%22', "'") + '")'; w = lambda a, b, x: u(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {a} {b}" width="{a}" height="{b}">{x}</svg>'); g = lambda d, c, m='': f'<path fill="{c}" {m} d="{d}"/>'
+    page = g(torn(3, 2, 8), '#6e4c26') + g(torn(11, 4.5, 7), '#b08f5b') + g(torn(19, 8, 5), '#c9b081') + g(torn(27, 12, 6), '#d6c193') + g(torn(35, 17, 7), '#dccaa0') + g(torn(41, 24, 7), '#dfcda4')
+    plate = '<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dcb76f"/><stop offset=".5" stop-color="#8a6832"/><stop offset="1" stop-color="#b48a45"/></linearGradient><path fill="#0d191e" fill-opacity=".93" stroke="#150d06" stroke-width="4" d="M11 2h26l9 9v26l-9 9H11l-9-9V11z"/><path fill="none" stroke="url(#b)" stroke-width="2" d="M11 2h26l9 9v26l-9 9H11l-9-9V11z"/>'
+    brush = g('M6 9 20 3 36 6 58 2 84 5 112 1 138 5 152 3 156 9 148 13 159 18 150 23 160 31 147 35 157 42 144 46 154 53 132 55 110 59 82 55 54 60 30 56 12 58 3 48 7 38 1 28 6 19z', '#241812') + g('M20 12 90 10 90 11.500 22 14zM40 47 128 45 128 46 60 49zM100 20 146 19 146 20.500 110 22z', '#4a382b')
+    rule = g('M0 10 118 7.500 124 10 118 12.500zM300 10 182 7.500 176 10 182 12.500zM150 0 161 10 150 20 139 10zM130 10l5-4 4 4-4 4zM170 10l-5-4-4 4 4 4z', '#000')
+    grain = '<filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".03 .055" numOctaves="4" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .26 0 0 0 0 .15 0 0 0 0 .06 0 0 0 -1.500 .95"/></filter><rect width="220" height="220" filter="url(#n)" opacity=".24"/>'
+    return ':root{' + ';'.join(f'--{k}:{v}' for k, v in dict(page=w(160, 160, page), plate=w(48, 48, plate), stroke=w(160, 60, brush), rule=w(300, 20, rule), grain=w(220, 220, grain), tick=w(24, 24, g(icons()['keep'], '#000'))).items()) + '}'
+ICONS = json.load(open(os.path.join(HERE, 'icons.json')))
+
+def lines(d):
+    out = []; now = []
+    for s in Path(d):
+        if isinstance(s, Move):
+            if len(now) > 1: out.append(now)
+            now = [(s.end.x, s.end.y)]
+        elif isinstance(s, (Line, Close)): now.append((s.end.x, s.end.y))
+        else: now += [(p.x, p.y) for p in (s.point(i / 14) for i in range(1, 15))]
+    if len(now) > 1: out.append(now)
+    return out
+def pen(d, wide, thin, turn, cut):
+    c, s = math.cos(turn), -math.sin(turn); nib = [(a * c * wide - b * s * thin, a * s * wide + b * c * thin) for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))]; parts = []
+    for l in lines(d):
+        for (x0, y0), (x1, y1) in zip(l, l[1:]): parts.append(Polygon([(x + i, y + j) for x, y in ((x0, y0), (x1, y1)) for i, j in nib] + [(x0, y0)]).convex_hull if (x0, y0) != (x1, y1) else Polygon([(x0 + i, y0 + j) for i, j in nib]))
+    g = unary_union(parts).simplify(cut); return [p for p in (g.geoms if isinstance(g, MultiPolygon) else [g]) if p.area > wide * thin * .5]
+def svg(ps, dec=1):
+    f = lambda v: (f'{v:.{dec}f}'.rstrip('0').rstrip('.') or '0').replace('-0.', '-.').lstrip('0') or '0'
+    ring = lambda r: 'M' + 'L'.join(f'{f(x)} {f(y)}' for x, y in list(r.coords)[:-1]) + 'z'
+    return ''.join(ring(p.exterior) + ''.join(ring(i) for i in p.interiors) for p in ps)
+
+def font():
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    glyphs, widths, chars = {}, {}, {}
+    def add(name, ps, side):
+        q = TTGlyphPen(None); x0 = min(p.bounds[0] for p in ps); x1 = max(p.bounds[2] for p in ps)
+        for p in ps:
+            for k, r in enumerate([p.exterior, *p.interiors]):
+                pts = [(round(x - x0 + side), round(-y)) for x, y in list(r.coords)[:-1]]
+                if r.is_ccw == (k == 0): pts.reverse()
+                q.moveTo(pts[0]); [q.lineTo(a) for a in pts[1:]]; q.closePath()
+        glyphs[name] = q.glyph(); widths[name] = (round(x1 - x0 + side * 2), side)
+    glyphs['.notdef'] = TTGlyphPen(None).glyph(); widths['.notdef'] = (300, 0); glyphs['space'] = TTGlyphPen(None).glyph(); widths['space'] = (210, 0); chars[32] = 'space'
+    for c, d in LETTERS.items():
+        n = 'u%04x' % ord(c); add(n, pen(d, 118, 26, .62, 5), 26); chars[ord(c)] = n
+        if c.isalpha(): n = 'u%04x' % ord(c.upper()); big = (Path(BIG.get(c, d)) * 'scale(1.42)').d(); add(n, pen(big, 146, 24, .62, 7), 30); chars[ord(c.upper())] = n
+    chars[0x2019] = chars[39]
+    b = FontBuilder(1000, isTTF=True); b.setupGlyphOrder(list(glyphs)); b.setupCharacterMap(chars); b.setupGlyf(glyphs); b.setupHorizontalMetrics(widths); b.setupHorizontalHeader(ascent=820, descent=-240)
+    b.setupNameTable({'familyName': 'Storm Log', 'styleName': 'Regular'}); b.setupOS2(sTypoAscender=820, sTypoDescender=-240, sTypoLineGap=0, usWinAscent=900, usWinDescent=300, sxHeight=500, sCapHeight=720); b.setupPost(keepGlyphNames=False)
+    f = b.font; f.flavor = 'woff2'; o = io.BytesIO(); f.save(o); return o.getvalue()
+def icons(): return {k: svg(pen(v, 3, .9, .7, .12)) for k, v in ICONS.items()}
+
+if __name__ == '__main__':
+    F, I = font(), icons(); uri = 'data:font/woff2;base64,' + base64.b64encode(F).decode()
+    if sys.argv[1:] == ['sheet']:
+        os.makedirs(os.path.join(HERE, 'out'), exist_ok=True); face = f'<style>@font-face{{font-family:SL;src:url({uri})}}body{{margin:24px;background:#d8c59b;color:#2a1e17;font:30px SL;width:900px}}svg{{fill:currentColor;margin:4px}}div{{margin:8px 0}}</style>'
+        t = ''.join(f'<div style="font-size:{s}px">{x}</div>' for s, x in [(110, 'Storm Cruiser'), (56, 'The ghost ship is sunk'), (40, 'Paused Settings Voyage Free sailing'), (30, 'Level 12 Your ship is lost'), (24, 'Floating market. Cursed island: replace which skill?'), (30, 'abcdefghijklmnopqrstuvwxyz 0123456789'), (30, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')])
+        for s in (64, 28, 19): t += '<div>' + ''.join(f'<svg width={s} height={s} viewBox="0 0 24 24"><path d="{d}"/></svg>' for d in I.values()) + '</div>'
+        open(os.path.join(HERE, 'out', 'letters.html'), 'w').write(face + t); print(len(F), 'bytes of font,', sum(map(len, I.values())), 'of icons')
+    else:
+        S = icons()['boat']; hand = ''.join(f'<path transform="rotate({a * 45})" d="M-9-150-15-196l3-30h24l3 30L9-150z"/>' for a in range(8))
+        open(os.path.join(ROOT, 'icons', 'icon.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="a" cx=".5" cy=".36" r=".8"><stop stop-color="#1d474e"/><stop offset="1" stop-color="#050e13"/></radialGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ecd094"/><stop offset=".5" stop-color="#9a7437"/><stop offset=".75" stop-color="#d0a860"/><stop offset="1" stop-color="#664a22"/></linearGradient><clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath></defs>\n<g clip-path="url(#c)"><path fill="url(#a)" d="M-128-128h768v768h-768z"/>\n<g transform="translate(256 256) scale(.95)"><g fill="#c79c54" stroke="#120a04" stroke-width="7" stroke-linejoin="round">{hand}</g><circle r="146" fill="#0a1519" stroke="#120a04" stroke-width="50"/><circle r="146" fill="none" stroke="url(#b)" stroke-width="36"/><path fill="#ecdfbf" transform="scale(9.4) translate(-11.500 -12.500)" d="{S}"/></g></g></svg>\n')
+        q = os.path.join(ROOT, 'index.html'); s = open(q).read(); s, n = re.subn(r'(/\* letters \*/).*?(/\* end \*/)', lambda m: f'{m[1]}@font-face{{font-family:"Storm Log";src:url({uri}) format("woff2")}}{m[2]}', s, flags=re.S); assert n == 1, 'no place for the letters in index.html'
+        s, n = re.subn(r'(/\* frames \*/).*?(/\* endframes \*/)', lambda m: m[1] + frames() + m[2], s, flags=re.S); assert n == 1, 'no place for the frames'
+        s, n = re.subn(r'<path data-i="(\w+)"([^>]*?) d="[^"]*"', lambda m: f'<path data-i="{m[1]}"{m[2]} d="{I[m[1]]}"', s); s, k = re.subn(r"/\*(i:\w+)\*/'[^']*'", lambda m: f"/*{m[1]}*/'{I[m[1][2:]]}'", s); open(q, 'w').write(s)
+        open(os.path.join(ROOT, 'game', 'icons.js'), 'w').write('// Made by tools/letters.py from tools/icons.json: change them there. Shapes to fill, in a box of 24 by 24.\nexport const ICON = {\n' + ''.join(f"  {k}: '{v}',\n" for k, v in I.items()) + "  none: '',\n};\n"); print(len(F), 'bytes of font,', n, 'icons in the page and', k, 'in its script')

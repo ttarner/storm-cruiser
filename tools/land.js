@@ -2,7 +2,7 @@
 //   node tools/land.js check      heights, the sliding map, free(), one set() overtaking another. About a minute
 //   node tools/land.js grow       repeated set() leaves nothing behind
 //   node tools/land.js pictures   tools/out/land-*.png: the voyage camera at islands far north, some of them on the edge where the map repeats
-//   node tools/land.js pictures '{"weather":"Gale","style":"real"}'    warm = frames of 0.1 s run first
+//   node tools/land.js pictures '{"weather":"Gale"}'    warm = frames of 0.1 s run first
 const { open, OUT } = require('./lib'), fs = require('fs'), path = require('path');
 // islands every 160 m on alternate sides of the lane, x = 36, and one on each edge where the map repeats: z = -512, -1536, -2560 and -3584
 const isles = [{ x: 100, z: -2900, r: 30, h: 12, seed: 5.5 }, { x: 78, z: -512, r: 26, h: 9, seed: 91.2 }, { x: 0, z: -1536, r: 20, h: 5, seed: 17 }, { x: 84, z: -2560, r: 34, h: 14, seed: 230.7 }, { x: -20, z: -3584, r: 28, h: 10, seed: 61 }];
@@ -52,7 +52,7 @@ async function check(p) {
 async function grow(p) {
   const d = await p.evaluate(async isles => {
     const q = window.__qa, { land } = q.host, { dev } = q.maps(), live = { b: 0, t: 0 }, wrap = (n, k) => { const f = dev[n].bind(dev); dev[n] = o => { const x = f(o), kill = x.destroy.bind(x); let gone = false; live[k]++; x.destroy = () => { if (!gone) live[k]--; gone = true; kill(); }; return x; }; }; wrap('createBuffer', 'b'); wrap('createTexture', 't');
-    const out = [], shot = async z => { land.follow(z); await q.shoot(q.presets['Trade wind'], 'paint', [36, z, -1.57], 'iso'); }; for (let i = 0; i < 5; i++) { await land.set(isles.map(o => ({ ...o, seed: o.seed + i }))); await shot(470); await shot(-2850); const m = q.renderer.info.memory; out.push([live.b, live.t, m.geometries, m.textures, q.maps().isles.children.length]); }
+    const out = [], shot = async z => { land.follow(z); await q.shoot(q.presets['Trade wind'], [36, z, -1.57], 'iso'); }; for (let i = 0; i < 5; i++) { await land.set(isles.map(o => ({ ...o, seed: o.seed + i }))); await shot(470); await shot(-2850); const m = q.renderer.info.memory; out.push([live.b, live.t, m.geometries, m.textures, q.maps().isles.children.length]); }
     land.free(); return out;
   }, isles);
   ok('set() again and again grows nothing', d.slice(3).every(r => r.every((v, i) => v <= d[2][i])), 'buffers, textures, geometries, textures of three.js, islands: ' + d.map(r => r.join(' ')).join(' | '));
@@ -63,14 +63,14 @@ async function pictures(p, o) {
     const png = await p.evaluate(async ([isles, x, z, o]) => {
       const q = window.__qa, { host } = q, { K, camera, aim } = host; await host.land.set(isles); host.land.follow(z + 40); host.land.follow(z); host.land.follow(z);
       host.frame = () => { const s = Math.asin(1 / Math.sqrt(3)), d = 100 / (2 * Math.tan(camera.fov * Math.PI / 360)); aim.set(K.x, .5, K.z - 28); camera.position.set(K.x, .5 + d * Math.sin(s), K.z - 28 + d * Math.cos(s)); camera.lookAt(aim); camera.updateMatrixWorld(); };      // as in game/voyage.js
-      host.borrowView('iso', 100, true); return q.shoot(q.presets[o.weather], o.style, [x, z, -Math.PI / 2], 'iso');
+      host.borrowView('iso', 100, true); return q.shoot(q.presets[o.weather], [x, z, -Math.PI / 2], 'iso');
     }, [isles, x, z, o]);
     const f = path.join(OUT, `land-${name}${o.name}.png`); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); console.log(f);
   }
 }
 
 (async () => {
-  const mode = process.argv[2] || 'check', o = { weather: 'Trade wind', style: 'paint', name: '', warm: 4, w: 760, h: 480, quality: 'medium', ...JSON.parse(process.argv[3] || '{}') }, see = mode === 'pictures';
+  const mode = process.argv[2] || 'check', o = { weather: 'Trade wind', name: '', warm: 4, w: 760, h: 480, quality: 'medium', ...JSON.parse(process.argv[3] || '{}') }, see = mode === 'pictures';
   const g = await open({ width: see ? o.w : 200, height: see ? o.h : 140, qa: { manual: true, dpr: 1, sky: see ? 2048 : 512, steps: see ? 16 : 4, vol: see ? 32 : 8, rings: see ? 200 : 60, segs: see ? 280 : 80, dt: .1, craft: 'yacht', warm: see ? o.warm : 1, gfxSet: { quality: see ? o.quality : 'low' } } });
   await g.p.waitForFunction(() => __qa.shoot, null, { timeout: 45000, polling: 100 });
   await (see ? pictures(g.p, o) : mode === 'grow' ? grow(g.p) : check(g.p));

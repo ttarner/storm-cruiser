@@ -4,7 +4,7 @@ What the game is, what has been decided, and what is still open. One page per sy
 
 ## The game today
 
-An open sea you can sail freely, in a browser or installed as an app. Three boats (cabin cruiser, windsurfer, sailing boat) with their own handling, wind that shifts and gusts, seven kinds of weather up to a 13 m swell, twelve islands, three art styles, sound. There is no goal, score, enemy, save or progress yet.
+An open sea you can sail freely, in a browser or installed as an app. Three boats (cabin cruiser, windsurfer, sailing boat) with their own handling, wind that shifts and gusts, seven kinds of weather up to a 13 m swell, twelve islands, one painted style, sound. There is no goal, score, enemy, save or progress yet.
 
 ## What it becomes
 
@@ -59,7 +59,6 @@ How to take part, and the licence, are in [CONTRIBUTING](../../CONTRIBUTING.md).
 
 Ordered by what blocks work first. None of these blocks milestone M1.
 
-1. **Free sailing:** stays as its own mode? Suggested: yes. Until this is settled, keep it working.
-2. **Main style:** Painted as the main one, the others only readable?
-3. **Windsurfer:** playable, a secret unlock, or only in free sailing?
-4. **Who the player is:** the ship itself, an unseen captain, or a spirit?
+1. **Free sailing:** how much it should share with the voyage. It stays a mode of its own, with the sailing boat as the first boat (Agreed).
+2. **Windsurfer:** playable, a secret unlock, or only in free sailing?
+3. **Who the player is:** the ship itself, an unseen captain, or a spirit?

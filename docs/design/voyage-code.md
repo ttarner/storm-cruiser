@@ -66,7 +66,7 @@ Also on `host`: `borrowView(view, tall, lead)` and `borrowQuality(level)` change
 
 ## The screen
 
-`game/screen.js` builds everything the player reads and presses in a voyage. It makes its own elements and styles, so `index.html` stays as it is, and it knows nothing about the sea.
+`game/screen.js` builds everything the player reads and presses in a voyage. It makes its own elements and styles, taking only the shared pages, plates and coins from `index.html` and the shapes in `game/icons.js`, and it knows nothing about the sea.
 
 ```js
 screen = createScreen(document.getElementById('ui'), { again(), leave(), pause() })   // the pause menu itself belongs to the page

@@ -144,7 +144,7 @@ The storm cannot be fought before the last route. Until then it can only be outr
 
 ## Between voyages (Agreed)
 
-Sinking loses the voyage's skills and levels. **Shards** brought to the end of a voyage are spent at the harbour. **Open:** whether some are kept when the ship sinks.
+Sinking loses the voyage's skills and levels. **Shards** brought to the end of a voyage are spent at the harbour. **Agreed:** if the ship sinks, all of them are lost.
 
 - **Mostly unlocks:** ships, skills that can then appear on the cards, new kinds of island.
 - **A few small permanent upgrades,** such as a little more hull. Players should win because they got better, not because they played longer.

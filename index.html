@@ -7,158 +7,161 @@
 <meta name="description" content="Drive a cabin cruiser or sail through calm dawns, gales and thunderstorms on a real-time 3D ocean.">
 <meta name="application-name" content="Storm Cruiser"><meta name="apple-mobile-web-app-title" content="Storm Cruiser">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0c2436">
+<meta name="theme-color" content="#06141a">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer and a sailing boat you sail with real wind and sail forces, by keyboard or touch. Switch the art style between realistic, bold inked comic and dark hand-painted fantasy at any time. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
+<meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer and a sailing boat you sail with real wind and sail forces, by keyboard or touch. Dark hand-painted fantasy look. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
 <style>
-:root{color-scheme:light;--paper:#fff;--ink:#14262e;--soft:#51646c;--line:#14262e2e;--land:#f8dc82;--shoal:#c3e6f2;--mag:#ad1f6b;--on:#fff;--edge:1px solid #14262e24;--cast:0 2px 10px #06182040;--r:12px;--g:16px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--gap:0px;--sb:calc(env(safe-area-inset-bottom,0px) - var(--gap));--sl:env(safe-area-inset-left,0px);--old:"Hoefler Text","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif}
-:root.night{color-scheme:dark;--paper:#0f1d24;--ink:#dfe9ea;--soft:#9db0b6;--line:#dfe9ea2e;--land:#6d5a22;--shoal:#1b4a5b;--mag:#ff7ab8;--on:#2a0718;--edge:1px solid #dfe9ea24}
-:root.paint{--paper:#cdb98f;--ink:#1d130c;--soft:#45311e;--line:#1d130c4d;--land:#93794a;--shoal:#97a793;--mag:#741a0e;--on:#f3e4c4;--edge:2px solid #6b5228;--cast:0 5px 16px #0009,inset 0 0 16px #3a230d38;--r:9px}
-:root.paint.night{--paper:#1d1a1c;--ink:#e6d7b3;--soft:#b3a282;--line:#e6d7b340;--land:#6d5732;--shoal:#243c3d;--mag:#e08a4a;--on:#1c0f08;--edge:2px solid #86693a;--cast:0 5px 16px #000b,inset 0 0 16px #0007}
-:root.paint:not(.night) #ui [id=vs]{--bad:#8a1a05}
-:root.ink{--paper:#fff3d6;--ink:#170612;--soft:#5c3b47;--line:#17061255;--land:#ffb838;--shoal:#5fd0c4;--mag:#c8102e;--on:#fff3d6;--edge:3px solid #170612;--cast:4px 4px 0 #170612;--r:5px}
-:root.ink.night{--paper:#26102e;--ink:#ffe9c9;--soft:#d3aebd;--line:#ffe9c955;--land:#a8481c;--shoal:#2c5f7a;--mag:#ff6a3d;--on:#220712;--edge:3px solid #0a0310;--cast:4px 4px 0 #0a0310}
+/* The interface is one cursed ship's log. Pages: torn parchment, ink, for menus and choices. Instruments: brass rims on a dark ground, for everything at sea.
+   Red is only danger, green only the player's magic. Letters, icons and frames are made by tools/letters.py */
+/* letters */@font-face{font-family:"Storm Log";src:url(data:font/woff2;base64,d09GMgABAAAAABDIAAoAAAAAHDQAABB8AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgWYKrxCkJgE2AiQDghwLgRAABCAFZgcgG4cVM9LrUcsB8j8TbGPcJRIdGinSUFzJht897HWnkJPBp+HpWv+W1SqQP+kv3rJdT22ewB88kSd16mQ1R8wB+ilsE3B8z30lW0LQj/9NPyDNSrvrqdwbsxIxSFLyakRLKjYzp4T28Uw+flYQB7eDBhRSSqHHkv//a62+i/5FLYk3iI0SV+zPrKOSmMYs+nfR5glOJ0UzaXtodDqlEkojEzI2Rqo/dtIawyEojo75VQAlv8ypaGAv3QWQ4F8Cy7u0LcUdM2FQNm9sBumtywbIyRMo3GKT6Za45ed/8PYHk7oOz8SZjZZWY2PaOn5iSy/Zl8vtw3g6rdv9HtpMKWMAqDczN6DFh4fUXBSc1PjolicQ+duufUpaVl5RWVWdramtq88xZAFBMVy+0F9S9hzQMnIKSipqDjW0dPQMuKMs3vnkKTMfoB9jjMHHsNjJy0hKyxRLDmWJc9KHRWK49mToOBZDdodnyeOTFGE9J7NlNNaq9lK3kXsTdm4pVRdBRhoafhDa62yCPM6tytzMZl7qR7lezrrLizAsct/PrOuWgW7eZKrdcPTczoUUgCgh0G70iu/KAxIM2dfbQkxc07l8esWHKTdWeFYAQrzWFBI+1+aU0LSlPF7VMUNZBqeNJ1knxgvPZqbvQnsVIoUtUgxPcq9ASX9JroZsF3suqQX7nOlFlDGYg+rqEpoq81rttJMz805CAh5kfhETSaTzEFjvgpavEsyQiRCRlegzNscRZTjrXzMwy0NEpnJD7PNoTuG6I3D2F1XbJ4qt+blnMwcykNO10Etyn4MTZqK5RETc9u3qcIVHTQfbN1ICyjlZz4mxvzO0+7Pg0kgaUtpDe3xTAcbM9xAZEcUFSpGCFXqQkN0M+cDGdDJyKVY7W4rtZ+5A/xJRtvBXh0HzpdBJwCt007E+EqJzvtGSx05gGyk3b2LVo6nlyKSlaXZpLyYbPstNc3xkiTRL2cXVcjUk0ivP7j9R60hhVo70oPHZYkhSk/FGRoh9TJ8ZD4yGeC/VWnrrVk9C8xBOrOmZ/p+SH0KG/+mfFiGOlZczQ2ygiRL6e3J73P+IT+91V9nV6hhNTds1/VqTuPs99kJvkjoiE9Zc6f2h1w8VNukFtZ9Cr3Ws0O3CFNmbzGk6+n5iq0iXT9psaa9vueeQ6E5h5iAh0lgTyTrJfdUX1apiQ93jwcwNOpNlrFZJ1HxEUqbsE3Wye/A9bzh+BeRNmU4mI/conDQGObOM8dCzOWvQQT3Pw32+DhiXQCfBTbGLFySY2agh2ZzcjLRHRpaZw96/ipmT09oylJvE/qoabPVE8Z6mkFicpwnkpg9CYSqx4us+ZQ7c6JwKnPXt1l/HUkjqq/W8Yt3kpHy2XFup+U7E7UUvcsUfNQm5z9OBoAwwWwck0Wx/4UFPlm5VDMnWZ/wRG8ycUicJtJBSJg9P+oUoo9oe29nMtpzSCTPQTevOg2idH/IJHoQoNpj5molESDHvALN8bvAg0snlm+B7hni95H5cUgizbbv6CmeathuSWHXrMv3dcMlPX8cRWym5EQGcvfAbUjO/OtRGsmlCbR1WpJHbkJ3BdgAY3VNtteaylteDh+FVpiYmEiwL33KCwUmk9T1YLaFilJuh3kchP5029OT1oiImlTcTKCRx+IRbQ2wivbneE40mZHtjPB6yHqyhEFlyYm+LSL3/EKig33zWMQr+Qt+9emQU2X+fWfuq6/Rgw1v55kcvNwMxUcbwus8G9eJW4UntBXsKaQS2IqKnZHwiQHdOa0upWeDZxUJmTorXg/ap5S7XE1JesADO0shNJxM47/j84ycFQ8Gs1/i8ZFCkIywCT7Ga4d2I1yVmQKmtTEWSolbZzA5WcDB4WG9fXAHduLVCKXUR2DaT1OL35KVCvRpa7I0io3/i0Tlx/5rHYzQdU6Y3t0651DlduxU6DDs5E3U+6Ru9ymjTGJjp/f1hgOeNMqzug8XlLRF1FQkWVSMnirTcB0+0dBdBO5ttuSAfK1umdhoToUQ+pk+7/Bkv+H3uUkuhzl4xY9p8ZQdOudN5npJfETWRfpb+T9JdIRu0Ns8OaFc3KqNTUDjj2TDBHn8DhXU7coQZrar8iIJZhbK60s89YF0Lnmf1/ywcQxKWPLEqNMCQb6vxZvvuWQsY2hvA/eXmycIABYHChcQFxHRoXRPSa5lkwtRfDFAHTS0kT3C+nfwm2yIJZFslgS+XNJaLWSNVSTQMwRF6iigUf8LIMxspD+Obqo21/+qhmzzeI2Xuq+B0GHaK59oxXklvQPAGxIfL0UhbgLDZVTBSbK2IEsuOb8cmlRGyiNXbT6w5mj2+aKR/tOIgDYVxSvv+JJDvEpFnzBv2qFZkabxOZhgkux6ciKPwWga9Jfphml+kAENgihixS6PqvJ1T1gVpzfqpcq8mhRjwi5y54wF62vM/Hotv3K7/c4ueS890aHeQqGKSmCjMKghwUn6raEqe63Dnqomema7+uOfi9h3ULgcucOwZraFxa9T4RwaXvb72nNdk84nmEyeHyM5XcNn/syfN43Zx2ZWNocXmE8wnRlbGtFNBfLG9jN5upiTxZr0Nv9CZKiVQeEXS665snu+MQmx+OF8zv0blhLlWpllIvtiAXPvwXA53hke1PEvptVNvoHXdOxEvlr3X03eqPP/3Srpr/MYcQ3CRg4NZdXDGHIQic27EEKFM5jwLYaj8wOwynCS+jEIim3bKu4JAoXfFQikVhcQ8I1L1moKxGBIhAn8UAsepozH7cAwRDLMwZHQsvfELQ0Z3g2AhU+9rxY/gWixNlQUtNhW7t8qCUKiP0zHiJqB3WskexCGJhcqkUZez8Db1PFMZ5KCDZt2vmhvAoICv9Goa9qpWZyKeaVTEZt5/FSfxi+wN95rkDvWCSJ3d4VTLuNgdvYY7RjKZe1uuJ+ilKwMUFv00OYh6jbl5koUECm+Hd5ZN5F/J9yHHOyHH44nJ5VbfSAmdi6lgT1GoKKcBiVJUj2LIPSuzUOI9d+EY4gFs20+j8LRuIVeGQrsFBArB/x9KfmkNMWQUMUjPE+EnTTEdnkzPzBeNgpgToEjaT4oX9PLXJrB1QeqnAALWw650VzkQBOIYAsytGlJMC7qjhRgy1QLbc4aJ+48AFF4027kbuebN53UBK4bIb5LMuFD8Ku85GBKynPMVBwc2ViXUKsoUaYQgxGR9E8mmQo7L1+DVtLX8MvHWbFPK8Ci4/VkTEnbxq6FQsmXaAJ1G0oO7o+Z/jmQxAWe8yfAuojtnu5yTP2oo9BKNPfzQRM3IBo57WmSpOIbMGcSx9zrK4yRW6m70hAY/byCGOmuE1OnQF5R0E1/R3vPAYpI/Kz84VV+axmxQx8iSwZXnkuDEXPeX/XQ5XRp8msH/RVii0O6re9TLZnpPX6x3AMeQQY8LGDKf3J2IBtQT/XWbCh0yJ7B7n3/v7crz1+LZHbNaOX0/XvT5HOh9/X4RF7sJLX/03XHmxZ0q85oQ1EdxmywnWU7cGCZj7BcyRcz9Kzt5DRaTHoUPhclYG0Xsu91IK+AHf9C6SdR+/dOMYXQpZIgY2M+l3loTOM1EGFulNgL3nyaHQQKFO7dn2WI1vLYJ6bVW5E9w5mVM6TBeWWi0mrZBdCx2oZUK5FvJwfen74JOswfHEEpols288osuEqBcafUj134xy6zmpWMYefDORSTliZPPQeakfiu1GzNz1DTZd9uQKtg6q/Zrv/TPmxyAR5zTbfzAtEopK8UKtEXEyJ1rqBKT3riKsQv3ehWzSVI/z30LR+LSHFQGqJvTtlCTXor4gm+KkK600gjav6iYCjMwlBtcfW4fCol956QpsbU/1FJ07YL12Ky8ARmj1H+3czaFSwUep7bfe0/gSsarpzlU5TXXYBDXl63fUzVPUr9vIU/lNIBCW6mf1kBsW5NcERA7YcscycOSsC3Q0QuF9tBRTB7UgxJHTaxK5nMrxchUYinJYQ/ZYEkYgmOydMuMeu+Z5VXFSc9X3kqW+bwoKQ6sJ4msawUHMCRiTYS4wE9BTjLZ3gZWFLdsRyHRxiHpd/Xmbd+MCiYSyfHsj2ye3TAKifHGCwhgURpS4dFt3EardkwX8vw1ZL7t4lakT67hUdj2w6eMVh3d6tHDX/++5sz/e2A6HKgOOuyTmsj+SdSg8OdCAoVF9BUCRt1LSil6CwkIzIhQLL1cYlUjt9XkYAhUK45hyJ8XbD6lw0NFBTiGjILTNiiMTQnKds5nwjI9gSRil0QN92DnGRedARxrDNG18vsDJhvngmEcQ8gF5jMDJoUUHQve1IDhzzui/TiWkDaG9JoMUaBAERgVhQznu48tCdtTQok9dZ8hQHr8f9FTJmFIyRrBPpuj1Bz9NWk5nGneU/yLVlzCkELf/lvMOXaPw4HzidlPFnwe5tAPDJ5D4ZJP0x7CeWR1HfuBV/91+OBNNjCH8BM+GPI07WLiUQxp3L3bHET1Rk2OL282ROHC608wjYNwMHFz1E8ChY6zXRoWa1G4sRo4Dn9AakYxXe03HY4h829cDQDtL1BIGFrZbyMERi978DR02EGAeWsxBB90m4/h59juATezR5pwILXU2bb0L/IsPxA7fh4KY09pbZv7jbieFRf9RyaiMK7X0EnDU/1y5o4Y50trj72dBYPFFRVEtiCKQCFGgNMTphbj4O7Pp1FEyZPIQku+B/9RGBFBQyFhQ3ue6FVIhpPeXt51FAz2oZDQuKlJD2/+gY9Ltzml9Nu/vBhIJrWOf2m8uwehdQprDFFdZOj2iBlPBZFdJI2HIFFioWWBr8V3dhHXjQ4QKJxevdeUUPdP7zCtjHp5CQHkMMU2lzT5FDuNo5wya0AWgEJ9TDJF15RcYwOpSTf9eFxflaHQzHBkxLC/208jFLJ/goqCoaVkOctztj25ObPoD7gsy7SIKthrVhBQsFRljkKi2Gm4PEGbGWzL4+VBigWPxYKmEiHlDfAJ97KTz+BtcZnIyeUTKDSfGbwnrDdtPSFwRCEI/RUn5sTzQmVMPpP/mCOxwBxb0tLaoTWXi6Q/Wbv6wPAVy32NyZZ5tzRd0IY7V2r/T4ZQfxyzLNsTGdea/sgyvj5uEvB8uw0krUuM6K4+Y1oYUBoq6EAhwbVv00uk2XYSEw01XeksqRz5cKsFqdt68RJIcjg8sv2UtPQqaFai8DQKQUzHP5kECsPQLjDtBQqt84mnVmBbcVpCWn21gsCAbWXVT3sE7CVmY3Waq0Q694uIzWqcp2yzE7ZrLdAGRBVDFoFPo2vmlrBltJd83VTWfJ813NtIx4kat5HuocbxXw0plBcAAPA8468btbzd/3MpMygPAQAUQNYzfY/NuiWeATs9b7iXxd9746Or+ATYkQ8DJxJOYSpuYhEI7MB5TME1NOMcxmMzzWLgESMNaUhG0NIJDbkM/pTFyMVuioCDB1hOVA35mv1qjriAEszGXZzCRVzCYdxDJ25RMyPvYJQtBstpUEM2xRo8xyS6yUlcvYQhV06i+K0JF/GczjPSGTc4EuKGbR9iJH0UacRQXzliEAMoU5CBb6CCyFqNJwEjO0mWG2CiuKlGvAYzYIK2IAMOcNPVV9VWuMiriv/Ve3ugA/WgClBKBXAB8k0pBlpQ+Kw0gHKQGzN9CvAA) format("woff2")}/* end */
+/* frames */:root{--page:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Cpath fill='%236e4c26'  d='M40 6L12 6L13.2 10.4L4.4 18L10 29L6 40L8.6 48.9L6.8 57.8L8 66.7L4 75.6L5.6 84.4L6.9 93.3L8.9 102.2L8.8 111.1L6 120L6 148L10.4 146.8L18 155.6L29 150L40 154L48.9 153.2L57.8 155.8L66.7 150.5L75.6 151.6L84.4 150.3L93.3 151.2L102.2 151.5L111.1 152.3L120 154L148 154L146.8 149.6L155.6 142L150 131L154 120L151.2 111.1L150.5 102.2L153.6 93.3L155.6 84.4L155.1 75.6L153.6 66.7L155.4 57.8L154.6 48.9L154 40L154 12L149.6 13.2L142 4.4L131 10L120 6L111.1 9L102.2 4.1L93.3 4.4L84.4 7.8L75.6 7.6L66.7 6.2L57.8 7.3L48.9 5.4z'/%3E%3Cpath fill='%23b08f5b'  d='M40 8L14 8.5L14.3 12.2L6.6 18L11.5 29L8 40L9.7 48.9L10.1 57.8L7.6 66.7L7.7 75.6L11.2 84.4L9.7 93.3L9.9 102.2L6.8 111.1L8 120L8.5 146L12.2 145.7L18 153.4L29 148.5L40 152L48.9 152.6L57.8 153L66.7 152.5L75.6 152.8L84.4 149.3L93.3 150.2L102.2 150.2L111.1 152.4L120 152L146 151.5L145.7 147.8L153.4 142L148.5 131L152 120L149.5 111.1L152.3 102.2L151.8 93.3L153.7 84.4L153 75.6L150.3 66.7L150.3 57.8L151.3 48.9L152 40L151.5 14L147.8 14.3L142 6.6L131 11.5L120 8L111.1 8.9L102.2 7.2L93.3 9.3L84.4 8.9L75.6 8.7L66.7 11.1L57.8 9.2L48.9 8.6z'/%3E%3Cpath fill='%23c9b081'  d='M40 10.5L16.5 12L15 14.6L9.5 18L13 29L10.5 40L10.5 48.9L11.7 57.8L9.7 66.7L9.9 75.6L13 84.4L9.3 93.3L9.8 102.2L12.8 111.1L10.5 120L12 143.5L14.6 145L18 150.5L29 147L40 149.5L48.9 148.8L57.8 147.7L66.7 147.8L75.6 149.9L84.4 149L93.3 148.4L102.2 148.2L111.1 150.1L120 149.5L143.5 148L145 145.4L150.5 142L147 131L149.5 120L147.5 111.1L147.4 102.2L148.4 93.3L149.8 84.4L147.4 75.6L147.9 66.7L148.2 57.8L147.4 48.9L149.5 40L148 16.5L145.4 15L142 9.5L131 13L120 10.5L111.1 9.8L102.2 10.3L93.3 13L84.4 10.7L75.6 11.2L66.7 11.2L57.8 12.2L48.9 11.8z'/%3E%3Cpath fill='%23d6c193'  d='M40 15L21 16L20.4 17.4L13.8 18L18 29L15 40L16.4 48.9L15.3 57.8L14.7 66.7L14.4 75.6L16.4 84.4L13.6 93.3L14.8 102.2L15.9 111.1L15 120L16 139L17.4 139.6L18 146.2L29 142L40 145L48.9 142.1L57.8 144.6L66.7 145L75.6 144.2L84.4 145.2L93.3 142.7L102.2 144.9L111.1 144L120 145L139 144L139.6 142.6L146.2 142L142 131L145 120L145.5 111.1L144.6 102.2L144.4 93.3L145.9 84.4L145.7 75.6L143.8 66.7L145.9 57.8L146 48.9L145 40L144 21L142.6 20.4L142 13.8L131 18L120 15L111.1 15.2L102.2 15L93.3 17.2L84.4 13.8L75.6 14.4L66.7 17.8L57.8 16.7L48.9 16.4z'/%3E%3Cpath fill='%23dccaa0'  d='M40 20.5L26.5 21L26.8 20.9L19.1 18L24 29L20.5 40L19.6 48.9L21.9 57.8L20.7 66.7L22.4 75.6L19.1 84.4L22.6 93.3L21 102.2L22.1 111.1L20.5 120L21 133.5L20.9 133.2L18 140.9L29 136L40 139.5L48.9 139.3L57.8 137.9L66.7 138.5L75.6 136.9L84.4 136.8L93.3 138L102.2 140.8L111.1 137.7L120 139.5L133.5 139L133.2 139.1L140.9 142L136 131L139.5 120L138 111.1L141.2 102.2L136.7 93.3L137.1 84.4L136.4 75.6L136.2 66.7L136.1 57.8L139.5 48.9L139.5 40L139 26.5L139.1 26.8L142 19.1L131 24L120 20.5L111.1 22.7L102.2 21.7L93.3 23.8L84.4 20.3L75.6 23.3L66.7 22.7L57.8 22.7L48.9 21.6z'/%3E%3Cpath fill='%23dfcda4'  d='M40 27.5L33.5 28L33.8 25.8L26.1 18L31 29L27.5 40L25.8 48.9L26.4 57.8L25.9 66.7L26.9 75.6L26.7 84.4L30.3 93.3L28.6 102.2L27.9 111.1L27.5 120L28 126.5L25.8 126.2L18 133.9L29 129L40 132.5L48.9 131.6L57.8 131.9L66.7 130.1L75.6 130.7L84.4 131.8L93.3 133.5L102.2 130.6L111.1 134L120 132.5L126.5 132L126.2 134.2L133.9 142L129 131L132.5 120L133.8 111.1L129.6 102.2L130.7 93.3L130.4 84.4L133.1 75.6L132.8 66.7L134.1 57.8L130.9 48.9L132.5 40L132 33.5L134.2 33.8L142 26.1L131 31L120 27.5L111.1 27.8L102.2 28.7L93.3 29.4L84.4 28.8L75.6 30.5L66.7 26.6L57.8 27L48.9 27.8z'/%3E%3C/svg%3E");--plate:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='48' height='48'%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23dcb76f'/%3E%3Cstop offset='.5' stop-color='%238a6832'/%3E%3Cstop offset='1' stop-color='%23b48a45'/%3E%3C/linearGradient%3E%3Cpath fill='%230d191e' fill-opacity='.93' stroke='%23150d06' stroke-width='4' d='M11 2h26l9 9v26l-9 9H11l-9-9V11z'/%3E%3Cpath fill='none' stroke='url(%23b)' stroke-width='2' d='M11 2h26l9 9v26l-9 9H11l-9-9V11z'/%3E%3C/svg%3E");--stroke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 60' width='160' height='60'%3E%3Cpath fill='%23241812'  d='M6 9 20 3 36 6 58 2 84 5 112 1 138 5 152 3 156 9 148 13 159 18 150 23 160 31 147 35 157 42 144 46 154 53 132 55 110 59 82 55 54 60 30 56 12 58 3 48 7 38 1 28 6 19z'/%3E%3Cpath fill='%234a382b'  d='M20 12 90 10 90 11.500 22 14zM40 47 128 45 128 46 60 49zM100 20 146 19 146 20.500 110 22z'/%3E%3C/svg%3E");--rule:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' width='300' height='20'%3E%3Cpath fill='%23000'  d='M0 10 118 7.500 124 10 118 12.500zM300 10 182 7.500 176 10 182 12.500zM150 0 161 10 150 20 139 10zM130 10l5-4 4 4-4 4zM170 10l-5-4-4 4 4 4z'/%3E%3C/svg%3E");--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03 .055' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .26 0 0 0 0 .15 0 0 0 0 .06 0 0 0 -1.500 .95'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.24'/%3E%3C/svg%3E");--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%23000'  d='M18.6 5.6L9.9 17.2L4.9 11.2L2.6 13.1L8.6 20.3L10.9 18.4L21.4 4.4L20.9 3.7z'/%3E%3C/svg%3E")}/* endframes */
+:root{color-scheme:light;--paper:#dfcda4;--ink:#2a1e17;--soft:#5b4531;--line:#2a1e1740;--hover:#2a1e171f;--land:#a98a55;--shoal:#b4b397;--bone:#ecdfbf;--brass:#c39a4e;--deep:#0d191e;--focus:#2a1e17;--rim:conic-gradient(from 210deg,#6b4e24,#d8b36b 60deg,#8a6832 110deg,#e6c988 170deg,#6b4e24 230deg,#b98f47 290deg,#6b4e24);--g:16px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--gap:0px;--sb:calc(env(safe-area-inset-bottom,0px) - var(--gap));--sl:env(safe-area-inset-left,0px);--old:"Storm Log","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box;min-width:0}
-html,body{height:calc(100% + var(--grow,0px))}html{background:#c3e6f2}html.ready{background:#0b2a35}:root.paint:not(.ready){background:#c7b389}:root.paint.ready{background:#06141a}
+html,body{height:calc(100% + var(--grow,0px))}html{background:#06141a}
 body{margin:0;color:var(--ink);font:17px/1.35 "Sofia Sans Semi Condensed","Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
 #sea{position:absolute;left:0;top:0;width:100%!important;height:var(--sea,100%)!important;display:block;touch-action:none;outline:none}
 button,select{font:inherit;color:inherit}
-button{background:none;border:0;cursor:pointer;min-height:44px;font-weight:600;border-radius:calc(var(--r) - 4px)}
-:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
-svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.card{background:var(--paper);border:var(--edge);border-radius:var(--r);box-shadow:var(--cast)}
+button{background:none;border:0;cursor:pointer;min-height:44px;font-weight:600}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg.i{width:26px;height:26px;display:block;margin:auto;fill:currentColor}
 #ui{user-select:none;-webkit-user-select:none}
 #ui>*{position:fixed}#box{position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none}
 
+/* a page of the log, a plate and a round instrument */
+.page{border:22px solid transparent;border-image:var(--page) 40 fill/26px round;filter:drop-shadow(0 8px 14px #000a);isolation:isolate;color:var(--ink)}
+.page::before{content:"";position:absolute;inset:-14px;-webkit-mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent),linear-gradient(transparent,#000 14px calc(100% - 14px),transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent) intersect,linear-gradient(transparent,#000 14px calc(100% - 14px),transparent);z-index:-1;pointer-events:none;background:var(--grain),radial-gradient(70px 60px at 88% 8%,#7a552a33,transparent),radial-gradient(120px 90px at 4% 96%,#6b45202e,transparent),radial-gradient(circle at 74% 82%,transparent 34px,#6b452026 35px 38px,transparent 40px)}
+.plate,.coin{--ink:var(--bone);--soft:#c0b08c;--line:#ecdfbf38;--hover:#c39a4e40;--focus:#ffe7b0;color:var(--bone)}
+.plate{border:9px solid transparent;border-image:var(--plate) 16 fill/12px stretch;filter:drop-shadow(0 3px 5px #0009)}
+.coin{border:4px solid transparent;border-radius:50%;background:radial-gradient(circle at 50% 36%,#1d3036,#0b1519 72%) padding-box,var(--rim) border-box;box-shadow:0 0 0 1px #150d06,inset 0 0 0 1.500px #150d06,0 4px 8px #0009}
+
 /* chart and instruments */
-#nav{left:calc(var(--g) + var(--sl));top:calc(var(--g) + var(--st));width:176px;overflow:hidden}
-#chart{display:block;width:100%;padding:0;border-radius:0;min-height:0;cursor:zoom-in}
+#nav{left:calc(var(--g) + var(--sl));top:calc(var(--g) + var(--st));width:188px}
+#chart{display:block;width:100%;padding:0;min-height:0;cursor:zoom-in}
 #plot{display:block;width:100%;aspect-ratio:1}
 #nav.big{width:min(560px,calc(100vw - 32px),calc(100dvh - 250px));z-index:3}#nav.big~#hint{display:none}
 #nav.big #chart{cursor:zoom-out}
-#read{margin:0;padding:8px 12px 10px;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:baseline;font-variant-numeric:tabular-nums}
+#read{margin:0;padding:8px 4px 0;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:baseline;font-variant-numeric:tabular-nums}
 #read dt{color:var(--soft);font-size:15px}
 #read dd{margin:0;text-align:right;font-weight:600}
-#read .sea{font-style:italic}#blow{white-space:nowrap}#blow svg{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px}
-#read .v{font-size:44px;line-height:1;font-weight:700;text-align:left;grid-column:1/-1;display:flex;align-items:baseline;gap:6px;padding-bottom:4px}
-.v small{font-size:18px;font-weight:600}
-.v #dir{margin-left:auto;font-size:19px;color:var(--mag)}
+#blow{white-space:nowrap}#blow svg{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+#read .v{font:400 44px/1 var(--old);text-align:left;grid-column:1/-1;display:flex;align-items:baseline;gap:6px;padding-bottom:4px}
+.v small{font-size:20px}
+.v #dir{margin-left:auto;font:600 18px/1 "Sofia Sans Semi Condensed","Arial Narrow",sans-serif;color:var(--soft)}
 #nav.big #read{grid-template-columns:repeat(8,auto);justify-content:space-between}
-#nav.big .v{grid-column:auto;font-size:26px;padding:0}
+#nav.big .v{grid-column:auto;font-size:30px;padding:0}
 
-/* top bar */
-#bar{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));display:flex;gap:2px;padding:4px}
-#bar button{min-width:44px;padding:0 13px}
-#bar button:hover,#tabs button:hover{background:var(--shoal)}
-.seg :checked+span{background:var(--ink)!important;color:var(--paper)}
-#bar .sq{padding:0;width:44px}
+/* four buttons in free sailing */
+#bar{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));display:flex;gap:8px}
+#bar button,.halt{width:50px;height:50px;padding:0}
 
-/* helm */
-#stick{left:calc(24px + var(--sl));bottom:calc(24px + var(--sb));width:140px;height:140px;border-radius:50%;touch-action:none;-webkit-touch-callout:none;cursor:grab}
-#stick::before{content:"";position:absolute;inset:9px;border-radius:50%;background:conic-gradient(from -45deg,var(--shoal) 90deg,transparent 0 180deg,var(--land) 0 270deg,transparent 0);opacity:.85}
-#stick::after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--paper)}
-#knob{position:absolute;inset:0;margin:auto;width:62px;height:62px;border-radius:50%;background:var(--mag);color:var(--on);z-index:1;display:grid;place-content:center;transition:transform .16s ease-out;box-shadow:0 2px 6px #0005}
-.ink #knob{border:3px solid #170612;box-shadow:none}
-#stick.on{cursor:grabbing}#stick.on #knob{transition:none}
-#hint{left:calc(180px + var(--sl));bottom:calc(66px + var(--sb));margin:0;padding:10px 14px;max-width:186px;font-size:16px;transition:opacity .4s}
+/* helm: a ship's wheel that turns with the thumb */
+#stick{left:calc(24px + var(--sl));bottom:calc(24px + var(--sb));width:148px;height:148px;border-radius:50%;touch-action:none;-webkit-touch-callout:none;cursor:grab;--ink:var(--bone);--soft:#c0b08c;color:var(--bone);filter:drop-shadow(0 4px 6px #000a)}
+#wheel,#dial{position:absolute;inset:0;width:100%;height:100%}#wheel{transition:transform .16s ease-out}
+#knob{position:absolute;inset:0;margin:auto;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 42% 34%,#f0d79c,#b88d43 46%,#6f5126);color:#2a1a0b;z-index:1;display:grid;place-content:center;transition:transform .16s ease-out;box-shadow:0 0 0 1.500px #1a1008,0 3px 7px #000a}
+#stick.on{cursor:grabbing}#stick.on :is(#knob,#wheel){transition:none}
+#hint{left:calc(188px + var(--sl));bottom:calc(70px + var(--sb));margin:0;padding:2px 6px;max-width:196px;font-size:16px;transition:opacity .4s}
 #hint.gone{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
-
-#dial,.sl{display:none}.surf .sl{display:block}
-.surf #stick::before,.surf #stick::after{display:none}.surf #dial{display:block;position:absolute;inset:0;width:100%;height:100%}
-#d-no{fill:var(--soft);opacity:.42}#d-hub{fill:var(--paper)}#d-arrow{fill:var(--ink)}
-#d-ring{fill:none;stroke:var(--mag);stroke-width:7;stroke-dasharray:0 100;transform:rotate(90deg)}
-.surf #knob{width:54px;height:54px}
+#dial,.sl{display:none}.surf .sl{display:block}.surf #dial{display:block}
+#d-no{fill:#ecdfbf;opacity:.24}#d-arrow{fill:var(--bone);stroke:#0b1519;stroke-width:1.500}
+#d-ring{fill:none;stroke:#ffe2a0;stroke-width:4;stroke-dasharray:0 100;transform:rotate(90deg)}
 #sailset h2{margin-top:18px}#how{margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px}#trimtip,#installtip{margin:0;color:var(--soft);font-size:16px}
+
 /* settings */
-#sheet{inset:calc(20px + var(--st)) 0 calc(20px + var(--sb));margin:auto;width:min(440px,calc(100% - 24px));display:flex;flex-direction:column;z-index:7;user-select:auto;height:min(560px,calc(100% - 40px - var(--st) - var(--sb)))}
-#sheet header{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 16px}#sheet header h2{margin:0;font:700 26px/1.1 var(--old)}#sheet header button{padding:0 16px;border:1px solid var(--line)}
+#sheet{inset:calc(12px + var(--st)) 0 calc(12px + var(--sb));margin:auto;width:min(480px,calc(100% - 12px));display:flex;flex-direction:column;z-index:7;user-select:auto;height:min(600px,calc(100% - 24px - var(--st) - var(--sb)))}
+#sheet header{display:flex;align-items:center;justify-content:space-between;padding:0 4px 4px 10px}#sheet header h2{margin:0;font:400 38px/1 var(--old)}#sheet header button{padding:0 14px;font:400 24px/1 var(--old)}
 .open #ui>:not(#sheet){pointer-events:none}
 [hidden]{display:none!important}
-#tabs{display:flex;padding:6px 6px 0;border-bottom:1px solid var(--line)}
-#tabs button{flex:auto;padding:0 8px;border-radius:0;border-bottom:3px solid transparent}
-#tabs [aria-selected=true]{border-color:var(--mag);color:var(--mag)}
-.tab{padding:16px;overflow:auto;overscroll-behavior:contain}
-.tab h2{font-size:19px;line-height:1.2;margin:22px 0 4px}.tab h2:first-child{margin-top:0}
-.row{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:44px;gap:0 12px}
-.row output{font-style:italic;color:var(--soft);font-variant-numeric:tabular-nums}
+#tabs{display:flex;border-bottom:2px solid var(--ink)}
+#tabs button{flex:auto;padding:0 6px;font-size:18px;color:var(--soft)}
+#tabs [aria-selected=true]{background:var(--ink);color:var(--paper);clip-path:polygon(7px 0,calc(100% - 9px) 2px,100% 100%,0 100%)}
+#tabs button:not([aria-selected=true]):hover,.act button:hover,#sheet header button:hover{background:var(--hover)}
+.tab{padding:14px 10px 10px;overflow:auto;overscroll-behavior:contain}
+.tab h2{font:400 26px/1.1 var(--old);margin:22px 0 4px}.tab h2:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:46px;gap:0 12px}
+.row output{color:var(--soft);font-variant-numeric:tabular-nums}
 .row input[type=range]{grid-column:1/-1}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:-4px 0 2px;background:none;cursor:pointer;--p:50%}
-input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line) 0)}
-input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line) 0)}
-input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--mag);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
-input::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:var(--mag);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px;margin:0}
-.seg label{flex:1;cursor:pointer}
+input::-webkit-slider-runnable-track{height:5px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line) 0)}
+input::-moz-range-track{height:5px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line) 0)}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:radial-gradient(circle at 42% 34%,#f0d79c,#b88d43 50%,#6f5126);border:0;box-shadow:0 0 0 2px var(--ink)}
+input::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 42% 34%,#f0d79c,#b88d43 50%,#6f5126);border:0;box-shadow:0 0 0 2px var(--ink)}
+.seg{display:flex;border:2px solid var(--ink);padding:2px;margin:0}
+.seg label{flex:auto;cursor:pointer}
 .seg input{position:absolute;opacity:0;pointer-events:none}
-.seg span{display:grid;place-content:center;min-height:38px;padding:0 9px;border-radius:6px;font-weight:600;font-size:16px}
-.seg :focus-visible+span{outline:3px solid var(--mag);outline-offset:1px}
-select{background:var(--paper);border:1px solid var(--line);border-radius:8px;height:42px;padding:0 8px;width:172px;cursor:pointer}
-input[type=checkbox]{-webkit-appearance:none;appearance:none;width:50px;height:30px;margin:7px 0;border-radius:15px;background:var(--line);cursor:pointer;position:relative}
-input[type=checkbox]::before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;border-radius:50%;background:var(--paper);transition:left .15s}
-input[type=checkbox]:checked{background:var(--mag)}input[type=checkbox]:checked::before{left:24px}
-#installtip{margin-top:8px}
+.seg span{display:grid;place-content:center;min-height:36px;padding:0 9px;font-weight:600;font-size:16px}
+.seg :checked+span{background:var(--ink);color:var(--paper)}
+.seg :focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}
+select{background:#0000;border:2px solid var(--ink);border-radius:0;height:42px;padding:0 8px;width:172px;cursor:pointer;font-weight:600}option{background:var(--paper)}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:34px;height:34px;margin:5px 0;border:2px solid var(--ink);background:none;cursor:pointer;position:relative}
+input[type=checkbox]:checked::before{content:"";position:absolute;inset:-7px -7px 1px 1px;background:var(--ink);-webkit-mask:var(--tick) center/contain no-repeat;mask:var(--tick) center/contain no-repeat}
+#installtip{margin-top:12px}
 .act{display:grid;gap:8px;margin-top:14px}
-.act button{border:1px solid var(--line);padding:0 14px}.act button:hover{background:var(--shoal)}
-.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pics button{padding:0;overflow:hidden;border:2px solid var(--line);background:var(--paper)}
-.pics svg{display:block;width:100%;height:72px}.pics span{display:grid;place-content:center;min-height:40px;line-height:1.1;font-size:16px}
-.pics [aria-pressed=true]{border-color:var(--mag);background:var(--mag);color:var(--on)}
+.act button{border:2px solid var(--ink);padding:0 14px}
 #keys{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center}
 #keys dd{margin:0}
-kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-width:30px;height:30px;padding:0 7px;margin-right:3px;border:1px solid var(--soft);border-bottom-width:3px;border-radius:6px}
+kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-width:30px;height:30px;padding:0 7px;margin-right:3px;border:2px solid currentColor;border-bottom-width:4px}
 #fps{margin:0 0 10px;color:var(--soft)}
-#tally{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));min-height:0;padding:8px 14px;white-space:pre;text-align:left;line-height:1.3;font-variant-numeric:tabular-nums}#trialtip{margin:4px 0 0;color:var(--soft)}
-#show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 16px}
+#tally{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));min-height:0;padding:2px 6px;white-space:pre;text-align:left;line-height:1.3;font-variant-numeric:tabular-nums}#trialtip{margin:4px 0 0;color:var(--soft)}
+#show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 8px}
 .bare #ui>:not(#show){display:none}
-#note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));margin:0;padding:14px 18px;z-index:8}
+#note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px));margin:0;z-index:8}
 .voyage :is(#nav,#bar,#hint,#tally,#show),:is(.voyage,.title) #trialbox{display:none!important}
 
-/* menus: the title over the live sea, and one pause menu for both modes */
+/* menus: the title over the live sea with a page of the log below it, and one pause menu for both modes */
 .title #ui>:not(#title,#sheet,#note){display:none!important}
-.menu{inset:0;bottom:calc(0px - var(--gap));z-index:6;display:none;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + var(--sl));overflow:auto;outline:none}
+.menu{inset:0;bottom:calc(0px - var(--gap));z-index:6;display:none;padding:calc(16px + var(--st)) calc(14px + var(--sr)) calc(18px + env(safe-area-inset-bottom,0px)) calc(14px + var(--sl));overflow:auto;outline:none;--focus:#2a1e17}
 .title #title,.paused:not(.title) body:not(.bare) #halt{display:grid}.open .menu{visibility:hidden}
-#title{grid-template-rows:1fr auto;justify-items:center;gap:24px;background:linear-gradient(#040c12d9,#040c1273 34%,#040c1200 52%,#040c1200 62%,#040c12a6)}
-.name{margin:0;padding-top:min(7vh,64px);text-align:center;color:#f1e3c0;font:700 clamp(52px,16vw,84px)/.92 var(--old);letter-spacing:.01em;text-shadow:0 2px 14px #000c}
-.name::after{content:"";display:block;width:min(220px,50vw);height:11px;margin:18px auto 0;background:radial-gradient(circle at 50% 50%,#c39a4e 5px,transparent 5.500px),linear-gradient(#c39a4e,#c39a4e) 50% 50%/100% 2px no-repeat;-webkit-mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent)}
-.list{width:min(360px,100%);display:grid;padding:8px}
-.list button{display:grid;grid-template-columns:1fr;align-content:center;min-height:58px;padding:6px 16px;text-align:left;font-size:21px;line-height:1.15;border-radius:calc(var(--r) - 3px)}
-.list button+button{border-top:1px solid var(--line);border-radius:0}.list .main+button{border-top:0}
-.list small{font-size:16px;font-weight:400;color:var(--soft)}
-.list .main{min-height:72px;background:var(--mag);color:var(--on);font-size:25px}.list .main small{color:inherit;opacity:.85}
+#title{grid-template-rows:1fr auto;justify-items:center;gap:24px;background:linear-gradient(#03090de6,#03090d8c 34%,#03090d00 54%,#03090d00 62%,#03090dc7)}
+.name{margin:0;padding-top:min(6vh,54px);text-align:center;color:var(--bone);font:400 clamp(76px,25.500vw,128px)/.8 var(--old);text-shadow:0 0 34px #000c,0 3px 0 #0b0704,0 5px 12px #000}
+.name::after{content:"";display:block;width:min(300px,70vw);height:20px;margin:26px auto 0;background:var(--brass);-webkit-mask:var(--rule) center/contain no-repeat;mask:var(--rule) center/contain no-repeat}
+.list{position:relative;width:min(380px,100%);display:grid;transform:rotate(-.5deg)}
+/* the page itself, and another under it */
+.list.page{border-image:none}.list::after,.list.page::before{inset:-22px;border:22px solid transparent;border-image:var(--page) 40 fill/26px round;-webkit-mask:none;mask:none}.list.page::before{background-origin:padding-box;background-clip:padding-box}
+.list::after{content:"";position:absolute;inset:-20px -26px -28px -20px;z-index:-2;filter:brightness(.6);transform:rotate(1.700deg)}
+.list button{display:grid;grid-template-columns:34px 1fr;gap:0 14px;align-content:center;min-height:60px;padding:6px 14px;text-align:left;font:400 30px/1 var(--old);position:relative}
+.list button svg{grid-row:1/span 2;align-self:center;width:32px;height:32px}
+#halt .list button{grid-template-columns:1fr;text-align:center}#halt .list button:not(.main){font-size:28px}
+.list button+button::before{content:"";position:absolute;left:10px;right:10px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--line) 12% 84%,transparent)}.list .main+button::before{display:none}
+.list small{font:400 17px/1.2 "Sofia Sans Semi Condensed","Arial Narrow",sans-serif;color:var(--soft)}
+/* what to press first: one stroke of a wide brush full of ink */
+.main{border:14px solid transparent!important;border-image:var(--stroke) 22 34 fill/18px 28px stretch!important;color:var(--bone)}
+.list .main{min-height:88px;padding:0 4px;font-size:42px;margin:0 -10px 4px}.list .main small{color:#dccba2}.list .main svg{width:38px;height:38px}
 .list button:disabled{opacity:.6}
-@media(hover:hover){.list button:not(.main):hover{background:var(--shoal)}.list .main:hover{filter:brightness(1.15)}}
-#halt{place-items:center;background:#040c128c}#halt>div{display:grid;justify-items:center;width:100%;margin:auto}
-#halt h2{margin:0 0 14px;color:#f1e3c0;font:700 44px/1 var(--old);text-shadow:0 2px 10px #000a}
-#halt .main{min-height:62px}#halt :is(#redo,#home,#bare){display:none}.voyage #halt #redo,:root:not(.voyage) #halt :is(#home,#bare){display:grid}
-#facts{margin:14px 0 0;color:#e4dcc6;text-align:center;white-space:pre-line;font-size:16px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
-#toast{left:50%;top:calc(var(--g) + 66px + var(--st));transform:translateX(-50%);margin:0;padding:8px 16px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .3s}#toast.gone{opacity:0}
-@media(max-height:560px){.name{padding-top:0;font-size:52px}.name::after{margin-top:10px}#halt h2{font-size:32px;margin-bottom:8px}.list button,#halt .main{min-height:48px}}
-@media(max-height:560px) and (min-width:641px){#title{grid-template:1fr/1fr 340px;align-items:center;background:linear-gradient(90deg,#040c12b3,#040c1266)}.list .main{min-height:62px}#halt .list{width:min(560px,100%);grid-template-columns:1fr 1fr}#halt .main{grid-column:1/-1}}
-@media(min-width:900px) and (min-height:561px){#title{grid-template-rows:auto auto;align-content:center;justify-items:start;gap:40px;padding-left:max(7vw,40px);background:linear-gradient(90deg,#040c12cc,#040c1266 38%,#040c1200 62%)}#title .name{padding:0;text-align:left}.title .name::after{margin-left:0;-webkit-mask:linear-gradient(90deg,#000 40%,transparent);mask:linear-gradient(90deg,#000 40%,transparent);background-position:0 50%}}
+@media(hover:hover){.list button:not(.main):hover{background:linear-gradient(90deg,transparent,var(--hover) 12% 84%,transparent)}.main:hover{filter:brightness(1.35)}}
+#halt{place-items:center;background:#03090d99}#halt>div{display:grid;justify-items:center;width:100%;margin:auto}
+#halt h2{margin:0 0 20px;color:var(--bone);font:400 64px/1 var(--old);text-shadow:0 3px 12px #000}
+#halt .main{min-height:78px}#halt :is(#redo,#home,#bare){display:none}.voyage #halt #redo,:root:not(.voyage) #halt :is(#home,#bare){display:grid}
+#facts{margin:26px 0 0;color:var(--bone);text-align:center;white-space:pre-line;font-size:16px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+#toast{left:50%;top:calc(var(--g) + 66px + var(--st));transform:translateX(-50%);margin:0;padding:0 10px;font:400 24px/1.2 var(--old);white-space:nowrap;pointer-events:none;transition:opacity .3s}#toast.gone{opacity:0}
+@media(max-height:700px){.name{padding-top:8px;font-size:min(25vw,96px)}.name::after{margin-top:14px}.list .main,#halt .main{min-height:72px}.list button{min-height:52px}}
+@media(max-height:560px){.name{font-size:min(20vw,72px)}#halt h2{font-size:40px;margin-bottom:8px}.list button{min-height:46px;font-size:25px}.list .main,#halt .main{min-height:58px;font-size:32px}#facts{margin-top:18px}}
+@media(max-height:560px) and (min-width:641px){#title{grid-template:1fr/1fr 340px;align-items:center;background:linear-gradient(90deg,#03090dcc,#03090d73)}.name{font-size:min(15vw,112px)}#halt .list{width:min(580px,100%);grid-template-columns:1fr 1fr}#halt .main{grid-column:1/-1}#halt .list button::before{display:none}}
+@media(min-width:900px) and (min-height:561px){#title{grid-template-rows:auto auto;align-content:center;justify-items:start;gap:46px;padding-left:max(7vw,40px);background:linear-gradient(90deg,#03090de0,#03090d73 38%,#03090d00 62%)}.name{font-size:clamp(100px,11vw,160px)}#title .name{padding:0;text-align:left}.title .name::after{margin-left:0;-webkit-mask-position:0 50%;mask-position:0 50%}}
 
 /* opening screen: the title's own place and colours, so the menu appears under the name */
-#msg{position:fixed;inset:0;height:var(--sea,100%);z-index:9;display:grid;grid-template-rows:1fr auto;justify-items:center;gap:14px;padding:calc(20px + var(--st)) 24px calc(90px + var(--st));text-align:center;color:#e4dcc6;background:radial-gradient(120% 70% at 50% 100%,#12404a,#07161d 75%);transition:opacity .9s}
+#msg{position:fixed;inset:0;height:var(--sea,100%);z-index:9;display:grid;grid-template-rows:1fr auto;justify-items:center;gap:14px;padding:calc(16px + var(--st)) 24px calc(90px + var(--st));text-align:center;color:var(--bone);background:radial-gradient(120% 70% at 50% 100%,#12333a,#050d12 75%);transition:opacity .9s}
 #msg p{max-width:42ch;margin:0;font-size:18px}
-#load{width:min(70vw,300px);height:6px;border-radius:3px;background:#f1e3c02e;overflow:hidden}
-#load i{display:block;height:100%;width:6%;background:#c39a4e;transition:width .5s}
+#load{width:min(70vw,300px);height:3px;background:#ecdfbf2e}
+#load i{display:block;height:100%;width:6%;background:var(--brass);transition:width .5s}
 #msg.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 
 @media(max-width:1040px){#nav.big{top:calc(var(--g) + 64px + var(--st));width:min(560px,calc(100vw - 32px),calc(100dvh - 340px))}}
 @media(max-width:640px){
-  :root{--g:12px}
-  #nav{width:108px}#nav:not(.big) #blow{text-align:left;font-size:16px}#nav:not(.big) #read{display:block;padding:4px 8px 6px}#nav:not(.big) :is(dt,dd:not(.v,#blow)){display:none}#nav:not(.big) .v{font-size:32px;padding:0}#nav:not(.big) .v #dir{display:none}
+  :root{--g:12px}#toast{left:auto;right:calc(var(--g) + var(--sr));transform:none}
+  #nav{width:122px}#nav:not(.big) #blow{text-align:left;font-size:16px}#nav:not(.big) #read{display:block;padding:4px 2px 0}#nav:not(.big) :is(dt,dd:not(.v,#blow)){display:none}#nav:not(.big) .v{font-size:32px;padding:0}#nav:not(.big) .v #dir{display:none}
   #nav.big{width:min(calc(100vw - 24px),calc(100dvh - 360px))}#nav.big #read{grid-template-columns:auto 1fr auto 1fr}#nav.big .v{grid-column:1/-1}
-  #bar button{padding:0 9px}#bar .sq{width:44px;padding:0}.surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr}
-  #stick{left:calc(18px + var(--sl))}
-  #hint{left:12px;bottom:calc(176px + var(--sb))}
+  .surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr}
+  #stick{left:calc(14px + var(--sl))}
+  #hint{left:12px;bottom:calc(182px + var(--sb))}
 }
+@media(max-width:350px){#stick{width:140px;height:140px}#bar{gap:4px}#bar button{width:46px;height:46px}}
 @media(min-width:641px) and (min-height:481px){.surf #nav.big{width:min(560px,calc(100vw - 32px),calc(100dvh - 380px))}.surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr;gap:1px 14px}.surf #nav.big .v{grid-column:1/-1}}
 @media(max-height:480px){
   :root{--g:10px}
-  #nav{width:108px}#nav:not(.big) #blow{text-align:left;font-size:16px}#nav:not(.big) #read{display:block;padding:4px 8px 6px}#nav:not(.big) :is(dt,dd:not(.v,#blow)){display:none}#nav:not(.big) .v{font-size:30px;padding:0}#nav:not(.big) .v #dir{display:none}
-  #nav.big{top:calc(var(--g) + var(--st));width:auto;display:flex}#nav.big #chart{width:calc(100dvh - 24px)}#nav.big #read{grid-template-columns:auto auto;align-content:center}#nav.big .v{grid-column:1/-1}
-  #stick{bottom:calc(14px + var(--sb));width:128px;height:128px}#hint{bottom:calc(50px + var(--sb))}
-  #sheet{inset:calc(8px + var(--st)) 0 calc(8px + var(--sb));width:min(620px,calc(100% - 24px));height:auto}
+  #nav{width:120px}#nav:not(.big) #blow{text-align:left;font-size:16px}#nav:not(.big) #read{display:block;padding:4px 2px 0}#nav:not(.big) :is(dt,dd:not(.v,#blow)){display:none}#nav:not(.big) .v{font-size:30px;padding:0}#nav:not(.big) .v #dir{display:none}
+  #nav.big{top:calc(var(--g) + var(--st));width:auto;display:flex}#nav.big #chart{width:calc(100dvh - 40px)}#nav.big #read{grid-template-columns:auto auto;align-content:center;padding-left:12px}#nav.big .v{grid-column:1/-1}
+  #stick{bottom:calc(14px + var(--sb));width:136px;height:136px}#hint{bottom:calc(50px + var(--sb))}
+  #sheet{inset:calc(4px + var(--st)) 0 calc(4px + var(--sb));width:min(660px,calc(100% - 12px));height:auto}
 }
 @media(pointer:coarse){#t-keys{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -168,9 +171,6 @@ kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-wi
 <body>
 <div id="box" aria-hidden="true"></div>
 <script>
-// the art style, before anything is drawn. Only a style the player picks is stored. The older key was written on every start, so 'real' in it says nothing, but 'ink' was a choice
-let firstStyle = 'paint'; try { const v = localStorage.getItem('storm-cruiser-style'); if (/^(real|ink|paint)$/.test(v)) firstStyle = v; else if (localStorage.getItem('open-ocean-style') === 'ink') firstStyle = 'ink'; } catch { /* storage blocked */ }
-if (firstStyle !== 'real') document.documentElement.classList.add(firstStyle);
 // an iPhone web app is told the page is shorter than the screen by the height of the status bar, which leaves a bare strip below. Stretch the page to the
 // screen, then measure where the controls are really anchored: once stretched, iOS may anchor them to the full screen while still reporting the short height
 let full = 0; const tall = () => full || innerHeight;
@@ -184,40 +184,36 @@ const fillScreen = () => {
 fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEventListener('resize', () => { fillScreen(); setTimeout(fillScreen, 300); }); addEventListener('pageshow', () => setTimeout(fillScreen, 400));
 </script>
 <div id="ui">
-  <section id="nav" class="card" aria-label="Chart and instruments">
+  <section id="nav" class="plate" aria-label="Chart and instruments">
     <button id="chart" type="button" aria-expanded="false" aria-label="Enlarge the chart"><canvas id="plot"></canvas></button>
     <dl id="read"><dd class="v"><span id="kn">0</span><small>kn</small><span id="dir">000°</span></dd>
-      <dt>Depth</dt><dd class="sea" id="deep">–</dd><dt>Waves</dt><dd class="sea" id="high">–</dd><dt>Wind</dt><dd id="blow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="vane" d="M3 12h17M13 5l7 7-7 7"/></svg><span id="gust">–</span></dd><dt class="sl">Course</dt><dd class="sl" id="point">–</dd></dl>
+      <dt>Depth</dt><dd class="sea" id="deep">–</dd><dt>Waves</dt><dd class="sea" id="high">–</dd><dt>Wind</dt><dd id="blow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="vane" id="vane" d="M11.1 5.6L16.3 10.7L3.9 10.7L1.6 12.6L2.1 13.3L17.8 13.3L11.1 19.6L11.6 20.3L21.4 11.4L13.4 3.7z"/></svg><span id="gust">–</span></dd><dt class="sl">Course</dt><dd class="sl" id="point">–</dd></dl>
   </section>
-  <div id="bar" class="card" role="toolbar" aria-label="Boat, camera, weather and pause">
-    <button id="swap" class="sq" type="button"><svg class="i" viewBox="0 0 24 24"><path id="swapd" d="M3 14h18l-3 5H6zM7 14V7h7l4 7"/></svg></button>
-    <button id="cam" class="sq" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.500a1.500 1.500 0 0 1 1.500-1.500H7l1.800-2.500h6.400L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.400"/></svg></button>
-    <button id="sky" class="sq" type="button"><svg class="i" viewBox="0 0 24 24"><path id="skyd" d=""/></svg></button>
-    <button id="play" class="sq" type="button" aria-label="Pause" title="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="bar" role="toolbar" aria-label="Boat, camera, weather and pause">
+    <button id="swap" class="coin" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="cruiser" id="swapd" d="M7.9 5.7L5.6 7.6L5.6 12.7L2.9 12.7L.6 14.6L5.1 21.3L17.1 21.3L19.4 19.4L23.4 13.4L22.9 12.7L19 12.7L15.4 6.4L14.9 5.7L11.4 5.7L11.4 3.4L10.9 2.7L8.6 4.6L8.6 5.7zM8.4 8.3L13 8.3L15.5 12.7L8.4 12.7zM4.7 15.3L17.1 15.3L20.1 15.3L17.9 18.7L7 18.7z"/></svg></button>
+    <button id="cam" class="coin" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="camera" d="M1.6 19.6L2.1 20.3L20.1 20.3L22.4 18.4L22.4 7.4L21.9 6.7L18 6.7L15.9 3.7L9.9 3.7L7.6 5.6L6.9 6.7L3.9 6.7L1.6 8.6zM12.2 17.7L13.7 17L16 15.1L16.5 14.5L17.1 13.1L17.1 11.6L16.5 10.3L15.4 9L13.9 8.3L12.9 8.2L11 8.6L8 10.9L7.1 12.2L6.8 13.6L7.1 15.1L8.6 17L10.1 17.7L4.4 17.7L4.4 9.3L6.1 9.3L8.4 7.4L9.1 6.3L14 6.3L16.1 9.3L19.6 9.3L19.6 17.7zM11.9 15.1L10.3 14.4L10 13.8L9.7 12.4L10 11L11.1 10.8L12.1 10.9L13.7 11.6L14 12.2L14.3 13.6L14 15L12.9 15.2z"/></svg></button>
+    <button id="sky" class="coin" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="sun" id="skyd" d="M8.4 6.4L5.9 3.7L3.6 5.6L6.1 8.3zM11.9 6.8L11 7.1L8 9.6L7.1 11L6.8 12.6L7.1 14.3L7.5 15L8.6 16.4L10.1 17.2L11.1 17.3L13 16.9L16 14.4L16.9 13L17.2 11.4L16.9 9.7L16.5 9L15.4 7.6L13.9 6.8zM11.9 14.6L10.4 13.8L10 13L9.7 11.4L9.8 10.5L10.1 9.4L11.1 9.3L13 9.8L13.6 10.2L14 11L14.3 12.6L13.9 14.6zM2.9 10.7L.6 12.6L1.1 13.3L4.1 13.3L6.4 11.4L5.9 10.7zM7.9 15.7L5.6 17.6L3.6 19.6L4.1 20.3L6.4 18.4L8.4 16.4zM12.9 17.7L10.6 19.6L10.6 22.6L11.1 23.3L13.4 21.4L13.4 18.4zM13.4 1.4L12.9 .7L10.6 2.6L10.6 5.6L11.1 6.3L13.4 4.4zM20.4 4.4L19.9 3.7L17.6 5.6L15.6 7.6L16.1 8.3L18.4 6.4zM22.9 10.7L19.9 10.7L17.6 12.6L18.1 13.3L21.1 13.3L23.4 11.4zM17.9 15.7L15.6 17.6L18.1 20.3L20.4 18.4z"/></svg></button>
+    <button id="play" class="coin" type="button" aria-label="Pause" title="Pause"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="pause" d="M7.1 5.1L7.1 20.1L7.6 20.8L9.9 18.9L9.9 3.9L9.4 3.2zM14.1 5.1L14.1 20.1L14.6 20.8L16.9 18.9L16.9 3.9L16.4 3.2z"/></svg></button>
   </div>
-  <div id="stick" class="card" role="group" aria-label="Helm: up for power, down to slow, sideways to steer. Or use the arrow keys."><svg id="dial" viewBox="-70 -70 140 140" aria-hidden="true"><g id="d-wind"><path id="d-no" d="M0 0-46.2-46.2A65.3 65.3 0 0 1 46.2-46.2z"/><path id="d-arrow" d="M0-37-9-53h5v-14h8v14h5z"/></g><circle id="d-ring" r="65.5" pathLength="100"/><circle id="d-hub" r="34"/></svg><div id="knob"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M12 3 8.5 7M12 3l3.5 4M3 12h18"/></svg></div></div>
-  <p id="hint" class="card">Drag the helm to drive</p>
-  <p id="toast" class="card gone" role="status"></p><p id="note" class="card" role="alert" hidden></p>
+  <div id="stick" role="group" aria-label="Helm: up for power, down to slow, sideways to steer. Or use the arrow keys."><svg id="wheel" viewBox="-74 -74 148 148" aria-hidden="true"><defs><linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2c17c"/><stop offset=".45" stop-color="#8f6b33"/><stop offset=".7" stop-color="#c79f57"/><stop offset="1" stop-color="#5d4320"/></linearGradient></defs><circle r="56" fill="#0b1519" opacity=".82"/><g fill="#a77f3f" stroke="#1a1008" stroke-width="1.500"><path transform="rotate(0)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(45)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(90)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(135)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(180)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(225)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(270)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/><path transform="rotate(315)" d="M-3-26-4.500-49h9L3-26zM-4-58-5.500-66-3.500-73h7l2 7L4-58z"/></g><circle r="53" fill="none" stroke="#1a1008" stroke-width="13"/><circle r="53" fill="none" stroke="url(#br)" stroke-width="10"/><path fill="none" stroke="#1a1008" stroke-width="1.500" d="M0-57.500v9M0 57.500v-9M57.500 0h-9M-57.500 0h9"/></svg><svg id="dial" viewBox="-74 -74 148 148" aria-hidden="true"><g id="d-wind"><path id="d-no" d="M0 0-32.500-32.500A46 46 0 0 1 32.500-32.500z"/><path id="d-arrow" d="M0-31-9-45h5v-13h8v13h5z"/></g><circle id="d-ring" r="45.500" pathLength="100"/></svg><div id="knob"><svg class="i" viewBox="0 0 24 24"><path d="M12 1 7.500 7h3.300v3.800H7V7.500L1 12l6 4.500v-3.300h3.800V17H7.500L12 23l4.500-6h-3.300v-3.800H17v3.300l6-4.500-6-4.500v3.300h-3.800V7h3.300z"/></svg></div></div>
+  <p id="hint" class="plate">Drag the helm to drive</p>
+  <p id="toast" class="plate gone" role="status"></p><p id="note" class="page" role="alert" hidden></p>
   <section id="title" class="menu" aria-label="Main menu" tabindex="-1"><h1 class="name">Storm<br>Cruiser</h1>
-    <div class="list card"><button id="go" class="main" type="button">Voyage<small>Outrun the storm</small></button><button id="free" type="button">Free sailing<small>Any boat, any weather, no enemies</small></button><button id="set1" type="button">Settings</button></div></section>
+    <div class="list page"><button id="go" class="main" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="storm" d="M5.2 6.7L1.8 9.5L1.5 10.2L1.3 11.5L1.7 12.8L2.7 14.1L4.2 15L5.1 15.3L7.4 13.4L6.9 12.7L5.9 12.4L4.6 11.6L4.2 10.2L4.4 8.9L6.1 8.8L8.4 6.9L9.1 5.1L10.2 4.7L12.1 4.7L13.9 5.3L14.9 6L15.6 7.6L16.1 8.3L18 8.7L18.8 9.3L19.3 10.4L19.4 11.1L19.3 12.6L18.9 12.7L16.6 14.6L17.1 15.3L18.6 14.9L21.4 12.6L22.1 11.3L22.3 9.9L22.2 9.1L21.5 7.8L20.4 6.5L19.7 6.1L18.2 5.7L17.6 4.5L16.4 3.2L14.7 2.3L12.9 2L11 2.4L9.3 3.4L7 5.3L6.3 6.3zM9.6 22.6L10.1 23.3L12.4 21.4L15.4 14.9L14.9 14.2L10.9 14.2L14.4 9.4L13.9 8.7L11.6 10.6L7.6 16.1L8.1 16.8L12.2 16.8z"/></svg>Voyage<small>Outrun the storm</small></button><button id="free" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="calm" d="M8 4.6L7.1 6L6.9 6.8L6.9 8.5L7.5 10L8.6 11.4L9.3 11.9L11.1 12.3L13 11.9L16 9.4L16.9 8L17.2 6.4L16.9 4.7L16.5 4L15.4 2.6L14.7 2.1L12.9 1.7L11.9 1.8L11 2.1zM11.9 9.6L10.4 8.8L10 8L9.7 6.4L9.8 5.5L10.1 4.4L11.1 4.3L13 4.8L13.6 5.2L14 6L14.3 7.6L13.9 9.6zM18.9 18.7L5.9 18.7L3.6 20.6L4.1 21.3L17.1 21.3L19.4 19.4zM22.9 14.2L2.9 14.2L.6 16.1L1.1 16.8L21.1 16.8L23.4 14.9z"/></svg>Free sailing<small>Any boat, any weather, no enemies</small></button><button id="set1" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path data-i="gear" d="M9.4 7.4L5.9 3.7L3.6 5.6L7.1 9.3zM12.4 6.2L13.4 5.4L13.4 1.4L12.9 .7L10.6 2.6L10.6 6.7L7.5 9.2L6.5 10.7L2.9 10.7L.6 12.6L1.1 13.3L5.1 13.3L6.1 12.5L6.4 14.5L7.4 15.9L3.6 19.6L4.1 20.3L8.1 16.7L8.9 17.3L9.9 17.7L11.6 17.8L10.6 18.6L10.6 22.6L11.1 23.3L13.4 21.4L13.4 17.3L16.5 14.8L17.5 13.3L21.1 13.3L23.4 11.4L22.9 10.7L18.9 10.7L17.9 11.5L17.6 9.5L16.6 8.1L20.4 4.4L19.9 3.7L15.9 7.3L15.1 6.7L14.1 6.3zM11.7 15.1L10.7 14.7L9.8 14.1L9.3 13.3L9 12.3L9 10.4L9.5 9.1L9.9 8.9L11.1 8.8L12.3 8.9L13.3 9.3L14.3 10L15 11.7L15 13.6L14.5 14.9L12.9 15.2zM16.9 14.7L14.6 16.6L18.1 20.3L20.4 18.4z"/></svg>Settings</button></div></section>
   <section id="halt" class="menu" role="dialog" aria-modal="true" aria-label="Paused" tabindex="-1"><div><h2>Paused</h2>
-    <div class="list card"><button id="on" class="main" type="button">Continue</button><button id="redo" type="button">Start again</button><button id="set2" type="button">Settings</button><button id="home" type="button">Back to the starting point</button><button id="bare" type="button">Hide the interface</button><button id="quit" type="button">Main menu<small id="cost"></small></button></div><p id="facts"></p></div></section>
-  <section id="sheet" class="card" aria-label="Settings" hidden>
+    <div class="list page"><button id="on" class="main" type="button">Continue</button><button id="redo" type="button">Start again</button><button id="set2" type="button">Settings</button><button id="home" type="button">Back to the start</button><button id="bare" type="button">Hide the interface</button><button id="quit" type="button">Main menu<small id="cost"></small></button></div><p id="facts"></p></div></section>
+  <section id="sheet" class="page" aria-label="Settings" hidden>
     <header><h2>Settings</h2><button id="shut" type="button">Done</button></header>
-    <div id="tabs" role="tablist" aria-label="Settings"><button id="t-look" type="button" role="tab" aria-controls="p-look" aria-selected="true">Look</button><button id="t-snd" type="button" role="tab" aria-controls="p-snd" aria-selected="false" tabindex="-1">Sound</button><button id="t-gfx" type="button" role="tab" aria-controls="p-gfx" aria-selected="false" tabindex="-1">Graphics</button><button id="t-boat" type="button" role="tab" aria-controls="p-boat" aria-selected="false" tabindex="-1">Sailing</button><button id="t-keys" type="button" role="tab" aria-controls="p-keys" aria-selected="false" tabindex="-1">Keys</button></div>
+    <div id="tabs" role="tablist" aria-label="Settings"><button id="t-snd" type="button" role="tab" aria-controls="p-snd" aria-selected="true">General</button><button id="t-gfx" type="button" role="tab" aria-controls="p-gfx" aria-selected="false" tabindex="-1">Graphics</button><button id="t-boat" type="button" role="tab" aria-controls="p-boat" aria-selected="false" tabindex="-1">Sailing</button><button id="t-keys" type="button" role="tab" aria-controls="p-keys" aria-selected="false" tabindex="-1">Keys</button></div>
     <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="sailset"><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
       <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
-    <div id="p-look" class="tab" role="tabpanel" aria-labelledby="t-look"><div id="styles" class="pics" role="group" aria-label="Art style">
-      <button type="button" value="real" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#7fb4d6"/><stop offset="1" stop-color="#f6e3bf"/></linearGradient><linearGradient id="gw" x2="0" y2="1"><stop stop-color="#2f8f95"/><stop offset="1" stop-color="#0c3b4c"/></linearGradient></defs><path fill="url(#gs)" d="M0 0h150v84H0z"/><path fill="#51704a" d="M84 46c12-16 30-22 66-20v20z"/><path fill="url(#gw)" d="M0 46h150v38H0z"/><path fill="#ecece4" d="M30 58h54l-7 12H37z"/><path fill="#c9d0cf" d="M42 46h22v12H42z"/><path fill="#22343c" d="M46 49h14v5H46z"/></svg><span>Realistic</span></button>
-      <button type="button" value="ink" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#f0561d" d="M0 0h150v84H0z"/><circle cx="34" cy="38" r="20" fill="#ffc64a"/><path fill="#b01238" d="M0 0h150v12C100 22 60 8 0 20z"/><path fill="#1c6b4b" stroke="#170612" stroke-width="4" d="M84 48c12-18 30-24 70-22v24z"/><path fill="#3a0f57" d="M0 46h150v38H0z"/><path fill="#ffc64a" d="M18 50h30v3H18zM24 57h16v3H24z"/><path fill="#fff3d6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M30 58h54l-7 13H37z"/><path fill="#b9a1e6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M42 44h22v14H42z"/></svg><span>Ink</span></button>
-      <button type="button" value="paint" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gp" x2="0" y2="1"><stop stop-color="#23222f"/><stop offset=".45" stop-color="#5a5862"/><stop offset=".58" stop-color="#b3a066"/></linearGradient><linearGradient id="gq" x2="0" y2="1"><stop stop-color="#2f8f84"/><stop offset=".45" stop-color="#0c3d47"/><stop offset="1" stop-color="#04161d"/></linearGradient></defs><path fill="url(#gp)" d="M0 0h150v84H0z"/><circle cx="104" cy="30" r="7" fill="#eadfb4"/><path fill="#1b1a26" d="M0 0h150v9c-14 8-26 1-38 7-16 8-30-3-47 3-20 8-42 3-65 7z"/><path fill="#34323f" d="M2 33c5-8 14-9 19-4 6-9 22-9 27 0 8-3 15 1 17 6z"/><path fill="none" stroke="#a59b83" stroke-width="1.500" d="M3 32c5-7 13-8 18-3 6-9 22-9 27 0 8-3 14 1 16 5"/><path fill="#0f1716" d="M92 50c6-14 14-12 18-19 10 3 16-8 24-3 6 1 10-2 16-1v23z"/><path fill="#6f675c" d="M84 50c14-4 40-5 66-4v6H84z"/><path fill="#07222b" d="M0 49h150v35H0z"/><path fill="url(#gq)" d="M0 66c22-1 34-20 60-21 13 0 16 9 7 12 18 1 40 11 83 9v18H0z"/><path fill="#cfc8b2" d="M38 52c8-6 15-8 23-8 12 0 16 9 6 13-3-6-14-8-29-5zM86 66c18 5 40 5 64 2v2c-26 4-48 2-64-4z"/></svg><span>Painted</span></button></div>
+    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd"><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
       <div class="act"><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
-    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd" hidden><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label></div>
     <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><div id="trialbox"><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
   </section>
-  <button id="tally" class="card" type="button" hidden></button>
-  <button id="show" class="card" type="button" hidden>Show interface</button>
+  <button id="tally" class="plate" type="button" hidden></button>
+  <button id="show" class="plate" type="button" hidden>Show interface</button>
 </div>
 <div id="msg" role="status"><h1 class="name">Storm<br>Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div></div>
 
@@ -615,35 +611,9 @@ fn brush(T: texture_2d<f32>, sm: sampler, uv: vec2f, px: vec2f) -> vec3f {
   let c0 = textureSampleLevel(T, sm, uv, 0.0).rgb; let c = mix(c0, best, 0.85); let g = dot(c, W); return max(mix(vec3f(g), c, 1.10), vec3f(0.0));
 }
 </script>
-<script type="text/wgsl" id="wgsl-line">
-fn inkLine(c: vec3f, z0: f32, l: f32, r: f32, u: f32, d: f32, a: f32, b: f32, e: f32, f: f32, lens: f32, ink: vec4f) -> vec3f {
-  // 1/z is linear across any flat surface, so only real edges and creases bend it
-  let w = 1.0/z0; let near = min(min(min(l, r), min(u, d)), min(min(a, b), min(min(e, f), z0))); let n = near*lens;
-  let k = max(max(abs(1.0/l+1.0/r-2.0*w), abs(1.0/u+1.0/d-2.0*w)), max(abs(1.0/a+1.0/b-2.0*w), abs(1.0/e+1.0/f-2.0*w)))*near*near;
-  let t = 0.055+0.012*n+0.00040*n*n; let line = smoothstep(t, t*2.2, k)*exp(-n/420.0);
-  let g = dot(c, vec3f(0.25,0.60,0.15)); let hot = max(mix(vec3f(g), c, 1.18), vec3f(0.0));
-  return mix(hot, vec3f(0.012,0.004,0.020)*ink.y, line*0.96);
-}
-</script>
-<script type="text/wgsl" id="wgsl-ink">
-// ink style shared pieces. ink = (on, light level of the scene, low sun, storm)
-fn cut(e: f32, w: f32, x: f32) -> f32 { return smoothstep(e-w, e+w, x); }
-fn ramp5(t: f32, a: vec3f, b: vec3f, c: vec3f, d: vec3f, e: vec3f) -> vec3f { return mix(mix(mix(mix(a, b, cut(0.20,0.012,t)), c, cut(0.38,0.012,t)), d, cut(0.58,0.012,t)), e, cut(0.80,0.012,t)); }
-fn inkSky(c: vec3f, ink: vec4f) -> vec3f {
-  let l = dot(c, vec3f(0.25,0.60,0.15))/ink.y; let t = l/(l+0.30);
-  let day = ramp5(t, vec3f(0.015,0.050,0.130), vec3f(0.020,0.150,0.270), vec3f(0.050,0.340,0.430), vec3f(0.300,0.660,0.560), vec3f(1.05,0.86,0.52));
-  let dusk = ramp5(t, vec3f(0.045,0.012,0.080), vec3f(0.150,0.020,0.110), vec3f(0.470,0.045,0.090), vec3f(0.950,0.200,0.060), vec3f(1.25,0.66,0.18));
-  let storm = ramp5(t, vec3f(0.018,0.016,0.055), vec3f(0.050,0.036,0.120), vec3f(0.110,0.080,0.210), vec3f(0.180,0.260,0.330), vec3f(0.620,0.780,0.640));
-  return mix(mix(day, dusk, ink.z), storm, ink.w)*ink.y;
-}
-// two-tone light: warm key, violet shade
-fn inkLit(alb: vec3f, key: f32, ink: vec4f) -> vec3f {
-  let warm = mix(mix(vec3f(1.20,1.08,0.86), vec3f(1.45,0.82,0.46), ink.z), vec3f(0.66,0.78,0.88), ink.w);
-  let cool = mix(mix(vec3f(0.26,0.27,0.52), vec3f(0.30,0.13,0.34), ink.z), vec3f(0.20,0.18,0.36), ink.w);
-  return alb*mix(cool, warm, key)*ink.y;
-}
-// painted style: a dark oil painting of a cursed sea. A brooding sky over a thin sickly horizon, light only where the sun hits, shade that falls to violet-black
-// ink.x runs from 2 to 2.5 as the sun nears the horizon, so that dawn is a ghost and not a second sunset
+<script type="text/wgsl" id="wgsl-paint">
+// the look of the game: a dark oil painting of a cursed sea. A brooding sky over a thin sickly horizon, light only where the sun hits, shade that falls to violet-black
+// ink = (how near the sun is to the horizon, from 2 to 2.5, so that dawn is a ghost and not a second sunset; light level of the scene; low sun; storm)
 fn mood(ink: vec4f, day: vec3f, dusk: vec3f, dawn: vec3f, gale: vec3f, night: vec3f) -> vec3f {
   return mix(mix(mix(day, mix(dusk, dawn, clamp(ink.x*2.0-4.0, 0.0, 1.0)), ink.z), gale, smoothstep(0.0, 0.68, ink.w)), night, smoothstep(0.76, 1.0, ink.w));
 }
@@ -665,16 +635,6 @@ fn boatPaint(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f
   var c = paintLit(alb, smoothstep(0.10, 0.85, L), ink)*1.12 + alb*mix(vec3f(0.17,0.16,0.17), vec3f(0.24,0.27,0.27), ink.w)*ink.y;      // the boat stays the clearest thing in the dark
   c += mix(vec3f(1.0,0.92,0.72), vec3f(1.4,0.75,0.32), ink.z)*ink.y*0.30*smoothstep(1.9, 3.2, L);
   let rim = smoothstep(0.55, 0.95, 1.0-max(dot(N,V),0.0))*(0.35+0.65*max(N.y, 0.0)); return mix(c, o, 0.15)+paintSky(vec3f(N.x, abs(N.y), N.z), sun, ink)*rim*0.45;
-}
-fn boatInk(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f) -> vec3f {
-  if (ink.x < 0.5) { return o; }
-  if (ink.x > 1.5) { return boatPaint(o, alb0, N0, wp, cam, sun, ink); }
-  let W = vec3f(0.25,0.60,0.15); let la = dot(alb0, W); let alb = max(mix(vec3f(la), alb0, 1.45), vec3f(0.0))+vec3f(0.012,0.006,0.020);
-  let L = dot(o, W)/(la+0.03)/ink.y; let V = normalize(cam-wp); let N = normalize(N0)*sign(dot(N0, V)+1e-4);
-  var c = inkLit(alb, 0.42*cut(0.26,0.02,L)+0.58*cut(0.58,0.03,L), ink);
-  c += mix(vec3f(1.0,0.9,0.65), vec3f(1.5,0.7,0.25), ink.z)*ink.y*0.45*cut(2.6,0.2,L);
-  let rim = cut(0.66,0.03,1.0-max(dot(N,V),0.0))*cut(0.15,0.05,dot(N,sun)+0.35*N.y);
-  return c + mix(vec3f(0.30,0.62,0.60), vec3f(1.25,0.36,0.08), max(ink.z, 0.25))*ink.y*rim*0.42;
 }
 </script>
 <script type="text/wgsl" id="wgsl-lib">
@@ -848,12 +808,12 @@ fn march(p: vec2f, y0: f32, own: f32) -> f32 {
 }
 </script>
 <script type="text/wgsl" id="wgsl-landf">
-fn landColor(T: texture_2d<f32>, G: texture_2d<f32>, can: texture_2d<f32>, vis: texture_2d<f32>, sky: texture_2d<f32>, sm: sampler, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, W: vec4f, fl: vec4f, kz: f32, lens: f32, clip: f32, ink: vec4f) -> vec3f {
+fn landColor(T: texture_2d<f32>, G: texture_2d<f32>, can: texture_2d<f32>, vis: texture_2d<f32>, sm: sampler, wp: vec3f, cam: vec3f, sun: vec3f, W: vec4f, fl: vec4f, kz: f32, lens: f32, clip: f32, ink: vec4f) -> vec3f {
   let x = wp.xz; let t = textureSample(T, sm, x/1024.0+0.5);
   let g1 = textureSample(G, sm, x/4.3); let g2 = textureSample(G, sm, x.yx/31.0+0.2); let g3 = textureSample(G, sm, x/1.1);
   let tx = textureSample(G, sm, wp.zy/vec2f(7.0,5.0)); let tz = textureSample(G, sm, wp.xy/vec2f(7.0,5.0)); let ty = textureSample(G, sm, x/6.0);
   let fx = textureSample(G, sm, wp.zy/1.7); let fz = textureSample(G, sm, wp.xy/1.7);
-  let c0 = textureSample(can, sm, x/1024.0+0.5).r; let c1 = textureSample(can, sm, (x + sun.xz/max(sun.y, 0.16)*2.6)/1024.0+0.5).r;
+  let c1 = textureSample(can, sm, (x + sun.xz/max(sun.y, 0.16)*2.6)/1024.0+0.5).r;
   let lit = textureSample(vis, sm, x/1024.0+0.5).r;
   if (wp.y < clip) { discard; }
   let toC = cam-wp; let V = normalize(toC); let dist = length(toC)*lens; let nr = 1.0-smoothstep(25.0, 140.0, dist);
@@ -861,56 +821,23 @@ fn landColor(T: texture_2d<f32>, G: texture_2d<f32>, can: texture_2d<f32>, vis: 
   let y = wp.y; let steep = 1.0-N.y;
   let rock = clamp(smoothstep(0.20, 0.34, steep+(g2.x-0.5)*0.42+(g1.x-0.5)*0.12+t.w*0.14) + t.w*0.75*smoothstep(0.3,0.6,g2.x+0.12), 0.0, 1.0);
   let veg = smoothstep(1.9, 2.9, y+(g2.x-0.5)*3.0+(g1.x-0.5)*0.8)*(1.0-rock*0.85);
-  // sand: pale and rippled when dry, dark and glossy where the swash reaches
   let wet = max(smoothstep(0.75, 0.25, y+(g2.x-0.5)*0.7), W.x*0.7);
-  var sand = mix(vec3f(0.60,0.49,0.335), vec3f(0.70,0.61,0.46), g2.x)*(0.80+0.24*g1.x+0.16*g3.x);
-  sand *= 1.0-0.45*smoothstep(0.55, 0.72, g1.x+0.1*g3.w)*exp(-pow((y-1.0-(g2.x-0.5)*0.9)/0.14, 2.0));      // strand line of dried weed
-  sand *= mix(vec3f(1.0), vec3f(0.50,0.46,0.43), wet);
-  // undergrowth: leaf litter and low creeping green
-  let gm = smoothstep(0.38, 0.62, g1.x*0.6+g2.x*0.4);
-  let tuss = smoothstep(0.30, 0.66, g3.x*0.55+g1.x*0.45)*(0.45+0.55*g3.w);
-  let grn = mix(vec3f(0.115,0.088,0.045), mix(vec3f(0.045,0.075,0.016), vec3f(0.085,0.115,0.028), g3.x), gm)*(0.35+1.05*tuss)*(1.0-0.35*W.x);
-  // rock: fractured, streaked, weathered pale on top and black at the tide line
   let bw = pow(abs(N), vec3f(3.0)); let bs = bw/(bw.x+bw.y+bw.z);
   let ra = tx*bs.x+ty*bs.y+tz*bs.z; let rb = fx*bs.x+g3*bs.y+fz*bs.z;
-  var rk = mix(vec3f(0.105,0.092,0.080), vec3f(0.27,0.24,0.20), ra.x*0.75+rb.x*0.35-0.05)*(0.30+0.70*ra.w)*(0.55+0.45*rb.w)*(0.65+0.7*rb.x);
-  rk = mix(rk, vec3f(0.10,0.11,0.05), smoothstep(0.55,0.7,g2.x)*0.5*N.y);
-  rk *= mix(1.0, 0.33, max(smoothstep(1.5, 0.5, y+(g2.x-0.5)*0.8), W.x*0.5));
-  var alb = mix(mix(sand, grn, veg), rk, rock);
   let bump = mix(mix(g3.yz*0.10+g1.yz*0.09, g3.yz*0.45+g1.yz*0.2, veg), (ra.yz*0.8+rb.yz*0.75), rock)*nr;
   N = normalize(N - vec3f(bump.x, 0.0, bump.y));
-  let amb = 3.14159*0.5*(textureSampleLevel(sky, sm, vec2f(0.25,0.72), 7.0).rgb+textureSampleLevel(sky, sm, vec2f(0.75,0.72), 7.0).rgb)+vec3f(0.62,0.72,1.0)*fl.x*0.6;
   let sh = (1.0-0.88*smoothstep(0.08, 0.75, c1+(g1.x-0.5)*0.5*step(0.02,c1)))*lit;                              // dappled shade under the crowns
-  let occ = (1.0-0.6*c0)*mix(1.0, 0.55+0.45*ra.w, rock);
-  let nl = max(dot(N, sun), 0.0)*smoothstep(-0.02, 0.04, sun.y);
-  var c = alb/3.14159*(sunE*nl*sh + amb*occ*(0.55+0.45*N.y) + sunE*max(sun.y,0.0)*0.10*(1.0-N.y));
-  if (ink.x > 1.5) {
-    let b = smoothstep(0.30, 0.70, g2.x*0.6+g1.x*0.4); var a = mix(vec3f(0.190,0.175,0.168), vec3f(0.320,0.295,0.262), b); a = mix(a, vec3f(0.085,0.082,0.092), wet*0.85);
-    let gr = mix(mix(vec3f(0.016,0.032,0.026), vec3f(0.050,0.066,0.040), b), vec3f(0.125,0.120,0.060), smoothstep(0.50, 0.72, g2.x));
-    var ro = mix(vec3f(0.046,0.046,0.060), vec3f(0.150,0.140,0.145), smoothstep(0.35, 0.65, ra.x*0.7+g2.x*0.3)); ro = mix(ro, vec3f(0.270,0.245,0.215), smoothstep(0.62, 0.86, ra.x*0.5+N.y*0.4)); ro *= mix(0.40, 1.0, mix(1.0, smoothstep(0.12, 0.60, ra.w), nr)); ro = mix(ro, vec3f(0.050,0.066,0.036), smoothstep(0.80, 0.95, N.y)*smoothstep(0.45, 0.6, g2.x)*smoothstep(2.0, 4.0, y)*0.7);
-    a = mix(mix(a, gr, smoothstep(0.35, 0.65, veg)), ro, smoothstep(0.30, 0.62, rock));
-    let N1 = normalize(vec3f(t.y, sqrt(max(1.0-t.y*t.y-t.z*t.z, 0.02)), t.z)-vec3f(ra.y,0.0,ra.z)*0.35*rock);
-    return seaHaze(paintLit(a, smoothstep(0.02, 0.62+0.2*sun.y, max(dot(N1,sun),0.0)*sh+(g1.x-0.5)*0.16), ink)+a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y, V, dist, kz, sky, sm, fl, ink, sun);
-  }
-  if (ink.x == 1.0) {
-    let blot = g2.x*0.62+g1.x*0.38; let low = mix(vec3f(0.92,0.62,0.33), vec3f(0.95,0.44,0.26), ink.z);
-    var a = mix(low*0.82, low, cut(0.50,0.015,blot)); a = mix(a, vec3f(0.50,0.27,0.24), cut(0.5,0.05,wet));
-    let gr = mix(mix(vec3f(0.018,0.120,0.100), vec3f(0.045,0.235,0.130), cut(0.46,0.015,blot)), vec3f(0.190,0.400,0.110), cut(0.585,0.012,blot));
-    var ro = mix(vec3f(0.115,0.070,0.150), vec3f(0.245,0.150,0.255), cut(0.50,0.03,ra.x*0.7+g2.x*0.3)); ro = mix(ro, vec3f(0.46,0.30,0.36), cut(0.60,0.03,ra.x*0.6+N.y*0.2)); ro *= mix(0.16, 1.0, mix(1.0, cut(0.30,0.12,ra.w), nr));
-    a = mix(mix(a, gr, cut(0.5,0.04,veg)), ro, cut(0.45,0.04,rock));
-    let N1 = normalize(vec3f(t.y, sqrt(max(1.0-t.y*t.y-t.z*t.z, 0.02)), t.z)-vec3f(ra.y,0.0,ra.z)*0.45*rock);
-    return seaHaze(inkLit(a, cut(0.26+0.30*sun.y,0.02,max(dot(N1,sun),0.0)*sh+(g1.x-0.5)*0.10), ink)+a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y, V, dist, kz, sky, sm, fl, ink, sun);
-  }
-  let gl = max(wet*(1.0-veg)*(1.0-rock), rock*max(smoothstep(1.3,0.4,y), W.x*0.6)); let R = reflect(-V, normalize(mix(N, vec3f(0.0,1.0,0.0), 0.5*(1.0-rock))));
-  let F = 0.02+0.6*pow(1.0-max(dot(N,V),0.0), 5.0);
-  c += gl*F*(textureSampleLevel(sky, sm, skyUV(vec3f(R.x,abs(R.y),R.z)), 3.5).rgb*occ + sunE*sh*pow(max(dot(R,sun),0.0), 90.0)*3.0);
-  return seaHaze(c, V, dist, kz, sky, sm, fl, ink, sun);
+  let b = smoothstep(0.30, 0.70, g2.x*0.6+g1.x*0.4); var a = mix(vec3f(0.190,0.175,0.168), vec3f(0.320,0.295,0.262), b); a = mix(a, vec3f(0.085,0.082,0.092), wet*0.85);
+  let gr = mix(mix(vec3f(0.016,0.032,0.026), vec3f(0.050,0.066,0.040), b), vec3f(0.125,0.120,0.060), smoothstep(0.50, 0.72, g2.x));
+  var ro = mix(vec3f(0.046,0.046,0.060), vec3f(0.150,0.140,0.145), smoothstep(0.35, 0.65, ra.x*0.7+g2.x*0.3)); ro = mix(ro, vec3f(0.270,0.245,0.215), smoothstep(0.62, 0.86, ra.x*0.5+N.y*0.4)); ro *= mix(0.40, 1.0, mix(1.0, smoothstep(0.12, 0.60, ra.w), nr)); ro = mix(ro, vec3f(0.050,0.066,0.036), smoothstep(0.80, 0.95, N.y)*smoothstep(0.45, 0.6, g2.x)*smoothstep(2.0, 4.0, y)*0.7);
+  a = mix(mix(a, gr, smoothstep(0.35, 0.65, veg)), ro, smoothstep(0.30, 0.62, rock));
+  let N1 = normalize(vec3f(t.y, sqrt(max(1.0-t.y*t.y-t.z*t.z, 0.02)), t.z)-vec3f(ra.y,0.0,ra.z)*0.35*rock);
+  return seaHaze(paintLit(a, smoothstep(0.02, 0.62+0.2*sun.y, max(dot(N1,sun),0.0)*sh+(g1.x-0.5)*0.16), ink)+a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y, V, dist, kz, fl, ink, sun);
 }
 </script>
 <script type="text/wgsl" id="wgsl-haze">
-fn seaHaze(c: vec3f, V: vec3f, dist: f32, kz: f32, sky: texture_2d<f32>, sm: sampler, fl: vec4f, ink: vec4f, sun: vec3f) -> vec3f {
-  var hz = textureSampleLevel(sky, sm, vec2f(skyUV(-V).x, 0.07), 2.0).rgb + vec3f(0.62,0.72,1.0)*fl.x*0.03;
-  if (ink.x == 1.0) { hz = inkSky(hz, ink); } else if (ink.x > 1.5) { hz = paintSky(vec3f(-V.x, 0.01, -V.z), sun, ink)+vec3f(0.62,0.72,1.0)*fl.x*0.05*ink.y; }
+fn seaHaze(c: vec3f, V: vec3f, dist: f32, kz: f32, fl: vec4f, ink: vec4f, sun: vec3f) -> vec3f {
+  let hz = paintSky(vec3f(-V.x, 0.01, -V.z), sun, ink)+vec3f(0.62,0.72,1.0)*fl.x*0.05*ink.y;
   return mix(c, hz, 1.0-exp(-pow(dist/kz, 1.25)));
 }
 </script>
@@ -927,48 +854,20 @@ fn plantVertex(p: vec3f, lf: vec4f, A: vec4f, B: vec4f, W: vec4f) -> vec3f {
 </script>
 <script type="text/wgsl" id="wgsl-plantf">
 // lf: sway, kind (0 bark, 1 leaf, 2 rock), openness, tone
-fn plantColor(G: texture_2d<f32>, vis: texture_2d<f32>, sky: texture_2d<f32>, sm: sampler, n0: vec3f, lf: vec4f, yaw: f32, tint: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, W: vec4f, fl: vec4f, kz: f32, lens: f32, clip: f32, vary0: f32, ink: vec4f) -> vec3f {
+fn plantColor(G: texture_2d<f32>, vis: texture_2d<f32>, sm: sampler, n0: vec3f, lf: vec4f, yaw: f32, tint: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, kz: f32, lens: f32, clip: f32, vary0: f32, ink: vec4f) -> vec3f {
   let g = textureSample(G, sm, vec2f(wp.x+wp.z, wp.y)*vec2f(0.9, 0.55)); let gt = textureSample(G, sm, wp.xz/2.1); let vs = textureSample(vis, sm, wp.xz/1024.0+0.5);
   if (wp.y < clip) { discard; }
   let toC = cam-wp; let V = normalize(toC); let dist = length(toC)*lens;
-  let cy = cos(yaw); let sy = sin(yaw); var N = normalize(vec3f(cy*n0.x-sy*n0.z, n0.y, sy*n0.x+cy*n0.z));
-  let amb = 3.14159*0.5*(textureSampleLevel(sky, sm, vec2f(0.25,0.72), 7.0).rgb+textureSampleLevel(sky, sm, vec2f(0.75,0.72), 7.0).rgb)+vec3f(0.62,0.72,1.0)*fl.x*0.6;
-  let open = lf.z; let sunny = mix(vs.r, vs.b, clamp(open*1.3, 0.0, 1.0)); let up = smoothstep(-0.02, 0.04, sun.y)*sunny; var c: vec3f;
-  if (ink.x > 1.5) {
-    let nl = dot(N, sun); var a = mix(vec3f(0.090,0.074,0.068), vec3f(0.190,0.155,0.130), g.x);
-    if (lf.y > 1.5) { a = mix(vec3f(0.050,0.050,0.062), vec3f(0.230,0.210,0.195), smoothstep(0.35, 0.70, g.x*0.5+gt.x*0.3+N.y*0.2)); }
-    else if (lf.y > 0.5) {
-      let hue = tint.r/tint.g; a = mix(vec3f(0.018,0.044,0.038), vec3f(0.086,0.098,0.046), clamp((hue-0.5)*3.0+0.30+0.35*(vary0-0.5), 0.0, 1.0)); a *= 0.80+0.45*lf.w*step(lf.w, 1.5); a = mix(a, vec3f(0.150,0.090,0.050), step(1.5, lf.w));
-      let k = smoothstep(0.05, 0.85, (nl*0.55+0.35)*mix(0.35, 1.0, sunny)*(0.25+0.95*open)); c = paintLit(a, k, ink)*(0.45+0.65*open) + paintLit(vec3f(0.150,0.115,0.030), 1.0, ink)*pow(max(dot(-V, sun), 0.0), 3.0)*open*sunny*0.45*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
-      return seaHaze(c, V, dist, kz, sky, sm, fl, ink, sun);
-    }
-    return seaHaze(paintLit(a, smoothstep(0.0, 0.7, nl*sunny), ink), V, dist, kz, sky, sm, fl, ink, sun);
+  let cy = cos(yaw); let sy = sin(yaw); let N = normalize(vec3f(cy*n0.x-sy*n0.z, n0.y, sy*n0.x+cy*n0.z));
+  let open = lf.z; let sunny = mix(vs.r, vs.b, clamp(open*1.3, 0.0, 1.0));
+  let nl = dot(N, sun); var a = mix(vec3f(0.090,0.074,0.068), vec3f(0.190,0.155,0.130), g.x);
+  if (lf.y > 1.5) { a = mix(vec3f(0.050,0.050,0.062), vec3f(0.230,0.210,0.195), smoothstep(0.35, 0.70, g.x*0.5+gt.x*0.3+N.y*0.2)); }
+  else if (lf.y > 0.5) {
+    let hue = tint.r/tint.g; a = mix(vec3f(0.018,0.044,0.038), vec3f(0.086,0.098,0.046), clamp((hue-0.5)*3.0+0.30+0.35*(vary0-0.5), 0.0, 1.0)); a *= 0.80+0.45*lf.w*step(lf.w, 1.5); a = mix(a, vec3f(0.150,0.090,0.050), step(1.5, lf.w));
+    let k = smoothstep(0.05, 0.85, (nl*0.55+0.35)*mix(0.35, 1.0, sunny)*(0.25+0.95*open)); let c = paintLit(a, k, ink)*(0.45+0.65*open) + paintLit(vec3f(0.150,0.115,0.030), 1.0, ink)*pow(max(dot(-V, sun), 0.0), 3.0)*open*sunny*0.45*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
+    return seaHaze(c, V, dist, kz, fl, ink, sun);
   }
-  if (ink.x == 1.0) {
-    let nl = dot(N, sun); var a = mix(vec3f(0.30,0.150,0.135), vec3f(0.44,0.235,0.170), cut(0.0,0.1,sin(lf.w*17.0)));
-    if (lf.y > 1.5) { a = mix(vec3f(0.17,0.105,0.20), vec3f(0.40,0.27,0.35), cut(0.52,0.03,g.x*0.5+gt.x*0.3+N.y*0.15)); }
-    else if (lf.y > 0.5) {
-      let hue = tint.r/tint.g; a = mix(vec3f(0.020,0.215,0.135), vec3f(0.150,0.390,0.075), clamp((hue-0.5)*4.0+0.35, 0.0, 1.0)); a *= 0.72+0.28*step(0.5, vary0)+0.35*step(0.62, lf.w);
-      a = mix(a, vec3f(0.52,0.20,0.07), step(1.5, lf.w)); a = mix(a, a*vec3f(0.34,0.30,0.62), 1.0-cut(0.50,0.04,open));
-      let s = cut(0.16,0.04,nl*0.75+open*0.42-0.12-0.5*(1.0-sunny)); c = inkLit(a, s, ink) + inkLit(vec3f(0.42,0.46,0.06), 1.0, ink)*cut(0.92,0.03,nl*0.6+open*0.5)*0.55*sunny*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
-      return seaHaze(c, V, dist, kz, sky, sm, fl, ink, sun);
-    }
-    return seaHaze(inkLit(a, cut(0.22,0.03,nl*sunny), ink), V, dist, kz, sky, sm, fl, ink, sun);
-  }
-  if (lf.y > 0.5 && lf.y < 1.5) {
-    var alb = tint*(0.60+0.80*lf.w)*(0.8+0.4*vary0); alb = mix(alb, vec3f(alb.g*1.15, alb.g*0.95, alb.b*0.8), smoothstep(0.6,1.0,lf.w)*0.6);
-    alb = mix(alb, vec3f(0.17,0.115,0.05), step(1.5, lf.w)); alb *= 1.0-0.25*W.x;                          // old fronds hang brown
-    let nl = dot(N, sun); let shade = open*open;
-    let through = (max(-nl, 0.0)*0.55+0.12)*(1.0+1.8*pow(max(dot(-V, sun), 0.0), 5.0));
-    c = alb/3.14159*(sunE*up*shade*max(nl*0.8+0.2, 0.0) + amb*(0.22+0.78*open)*(0.65+0.35*N.y)) + alb*vec3f(1.35,1.4,0.45)/3.14159*sunE*up*shade*through;
-    let R = reflect(-V, N); let F = 0.035+0.30*pow(1.0-abs(dot(N,V)), 5.0);
-    c += F*open*open*(textureSampleLevel(sky, sm, skyUV(vec3f(R.x,abs(R.y),R.z)), 5.0).rgb*0.55*step(0.0,R.y) + sunE*up*pow(max(dot(R,sun),0.0), 22.0)*0.35);
-  } else {
-    var alb = vec3f(0.23,0.195,0.155)*(0.55+0.75*g.x)*(0.80+0.20*smoothstep(-0.7,0.1,sin(lf.w*17.0+g.x*2.5)));
-    if (lf.y > 1.5) { alb = mix(vec3f(0.10,0.09,0.08), vec3f(0.27,0.24,0.205), g.x*0.6+gt.x*0.4)*(0.5+0.5*g.w)*mix(1.0, 0.36, max(smoothstep(1.3,0.4,wp.y+(gt.x-0.5)*0.5), W.x*0.5)); N = normalize(N-vec3f(g.y,gt.y,g.z)*0.35); }
-    c = alb/3.14159*(sunE*up*max(dot(N,sun),0.0)*open + amb*open*(0.6+0.4*N.y));
-  }
-  return seaHaze(c, V, dist, kz, sky, sm, fl, ink, sun);
+  return seaHaze(paintLit(a, smoothstep(0.0, 0.7, nl*sunny), ink), V, dist, kz, fl, ink, sun);
 }
 </script>
 <script type="text/wgsl" id="wgsl-drift">
@@ -998,7 +897,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
 <script type="text/wgsl" id="wgsl-frag">fn oceanColor(v0: texture_2d<f32>, v1: texture_2d<f32>, v2: texture_2d<f32>, v3: texture_2d<f32>,
   m0: texture_2d<f32>, m1: texture_2d<f32>, m2: texture_2d<f32>, m3: texture_2d<f32>,
   sky: texture_2d<f32>, rip: texture_2d<f32>, lace: texture_2d<f32>, sm: sampler,
-  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, scat: vec3f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32, land: texture_2d<f32>, nn: f32, isl: f32, ink: vec4f, vis: texture_2d<f32>, cr: f32, sA: vec3f, sB: vec3f, sC: vec3f, lz: f32) -> vec3f {
+  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32, land: texture_2d<f32>, nn: f32, isl: f32, ink: vec4f, vis: texture_2d<f32>, cr: f32, sA: vec3f, sB: vec3f, sC: vec3f, lz: f32) -> vec3f {
   let h = 0.5/nn;
   let a0 = textureSample(v0, sm, xz/L.x+h); let a1 = textureSample(v1, sm, xz/L.y+h);
   let a2 = textureSample(v2, sm, xz/L.z+h); let a3 = textureSample(v3, sm, xz/L.w+h);
@@ -1034,7 +933,6 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   let high = smoothstep(0.35, 0.55, V.y)*smoothstep(35.0, 110.0, dist); let wy = wp.y*(1.0-0.9*high);   // from high up the swell has no visible height, so lighting crests by height would look like clouds
   let d = a0+a1+a2+a3;
   let rr = rainRings(wp.xz, W.y, W.x)*(1.0-smoothstep(7.0, 30.0, dist));
-  var slope = d.xy/max(1.0+d.zw, vec2f(0.35))*(1.0-0.62*shoal) + rp.yz*inR + rr.xy;
   // slopes lost to filtering become roughness, so far water keeps its true glitter
   let v = (b0.xyz-vec3f(a0.xy*a0.xy, a0.x*a0.y)) + (b1.xyz-vec3f(a1.xy*a1.xy, a1.x*a1.y))
         + (b2.xyz-vec3f(a2.xy*a2.xy, a2.x*a2.y)) + (b3.xyz-vec3f(a3.xy*a3.xy, a3.x*a3.y));
@@ -1042,14 +940,13 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   let vx = max(v.x,0.0)+kx; let vz = max(v.y,0.0)+kx; let vxz = clamp(v.z, -0.9*sqrt(vx*vz), 0.9*sqrt(vx*vz));
   let hl = max(length(V.xz), 1e-4); let vh = V.xz/hl;
   let sv = vx*vh.x*vh.x + vz*vh.y*vh.y + 2.0*vxz*vh.x*vh.y; let sig = sqrt(sv);
-  if (ink.x > 0.5) { slope = (a0.xy+a1.xy+a2.xy*0.45)*(1.0-0.5*shoal) + rp.yz*inR*0.8 + rr.xy*0.5; }     // broad, readable shapes
+  let slope = (a0.xy+a1.xy+a2.xy*0.45)*(1.0-0.5*shoal) + rp.yz*inR*0.8 + rr.xy*0.5;     // broad, readable shapes
   let geo = normalize(vec3f(-slope.x, 1.0, -slope.y));
   let cosV = max(dot(geo, V), 0.0);
   // facets leaning toward the viewer are the ones you see at grazing angles
   let lean = min(sv*hl/max(cosV, 0.02), 1.25*sig);
   let n = normalize(vec3f(-slope.x + vh.x*lean, 1.0, -slope.y + vh.y*lean));
   let nv = max(dot(n, V), 0.0);
-  let F = 0.02 + 0.98*pow(1.0-nv, 5.0)*exp(-2.69*sig*0.6)/(1.0+22.7*pow(sig,1.5)*0.35);
 
   var R = reflect(-V, n); R.y = abs(R.y)+0.004; R = normalize(R);
   let lod = clamp(log2(max(sig*1.3, 0.002)*1024.0/6.283), 0.0, 6.5);
@@ -1087,40 +984,14 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
       let blur = clamp(log2(max(sig*1.5*t/max(dist+t, 1.0)*f32(textureDimensions(mir).y)*1.3, 1.0)), 0.0, 4.0);
       mk = textureSampleLevel(mir, sm, clamp(u, vec2f(0.002), vec2f(0.998)), blur)*seen; mk.a = clamp(mk.a, 0.0, 1.0);
       if (!own) { let hz = 1.0-exp(-pow((dist+t*lens)/k.z, 1.25)); let bare = mix(vec3f(0.030,0.050,0.018), vec3f(0.30,0.26,0.19), smoothstep(3.0, 1.0, wp.y+R.y*t)); let est = mix(bare*(amb*0.75+sunE*0.12)/3.14159*1.6, refl, hz); mk = vec4f(mk.rgb+est*(1.0-mk.a), 1.0)*hitc; }   // off screen or not drawn: a plain dark shore
-      refl = refl*(1.0-mk.a) + mk.rgb;
     }
   }
-  let near = mix(0.5, 1.0, smoothstep(0.0, 1.1, hd));                          // the hull hides part of the sky
-  refl *= mix(near, 1.0, 0.5);
-
-  // sun glitter: aniso  // sun glitter: anisotropic slope distribution
+  // sun glitter: anisotropic slope distribution
   let H = normalize(V+sun); let z = -H.xz/max(H.y,0.05) - slope; 
   let det = max(vx*vz-vxz*vxz, 1e-9);
   let pz = exp(-0.5*(vz*z.x*z.x - 2.0*vxz*z.x*z.y + vx*z.y*z.y)/det)/(6.28318*sqrt(det));
   let Fh = 0.02+0.98*pow(1.0-max(dot(V,H),0.0), 5.0);
   let spec = min(pz*Fh/(4.0*pow(max(H.y,0.05),4.0)*max(cosV,0.06+0.5*sig)), 45.0)*smoothstep(-0.01,0.03,sun.y);
-
-  // light scattered back out of the water body, strongest through thin backlit crests
-  let crest = max(wy/max(k.w,0.4)+0.25, 0.0);
-  let back = pow(max(dot(sun, -V), 0.0), 3.0)*pow(0.5-0.5*dot(sun, geo), 2.0);
-  let steep = clamp(length(slope)*1.6, 0.0, 1.4);
-  let sunIn = sE*(0.25+0.75*max(sun.y,0.0));
-  var body = scat*(amb*0.55*near + sunIn*0.42 + fl.x*0.35)*(0.65+0.35*max(nv,0.0));
-  body += scat*vec3f(1.0,1.75,1.25)*sE*(crest*(back*2.6 + 0.10*steep*max(dot(geo,normalize(sun+vec3f(0.0,0.4,0.0))),0.0)));
-  body += scat*vec3f(0.9,1.5,1.2)*amb*crest*0.22;
-  let W0 = vec3f(0.25,0.60,0.15); let clear = clamp(dot(sunE,W0)*max(sun.y,0.0)*1.6/(dot(amb,W0)+0.02), 0.0, 1.0); let stir = clamp((1.0-clear)*0.35+W.x*0.45+k.w*0.07, 0.0, 0.9);   // sunlit or dull, calm or churned
-  if (dep < 26.0) {                                                            // the bed shows through: sand, weed and light focused by the waves
-    let path = max(dep, 0.0)*(1.0+1.0/sqrt(1.0-(1.0-cosV*cosV)/1.78)); let tr = exp(-mix(vec3f(0.36,0.062,0.050), vec3f(0.46,0.24,0.25), stir)*path);
-    let ca = 1.0/clamp(1.0+(a2.z+a2.w+a3.z+a3.w)*min(dep, 2.5)*1.3, 0.38, 3.0);
-    let weed = smoothstep(0.50, 0.66, lc.z*0.55+lb.z*0.25+lt.w*0.4)*smoothstep(1.2, 3.0, dep);
-    let bed = mix(vec3f(0.50,0.42,0.30), vec3f(0.050,0.060,0.028), weed*0.85)*(0.9+0.2*la.x);
-    let lit = bed*(amb*0.8+sE*max(sun.y,0.0)*0.95*mix(1.0, ca, smoothstep(0.05, 0.6, dep)*exp(-dep*0.15)))/3.14159;
-    let glowv = mix(vec3f(0.010,0.060,0.060), vec3f(0.019,0.034,0.031), stir)*(amb*0.45+sunIn*0.45)*(1.0-tr.g)*exp(-dep*0.11);
-    body = mix(body, body*(1.0-exp(-dep*0.16)) + lit*tr + glowv, smoothstep(26.0, 14.0, dep));
-  }
-  body = mix(vec3f(dot(body,W0))*vec3f(0.80,1.05,1.02), body, 1.0-0.45*(1.0-clear)*(1.0-smoothstep(0.0,0.02,fl.x)));       // grey light, grey sea
-  body += vec3f(1.0,0.60,0.26)*ba.w*exp(-hd*1.1)*0.030;                // lamplight spilling from the cruiser
-  var c = mix(body, refl, F) + sE*spec*smoothstep(-0.05, 0.4, dep);
 
   // foam: fresh on breaking crests, thinning into lace behind them
   let J = (1.0+d.z)*(1.0+d.w);
@@ -1138,65 +1009,34 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   cov *= mix(1.0, 0.25+0.95*smoothstep(0.35, 0.70, lb.z*0.7+la.z*0.3), high);   // and whitecaps break into streaks instead of puffs
   let tex = la.x*0.55+lb.x*0.45;
   let far = smoothstep(30.0, 260.0, dist);
-  let lacey = smoothstep(1.0-cov*1.15, 1.42-cov*1.15, tex*0.95+0.12);
-  let fm = clamp(mix(lacey*(0.55+0.45*cov), cov*0.7*smoothstep(0.03,0.35,cov), far), 0.0, 1.0);
-  let fn1 = normalize(geo + vec3f((la.y-0.5)*0.35, 0.0, (la.x-0.5)*0.35)*(1.0-far));
-  let foamC = vec3f(0.80,0.84,0.85)*(amb*0.85 + sE*max(dot(fn1,sun)*0.85+0.15*max(sun.y,0.0),0.0))/3.14159*(0.72+0.28*la.x) + vec3f(0.6,0.7,1.0)*fl.x*0.3;
-  c = mix(c, foamC, fm);
-  c += scat*vec3f(0.8,1.6,1.4)*(amb+sunIn)*0.35*smoothstep(0.1,0.8,cov)*(1.0-fm);   // bubbles under the surface
 
-  if (ink.x > 1.5) {                                                           // blue-black water, a murky body, cold light only inside thin crests, brushed bone foam
-    let up = wy/max(k.w, 0.45); let sd = normalize(sun.xz+vec2f(1e-4)); let W3 = vec3f(0.25,0.60,0.15); let shade = clamp(1.0-sh*0.75, 0.0, 1.0)*mix(0.45, 1.0, vs);
-    var deep = mood(ink, vec3f(0.0030,0.0170,0.0290), vec3f(0.0100,0.0100,0.0260), vec3f(0.0200,0.0230,0.0480), vec3f(0.0060,0.0190,0.0250), vec3f(0.0015,0.0085,0.0120));
-    var body2 = mood(ink, vec3f(0.0110,0.0680,0.0830), vec3f(0.0400,0.0330,0.0620), vec3f(0.0620,0.0700,0.1120), vec3f(0.0220,0.0600,0.0660), vec3f(0.0060,0.0330,0.0390));
-    let lit2 = mood(ink, vec3f(0.0550,0.3700,0.3300), vec3f(0.4600,0.1500,0.0800), vec3f(0.2100,0.2500,0.3000), vec3f(0.0800,0.2400,0.2150), vec3f(0.0350,0.2300,0.2150));
-    let look = max(dot(sun, -V), 0.0); let face = dot(slope, V.xz)*-1.0;                                                             // faces turned to the eye show the water inside
-    let e = dep + (lb.z-0.5)*0.9 + (lc.z-0.5)*1.4; let sha = exp(-max(e, 0.0)*0.20);
-    // the shelf: murky, with one brushed step where a keel should turn away and a paler one at the beach
-    let shelf1 = smoothstep(4.3, 3.7, e); let shelf2 = smoothstep(1.5, 1.0, e); let murk = mix(body2*vec3f(1.5,1.2,1.0), lit2, 0.07)*(1.0-0.14*high);
-    deep = mix(deep, murk*0.62, sha*0.8); body2 = mix(body2, murk*1.25, sha*0.8); deep = mix(deep, murk*0.95, shelf1*0.8); body2 = mix(body2, murk*1.45, shelf1*0.8);
-    let b = smoothstep(-0.10, 0.80, up*0.85+face*1.5+(lc.z-0.5)*0.35*(1.0-high)+0.18*(1.0-nv)+high*(0.10+2.2*dot(slope, sd))); var w = mix(deep, body2, b)*(1.0+0.95*high);      // from above, waves are told by the side that faces the light
-    let glowc = smoothstep(0.55, 1.35, up+0.45*length(slope)+face*0.8+(lb.z-0.5)*0.30)*(0.30+1.1*pow(look, 2.0)+0.25*max(sun.y, 0.0)); w = mix(w, lit2, clamp(glowc, 0.0, 0.85)*mix(0.45, 1.0, shade));
-    if (dep < 14.0) { w = mix(w, mix(murk*2.0, vec3f(dot(murk, W3))*vec3f(2.7,2.5,2.2), 0.55)*(0.88+0.24*la.x), max(shelf2*0.75, exp(-max(e,0.0)*0.9)*0.6)*(1.0-0.45*high)); }
-    let st = dot(slope, normalize(vec2f(0.86,0.51)))+(la.x-0.5)*0.05; w *= 1.0+0.30*smoothstep(0.03, 0.09, st)*(1.0-far)-0.26*smoothstep(0.03, 0.10, -st)*(1.0-far);        // strokes along the faces
-    w *= mix(vec3f(0.36,0.42,0.58), vec3f(1.0), shade);
-    let Rp = reflect(-V, normalize(vec3f(-slope.x*0.8, 1.0, -slope.y*0.8))); let Fp = clamp(0.02+1.05*pow(1.0-nv, 3.8), 0.0, 0.72); w = mix(w, paintSky(vec3f(Rp.x, abs(Rp.y)+0.05, Rp.z), sun, ink)/ink.y*vec3f(0.66,0.74,0.78), Fp*mix(0.75, 0.55, ink.w));
-    if (mk.a > 0.02) { let rc4 = mk.rgb/max(mk.a, 0.05)/max(ink.y, 1e-3); w = mix(w, max(rc4, vec3f(0.0))*vec3f(0.42,0.52,0.56), smoothstep(0.15, 0.75, mk.a)*clamp(0.16+Fp*1.7, 0.0, 0.72)); }
-    w += vec3f(1.0,0.46,0.12)*smoothstep(0.12, 0.9, ba.w/ink.y*exp(-hd*0.75)+(lb.z-0.5)*0.22)*0.17;      // lamplight on the black water
-    let calm = 1.0-0.62*high*smoothstep(9.0, 4.0, dep)*smoothstep(0.35, 1.1, dep);                                                   // seen from above, surf over the shelf is lace and not blotches
-    let fo = cov*(0.60+0.70*tex)*mix(1.0, 0.85, far)*calm; let white = mood(ink, vec3f(0.500,0.480,0.415), vec3f(0.700,0.360,0.230), vec3f(0.500,0.440,0.500), vec3f(0.390,0.410,0.385), vec3f(0.260,0.350,0.350))*mix(vec3f(0.42,0.46,0.60), vec3f(1.0), shade);
-    w = mix(w, lit2*0.30+body2*0.75, smoothstep(0.10, 0.42, fo)*0.55); w = mix(w, white*vec3f(0.40,0.50,0.54), smoothstep(0.36, 0.44, fo)); w = mix(w, white, smoothstep(0.54, 0.66, fo+(la.x-0.5)*0.16));
-    w += mood(ink, vec3f(0.85,0.74,0.50), vec3f(1.35,0.30,0.05), vec3f(0.62,0.48,0.47), vec3f(0.10,0.10,0.08), vec3f(0.0))*smoothstep(0.7, 2.6, spec*vs*dot(sunE,W3)/ink.y);
-    c = w*ink.y*(1.0+vec3f(0.9,1.1,1.5)*fl.x*0.9);
-  }
-  if (ink.x == 1.0) {
-    let W3 = vec3f(0.25,0.60,0.15); let l = dot(mix(scat*2.6*ink.y, refl, clamp(F*1.25, 0.0, 1.0)), W3)/ink.y; let up = wy/max(k.w, 0.5);
-    let q = l/(l+0.22) + 0.10*up + (lc.z-0.5)*0.10*(1.0-far) + 0.16*dot(slope, normalize(sun.xz+vec2f(1e-4)))*0.8;
-    let day = ramp5(q, vec3f(0.006,0.045,0.095), vec3f(0.008,0.105,0.160), vec3f(0.014,0.215,0.250), vec3f(0.070,0.430,0.400), vec3f(0.560,0.830,0.620));
-    let dusk = ramp5(q, vec3f(0.022,0.010,0.060), vec3f(0.060,0.016,0.095), vec3f(0.170,0.026,0.110), vec3f(0.560,0.080,0.090), vec3f(1.150,0.400,0.110));
-    let gray = ramp5(q, vec3f(0.010,0.014,0.040), vec3f(0.020,0.032,0.075), vec3f(0.040,0.080,0.120), vec3f(0.090,0.200,0.210), vec3f(0.420,0.600,0.520));
-    var w = mix(mix(day, dusk, ink.z), gray, ink.w);
-    // the shelf climbs to the beach in flat steps
-    let e = dep + (lb.z-0.5)*0.7 + (lc.z-0.5)*1.6; let lift = 1.0-0.45*ink.w;
-    let s0 = mix(vec3f(0.010,0.250,0.290), vec3f(0.150,0.050,0.170), ink.z*0.8)*lift; let s1 = mix(vec3f(0.030,0.480,0.440), vec3f(0.420,0.110,0.180), ink.z*0.8)*lift; let s2 = mix(vec3f(0.330,0.760,0.560), vec3f(0.860,0.330,0.200), ink.z*0.8)*lift;
-    let sd = vec3f(0.62,0.52,0.72); let s0w = mix(s0, dot(s0,W3)*sd*1.1, ink.w*0.62); let s1w = mix(s1, dot(s1,W3)*sd*1.05, ink.w*0.62); let s2w = mix(s2, dot(s2,W3)*vec3f(0.85,1.0,1.05), ink.w*0.55);
-    let tone = 0.80+0.24*cut(0.33,0.012,q)+0.30*cut(0.62,0.012,q);
-    w = mix(w, s0w*tone, cut(-8.5,0.12,-e)); w = mix(w, s1w*tone, cut(-4.2,0.10,-e)); w = mix(w, s2w*tone, cut(-1.7,0.08,-e));
-    // brush strokes riding the wave faces
-    let st = dot(slope, normalize(vec2f(0.86,0.51)))+(la.x-0.5)*0.05; let sk = (1.0-smoothstep(60.0,190.0,dist))*(1.0-smoothstep(0.35,0.0,dep)); let amp0 = 0.055+0.020*k.w;
-    w = mix(w, w*1.42+vec3f(0.010,0.035,0.030), cut(amp0,0.010,st)*(1.0-cut(amp0*1.9,0.012,st))*sk*0.75); w *= 1.0-0.30*cut(amp0*1.15,0.012,-st)*sk;
-    w *= mix(1.0, 0.42, cut(0.45,0.08,sh)*(1.0-ink.w)); w *= mix(mix(0.55,1.0,ink.w*0.7), 1.0, cut(0.5,0.06,vs));
-    if (mk.a > 0.02) { let rc3 = mk.rgb/max(mk.a,0.05); let g3 = dot(rc3,W3); let tn = rc3/max(ink.y,1e-3); w = mix(w, max(mix(vec3f(g3/ink.y), tn, 1.25), vec3f(0.0))*mix(vec3f(0.62,0.72,0.86), vec3f(0.80,0.55,0.75), ink.z)*0.85, cut(0.45,0.04,mk.a+(la.x-0.5)*0.25)*clamp(0.22+F*2.2, 0.0, 0.80)); }
-    w += mix(vec3f(0.9,0.45,0.12), vec3f(1.2,0.5,0.12), ink.z)*cut(0.52,0.05,ba.w/ink.y*exp(-hd*1.5)+(lb.z-0.5)*0.5)*0.16;
-    let fo = cov*(0.55+0.75*tex)*mix(1.0, 0.8, far); let cream = mix(mix(vec3f(0.98,0.97,0.86), vec3f(1.20,0.74,0.50), ink.z), vec3f(0.62,0.72,0.74), ink.w);
-    w = mix(w, w*0.30, cut(0.34,0.02,fo)*(1.0-far)); w = mix(w, cream*0.62, cut(0.40,0.02,fo)); w = mix(w, cream, cut(0.62,0.03,fo));
-    w += mix(vec3f(1.3,1.15,0.7), vec3f(1.9,0.85,0.22), ink.z)*cut(1.5,0.25,spec*vs*dot(sunE,W3)/ink.y)*(1.0-ink.w);
-    c = w*ink.y*(1.0+vec3f(0.9,1.1,1.5)*fl.x*0.6);
-  }
+  // blue-black water, a murky body, cold light only inside thin crests, brushed bone foam
+  let up = wy/max(k.w, 0.45); let sd = normalize(sun.xz+vec2f(1e-4)); let W3 = vec3f(0.25,0.60,0.15); let shade = clamp(1.0-sh*0.75, 0.0, 1.0)*mix(0.45, 1.0, vs);
+  var deep = mood(ink, vec3f(0.0030,0.0170,0.0290), vec3f(0.0100,0.0100,0.0260), vec3f(0.0200,0.0230,0.0480), vec3f(0.0060,0.0190,0.0250), vec3f(0.0015,0.0085,0.0120));
+  var body2 = mood(ink, vec3f(0.0110,0.0680,0.0830), vec3f(0.0400,0.0330,0.0620), vec3f(0.0620,0.0700,0.1120), vec3f(0.0220,0.0600,0.0660), vec3f(0.0060,0.0330,0.0390));
+  let lit2 = mood(ink, vec3f(0.0550,0.3700,0.3300), vec3f(0.4600,0.1500,0.0800), vec3f(0.2100,0.2500,0.3000), vec3f(0.0800,0.2400,0.2150), vec3f(0.0350,0.2300,0.2150));
+  let look = max(dot(sun, -V), 0.0); let face = dot(slope, V.xz)*-1.0;                                                             // faces turned to the eye show the water inside
+  let e = dep + (lb.z-0.5)*0.9 + (lc.z-0.5)*1.4; let sha = exp(-max(e, 0.0)*0.20);
+  // the shelf: murky, with one brushed step where a keel should turn away and a paler one at the beach
+  let shelf1 = smoothstep(4.3, 3.7, e); let shelf2 = smoothstep(1.5, 1.0, e); let murk = mix(body2*vec3f(1.5,1.2,1.0), lit2, 0.07)*(1.0-0.14*high);
+  deep = mix(deep, murk*0.62, sha*0.8); body2 = mix(body2, murk*1.25, sha*0.8); deep = mix(deep, murk*0.95, shelf1*0.8); body2 = mix(body2, murk*1.45, shelf1*0.8);
+  let b = smoothstep(-0.10, 0.80, up*0.85+face*1.5+(lc.z-0.5)*0.35*(1.0-high)+0.18*(1.0-nv)+high*(0.10+2.2*dot(slope, sd))); var w = mix(deep, body2, b)*(1.0+0.95*high);      // from above, waves are told by the side that faces the light
+  let glowc = smoothstep(0.55, 1.35, up+0.45*length(slope)+face*0.8+(lb.z-0.5)*0.30)*(0.30+1.1*pow(look, 2.0)+0.25*max(sun.y, 0.0)); w = mix(w, lit2, clamp(glowc, 0.0, 0.85)*mix(0.45, 1.0, shade));
+  if (dep < 14.0) { w = mix(w, mix(murk*2.0, vec3f(dot(murk, W3))*vec3f(2.7,2.5,2.2), 0.55)*(0.88+0.24*la.x), max(shelf2*0.75, exp(-max(e,0.0)*0.9)*0.6)*(1.0-0.45*high)); }
+  let st = dot(slope, normalize(vec2f(0.86,0.51)))+(la.x-0.5)*0.05; w *= 1.0+0.30*smoothstep(0.03, 0.09, st)*(1.0-far)-0.26*smoothstep(0.03, 0.10, -st)*(1.0-far);        // strokes along the faces
+  w *= mix(vec3f(0.36,0.42,0.58), vec3f(1.0), shade);
+  let Rp = reflect(-V, normalize(vec3f(-slope.x*0.8, 1.0, -slope.y*0.8))); let Fp = clamp(0.02+1.05*pow(1.0-nv, 3.8), 0.0, 0.72); w = mix(w, paintSky(vec3f(Rp.x, abs(Rp.y)+0.05, Rp.z), sun, ink)/ink.y*vec3f(0.66,0.74,0.78), Fp*mix(0.75, 0.55, ink.w));
+  if (mk.a > 0.02) { let rc4 = mk.rgb/max(mk.a, 0.05)/max(ink.y, 1e-3); w = mix(w, max(rc4, vec3f(0.0))*vec3f(0.42,0.52,0.56), smoothstep(0.15, 0.75, mk.a)*clamp(0.16+Fp*1.7, 0.0, 0.72)); }
+  w += vec3f(1.0,0.46,0.12)*smoothstep(0.12, 0.9, ba.w/ink.y*exp(-hd*0.75)+(lb.z-0.5)*0.22)*0.17;      // lamplight on the black water
+  let calm = 1.0-0.62*high*smoothstep(9.0, 4.0, dep)*smoothstep(0.35, 1.1, dep);                                                   // seen from above, surf over the shelf is lace and not blotches
+  let fo = cov*(0.60+0.70*tex)*mix(1.0, 0.85, far)*calm; let white = mood(ink, vec3f(0.500,0.480,0.415), vec3f(0.700,0.360,0.230), vec3f(0.500,0.440,0.500), vec3f(0.390,0.410,0.385), vec3f(0.260,0.350,0.350))*mix(vec3f(0.42,0.46,0.60), vec3f(1.0), shade);
+  w = mix(w, lit2*0.30+body2*0.75, smoothstep(0.10, 0.42, fo)*0.55); w = mix(w, white*vec3f(0.40,0.50,0.54), smoothstep(0.36, 0.44, fo)); w = mix(w, white, smoothstep(0.54, 0.66, fo+(la.x-0.5)*0.16));
+  w += mood(ink, vec3f(0.85,0.74,0.50), vec3f(1.35,0.30,0.05), vec3f(0.62,0.48,0.47), vec3f(0.10,0.10,0.08), vec3f(0.0))*smoothstep(0.7, 2.6, spec*vs*dot(sunE,W3)/ink.y);
+  var c = w*ink.y*(1.0+vec3f(0.9,1.1,1.5)*fl.x*0.9);
   c += (amb*0.25+sE*0.03)*rr.z*1.2;
 
   // sea haze
-  var hz = textureSampleLevel(sky, sm, vec2f(skyUV(-V).x, 0.07), 2.0).rgb + vec3f(0.62,0.72,1.0)*fl.x*0.03; if (ink.x == 1.0) { hz = inkSky(hz, ink); } else if (ink.x > 1.5) { hz = paintSky(vec3f(-V.x, 0.01, -V.z), sun, ink)+vec3f(0.62,0.72,1.0)*fl.x*0.05*ink.y; }
+  let hz = paintSky(vec3f(-V.x, 0.01, -V.z), sun, ink)+vec3f(0.62,0.72,1.0)*fl.x*0.05*ink.y;
   return mix(c, hz, 1.0-exp(-pow(dist/k.z, 1.25)));
 }
 fn h22(p: vec2f) -> vec3f { var q = fract(vec3f(p.xyx)*vec3f(0.1031,0.1030,0.0973)); q += dot(q, q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
@@ -1211,29 +1051,21 @@ fn rainRings(x: vec2f, t: f32, rain: f32) -> vec3f {
   return o;
 }
 </script>
-<script type="text/wgsl" id="wgsl-dome">fn domeColor(lo: texture_2d<f32>, h0: texture_2d<f32>, h1: texture_2d<f32>, sm: sampler, dir: vec3f, sun: vec3f, sunE: vec3f, ready: f32, blend: f32, fl: vec4f, ink: vec4f) -> vec3f {
+<script type="text/wgsl" id="wgsl-dome">fn domeColor(lo: texture_2d<f32>, h0: texture_2d<f32>, h1: texture_2d<f32>, sm: sampler, dir: vec3f, sun: vec3f, ready: f32, blend: f32, fl: vec4f, ink: vec4f) -> vec3f {
   let d = normalize(dir); let uv = skyUV(d);
   let s = mix(textureSampleLevel(lo, sm, uv, 0.0), mix(textureSampleLevel(h0, sm, uv, 0.0), textureSampleLevel(h1, sm, uv, 0.0), blend), ready);
-  let a = acos(clamp(dot(d, sun), -1.0, 1.0)); let q = clamp(a/0.0058, 0.0, 1.0);
-  let disc = (1.0-smoothstep(0.92, 1.0, a/0.0058))*(0.4+0.6*sqrt(1.0-q*q));
-  let glow = 0.0035*exp(-a*38.0)+0.0006*exp(-a*9.0);
-  var c = s.rgb + sunE*(min(disc*2500.0, 130.0) + glow*16.0)*s.a*s.a*smoothstep(-0.004, 0.003, d.y);
-  if (ink.x > 1.5) {                                                           // brooding sky with heavy sculpted clouds: dark bellies, rims that catch the light
-    let q1 = textureSampleLevel(lo, sm, uv, 1.0); let q2 = textureSampleLevel(lo, sm, uv, 2.6); let up1 = textureSampleLevel(lo, sm, skyUV(normalize(d+(sun-d*dot(sun,d))*0.035+vec3f(0.0,0.012,0.0))), 1.5);
-    var bp = d.xz/(max(d.y, 0.0)+0.20)*vec2f(0.9, 1.1); var bank = 0.0; var ba = 0.5;      // a bank of smoke behind the clouds, painted with swirls of the brush
-    for (var i = 0; i < 4; i++) { bp += sin(bp.yx*1.25+vec2f(1.7, 0.4)+f32(i)*2.1)*0.85; bank += ba*sin(bp.x+f32(i)*1.3)*sin(bp.y*1.1+0.7); bp = vec2f(bp.x*1.3-bp.y*1.35, bp.x*1.35+bp.y*1.3); ba *= 0.52; }
-    bank = (0.5+0.62*bank)*smoothstep(0.0, 0.05, 1.0-textureSampleLevel(lo, sm, vec2f(0.5, 0.45), 7.0).a);
-    let g = mix(q1, q2, 0.55); let dens = 1.0-g.a; let body = smoothstep(0.03, 0.24, dens); let Wl = vec3f(0.25,0.60,0.15); let near = pow(max(dot(d, sun), 0.0), 5.0);
-    let l = dot(mix(s.rgb, g.rgb, 0.6), Wl)/ink.y; let relief = clamp((g.a-(up1.a))*-1.6, -0.5, 0.5); let k = clamp(smoothstep(0.25, 1.05, l*(0.8+0.5*ink.z))-relief*0.9, 0.0, 1.0); let k3 = mix(k, floor(k*4.0+0.5)/4.0, 0.5);
-    let sha2 = mood(ink, vec3f(0.034,0.036,0.060), vec3f(0.050,0.020,0.044), vec3f(0.098,0.084,0.140), vec3f(0.036,0.042,0.050), vec3f(0.006,0.013,0.018)); let hi2 = mood(ink, vec3f(0.330,0.300,0.270), vec3f(0.850,0.200,0.070), vec3f(0.460,0.350,0.390), vec3f(0.165,0.180,0.175), vec3f(0.050,0.086,0.092));
-    let rim = body*smoothstep(0.62, 0.20, dens)*(0.10+0.90*near)*smoothstep(0.04, -0.12, relief); var sky2 = paintSky(d, sun, ink); let b2 = smoothstep(0.34, 0.60, bank)*smoothstep(0.02, 0.12, d.y); sky2 = mix(sky2, mix(sha2*0.80, hi2, smoothstep(0.58, 0.36, bank)*(0.22+0.50*near))*ink.y, b2*0.90);
-    c = mix(sky2, mix((mix(sha2, hi2, k3*0.80)+hi2*rim*0.95)*ink.y, sky2, 0.06+0.55*smoothstep(0.13, 0.0, d.y)), body*smoothstep(-0.01, 0.04, d.y));
-    let see = (1.0-body*0.75)*step(0.0, d.y)*(1.0-smoothstep(0.0, 0.7, ink.w)); let hot = mood(ink, vec3f(0.98,0.90,0.66), vec3f(1.90,0.55,0.15), vec3f(0.95,0.78,0.76), vec3f(0.3), vec3f(0.0))*ink.y; c += hot*0.09*smoothstep(0.17, 0.04, a)*see; c = mix(c, hot, smoothstep(0.036, 0.031, a)*see);      // a pale disc behind the haze
-  }
-  if (ink.x == 1.0) {                                                           // flat cut-paper clouds, a big graphic sun with a halo
-    let g = mix(s.rgb, textureSampleLevel(lo, sm, uv, 2.0).rgb, 0.45); c = inkSky(g, ink); let see = cut(0.30,0.05,s.a)*step(0.0, d.y)*(1.0-ink.w); let hot = mix(vec3f(1.5,1.3,0.8), vec3f(1.9,0.85,0.25), ink.z)*ink.y;
-    c = mix(c, c+hot*0.13, cut(-0.15,0.003,-a)*see); c = mix(c, hot, cut(-0.040,0.0012,-a)*see);
-  }
+  let a = acos(clamp(dot(d, sun), -1.0, 1.0));
+  // brooding sky with heavy sculpted clouds: dark bellies, rims that catch the light
+  let q1 = textureSampleLevel(lo, sm, uv, 1.0); let q2 = textureSampleLevel(lo, sm, uv, 2.6); let up1 = textureSampleLevel(lo, sm, skyUV(normalize(d+(sun-d*dot(sun,d))*0.035+vec3f(0.0,0.012,0.0))), 1.5);
+  var bp = d.xz/(max(d.y, 0.0)+0.20)*vec2f(0.9, 1.1); var bank = 0.0; var ba = 0.5;      // a bank of smoke behind the clouds, painted with swirls of the brush
+  for (var i = 0; i < 4; i++) { bp += sin(bp.yx*1.25+vec2f(1.7, 0.4)+f32(i)*2.1)*0.85; bank += ba*sin(bp.x+f32(i)*1.3)*sin(bp.y*1.1+0.7); bp = vec2f(bp.x*1.3-bp.y*1.35, bp.x*1.35+bp.y*1.3); ba *= 0.52; }
+  bank = (0.5+0.62*bank)*smoothstep(0.0, 0.05, 1.0-textureSampleLevel(lo, sm, vec2f(0.5, 0.45), 7.0).a);
+  let g = mix(q1, q2, 0.55); let dens = 1.0-g.a; let body = smoothstep(0.03, 0.24, dens); let Wl = vec3f(0.25,0.60,0.15); let near = pow(max(dot(d, sun), 0.0), 5.0);
+  let l = dot(mix(s.rgb, g.rgb, 0.6), Wl)/ink.y; let relief = clamp((g.a-(up1.a))*-1.6, -0.5, 0.5); let k = clamp(smoothstep(0.25, 1.05, l*(0.8+0.5*ink.z))-relief*0.9, 0.0, 1.0); let k3 = mix(k, floor(k*4.0+0.5)/4.0, 0.5);
+  let sha2 = mood(ink, vec3f(0.034,0.036,0.060), vec3f(0.050,0.020,0.044), vec3f(0.098,0.084,0.140), vec3f(0.036,0.042,0.050), vec3f(0.006,0.013,0.018)); let hi2 = mood(ink, vec3f(0.330,0.300,0.270), vec3f(0.850,0.200,0.070), vec3f(0.460,0.350,0.390), vec3f(0.165,0.180,0.175), vec3f(0.050,0.086,0.092));
+  let rim = body*smoothstep(0.62, 0.20, dens)*(0.10+0.90*near)*smoothstep(0.04, -0.12, relief); var sky2 = paintSky(d, sun, ink); let b2 = smoothstep(0.34, 0.60, bank)*smoothstep(0.02, 0.12, d.y); sky2 = mix(sky2, mix(sha2*0.80, hi2, smoothstep(0.58, 0.36, bank)*(0.22+0.50*near))*ink.y, b2*0.90);
+  var c = mix(sky2, mix((mix(sha2, hi2, k3*0.80)+hi2*rim*0.95)*ink.y, sky2, 0.06+0.55*smoothstep(0.13, 0.0, d.y)), body*smoothstep(-0.01, 0.04, d.y));
+  let see = (1.0-body*0.75)*step(0.0, d.y)*(1.0-smoothstep(0.0, 0.7, ink.w)); let hot = mood(ink, vec3f(0.98,0.90,0.66), vec3f(1.90,0.55,0.15), vec3f(0.95,0.78,0.76), vec3f(0.3), vec3f(0.0))*ink.y; c += hot*0.09*smoothstep(0.17, 0.04, a)*see; c = mix(c, hot, smoothstep(0.036, 0.031, a)*see);      // a pale disc behind the haze
   if (fl.x > 0.001) {                                                         // lightning: lit cloud, then the channel
     let el = asin(clamp(d.y, -1.0, 1.0)); var az = atan2(d.z, d.x)-fl.y; az = atan2(sin(az), cos(az));
     let lit = exp(-(az*az*5.0 + (el-0.32)*(el-0.32)*7.0)); let tex = dot(s.rgb, vec3f(0.33))/(dot(s.rgb, vec3f(0.33))+0.18);
@@ -1373,16 +1205,20 @@ const sound = { on: true, vol: 70, cx: null, bus: null, kit: null, live: false }
 
 /* ---------- interface ---------- */
 const root = document.documentElement;
-const SKIES = {                                                              // each weather as an icon, drawn as lines
-  'Golden hour': 'M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M4.500 9.500l2 2M19.500 9.500l-2 2', 'Trade wind': 'M8 2.500v1.500M2.500 8H4M4 4l1.200 1.200M12 4l-1.200 1.200M5.500 10.800a3.500 3.500 0 1 1 5.900-2.800M9 20a3.500 3.500 0 0 1 .2-7 5 5 0 0 1 9.600 1 3 3 0 0 1-.3 6z',
-  'Glassy dawn': 'M2 13h20M7 13a5 5 0 0 1 10 0M5 17h14M8 21h8', 'Gale': 'M2 8h11a3 3 0 1 0-3-3M2 12h16.500a3 3 0 1 1-3 3M2 16h7a2.500 2.500 0 1 1-2.500 2.500', 'Giant waves': 'M2 18c5 0 6-12 13-12 4 0 6 3 6 5.500-2-2-6-2-6 1.500 0 3 3 5 7 5M2 21.500h20',
-  'Rain shower': 'M7 14a4 4 0 0 1 .3-7.500 5.500 5.500 0 0 1 10.400.5 3.600 3.600 0 0 1-.2 7zM8 17.500l-1 3.500M12.500 17.500l-1 3.500M17 17.500l-1 3.500', 'Thunderstorm': 'M6.500 14a4 4 0 0 1 .5-7.500 5.500 5.500 0 0 1 10.500.5 3.700 3.700 0 0 1 0 7M13 9l-4 6h5l-3 6',
+const SKIES = {                                                              // each weather as an icon
+  'Golden hour': /*i:dawn*/'M9.9 7.5L8.6 8.2L5.2 11.1L4.3 12.3L3.8 13.8L3.6 15.6L4.1 16.3L6.4 14.4L6.6 12.6L7.2 11.1L7.7 10.4L9.7 9.7L11.1 9.6L12.6 9.7L14.1 10.1L15.4 10.8L16.3 11.6L16.8 12.3L17.4 13.8L17.6 15.6L18.1 16.3L20.4 14.4L20.2 12.6L19.7 11.1L18.3 9.3L21.4 6.4L20.9 5.7L17.6 8.6L15.8 7.5L14.3 7.1L12.9 6.9L11.4 7.1L13.4 5.4L13.4 2.4L12.9 1.7L10.6 3.6L10.6 6.6L11 7.2zM7.4 8.4L4.9 5.7L2.6 7.6L5.1 10.3zM19.4 21.4L18.9 20.7L6.9 20.7L4.6 22.6L5.1 23.3L17.1 23.3zM22.9 17.2L2.9 17.2L.6 19.1L1.1 19.8L21.1 19.8L23.4 17.9z',
+  'Trade wind': /*i:sun*/'M8.4 6.4L5.9 3.7L3.6 5.6L6.1 8.3zM11.9 6.8L11 7.1L8 9.6L7.1 11L6.8 12.6L7.1 14.3L7.5 15L8.6 16.4L10.1 17.2L11.1 17.3L13 16.9L16 14.4L16.9 13L17.2 11.4L16.9 9.7L16.5 9L15.4 7.6L13.9 6.8zM11.9 14.6L10.4 13.8L10 13L9.7 11.4L9.8 10.5L10.1 9.4L11.1 9.3L13 9.8L13.6 10.2L14 11L14.3 12.6L13.9 14.6zM2.9 10.7L.6 12.6L1.1 13.3L4.1 13.3L6.4 11.4L5.9 10.7zM7.9 15.7L5.6 17.6L3.6 19.6L4.1 20.3L6.4 18.4L8.4 16.4zM12.9 17.7L10.6 19.6L10.6 22.6L11.1 23.3L13.4 21.4L13.4 18.4zM13.4 1.4L12.9 .7L10.6 2.6L10.6 5.6L11.1 6.3L13.4 4.4zM20.4 4.4L19.9 3.7L17.6 5.6L15.6 7.6L16.1 8.3L18.4 6.4zM22.9 10.7L19.9 10.7L17.6 12.6L18.1 13.3L21.1 13.3L23.4 11.4zM17.9 15.7L15.6 17.6L18.1 20.3L20.4 18.4z',
+  'Glassy dawn': /*i:calm*/'M8 4.6L7.1 6L6.9 6.8L6.9 8.5L7.5 10L8.6 11.4L9.3 11.9L11.1 12.3L13 11.9L16 9.4L16.9 8L17.2 6.4L16.9 4.7L16.5 4L15.4 2.6L14.7 2.1L12.9 1.7L11.9 1.8L11 2.1zM11.9 9.6L10.4 8.8L10 8L9.7 6.4L9.8 5.5L10.1 4.4L11.1 4.3L13 4.8L13.6 5.2L14 6L14.3 7.6L13.9 9.6zM18.9 18.7L5.9 18.7L3.6 20.6L4.1 21.3L17.1 21.3L19.4 19.4zM22.9 14.2L2.9 14.2L.6 16.1L1.1 16.8L21.1 16.8L23.4 14.9z',
+  'Gale': /*i:gale*/'M.6 7.6L1.1 8.3L13.9 8.2L15.2 7.7L17.9 5.4L18.4 4.4L18.4 3.4L17.9 2.6L16.9 1.5L15.7 1.2L14.9 1.2L12.6 3.1L13.1 3.8L14.6 3.9L15.3 4.3L15.5 5.6L2.9 5.7zM19.9 10.2L2.9 10.2L.6 12.1L1.1 12.8L18.1 12.8L20.4 10.9zM4.8 16.8L4.1 17.2L1.2 19.7L.6 20.6L1.1 21.3L3.7 19.3L5 19.4L7.6 20.5L8.9 20.7L10.1 20.3L13.2 18.1L15.2 17.2L17.8 17.1L21.1 18.3L23.4 16.4L22.9 15.7L21.6 15.1L20.5 14.8L18.6 14.4L17 14.6L15.6 15.1L11.2 18L9.9 18.1L6.1 16.7z',
+  'Giant waves': /*i:giant*/'M8.3 7L6.9 10.4L4.6 17.6L3.7 19.4L2.9 19.7L.6 21.6L1.1 22.3L2.5 21.9L3.6 21L5.9 19.1L6.8 17.9L8.1 14.7L9.7 9.1L11.1 5.8L11.8 4.9L12.4 4.6L14.1 4.3L16.1 4.5L17.7 5.2L18.8 6.1L19.6 7.8L18.2 7.5L16.9 7.7L15.7 8.4L13 10.8L12.5 12L12.4 12.8L12.9 15.3L13.9 17.5L15.5 19.4L16.7 20.5L18.3 21.4L20.1 22.1L21.1 22.3L23.4 20.4L22.9 19.7L20 18.8L17.8 17.4L17.2 16.8L16.4 15.5L15.6 13.2L15.3 11.6L15.5 10.2L16.5 10.1L18 10.5L19.5 11.5L20.1 12.3L22.4 10.4L22.7 7.8L22.4 6.3L21.7 4.9L20.1 3L18.7 2.2L16.9 1.7L15.9 1.7L14.1 1.9L12.7 2.6L10.4 4.6L9.2 5.6z',
+  'Rain shower': /*i:rain*/'M6.3 5.2L4.6 5.9L2.3 7.8L1.8 8.3L1.3 9.3L1.4 10.5L2.7 12.2L4.2 13L5.1 13.3L7.4 11.4L6.9 10.7L5.9 10.4L4.5 9.6L4.2 8.6L4.2 7.9L6.1 7.8L8.4 5.9L9.1 4.1L10.2 3.7L12.1 3.7L13.9 4.3L14.9 5L15.6 6.6L16.1 7.3L18 7.6L19 8.3L19.4 9.6L19.3 10.6L18.9 10.7L16.6 12.6L17.1 13.3L17.9 13.2L19.2 12.6L21.4 10.7L22.1 9.6L22.3 8.4L22.2 7.7L21.9 7.1L20.9 5.9L19.7 5L18.2 4.7L17.6 3.5L16.4 2.2L14.7 1.3L12.9 1L11 1.4L9.3 2.4L7 4.3zM8.9 13.7L6.6 15.6L4.6 21.6L5.1 22.3L7.4 20.4L9.4 14.4zM13.9 13.7L11.6 15.6L9.6 21.6L10.1 22.3L12.4 20.4L14.4 14.4zM18.9 13.7L16.6 15.6L14.6 21.6L15.1 22.3L17.4 20.4L19.4 14.4z',
+  'Thunderstorm': /*i:storm*/'M5.2 6.7L1.8 9.5L1.5 10.2L1.3 11.5L1.7 12.8L2.7 14.1L4.2 15L5.1 15.3L7.4 13.4L6.9 12.7L5.9 12.4L4.6 11.6L4.2 10.2L4.4 8.9L6.1 8.8L8.4 6.9L9.1 5.1L10.2 4.7L12.1 4.7L13.9 5.3L14.9 6L15.6 7.6L16.1 8.3L18 8.7L18.8 9.3L19.3 10.4L19.4 11.1L19.3 12.6L18.9 12.7L16.6 14.6L17.1 15.3L18.6 14.9L21.4 12.6L22.1 11.3L22.3 9.9L22.2 9.1L21.5 7.8L20.4 6.5L19.7 6.1L18.2 5.7L17.6 4.5L16.4 3.2L14.7 2.3L12.9 2L11 2.4L9.3 3.4L7 5.3L6.3 6.3zM9.6 22.6L10.1 23.3L12.4 21.4L15.4 14.9L14.9 14.2L10.9 14.2L14.4 9.4L13.9 8.7L11.6 10.6L7.6 16.1L8.1 16.8L12.2 16.8z',
 };
 let dirtySea = true, dirtySky = true, playing = true, nudge = () => {};
 const skyNow = () => Object.keys(presets).find(n => Object.entries(presets[n]).every(([k, v]) => S[k] === v)) || 'Trade wind';
 const show = () => {
   const n = skyNow(), t = `Weather: ${n}. Change weather`; $('sky').title = t; $('sky').setAttribute('aria-label', t); $('skyd').setAttribute('d', SKIES[n]);
-  root.classList.toggle('night', S.sun < 4 || S.rain > .7); plotter.draw();                    // like a real plotter, the display dims when it is dark outside
+  plotter.draw();
 };
 const nextSky = () => { const l = Object.keys(presets), n = l[(l.indexOf(skyNow()) + 1) % l.length]; Object.assign(S, presets[n]); dirtySea = dirtySky = true; show(); toast(n); };
 $('sky').onclick = nextSky;
@@ -1406,7 +1242,7 @@ $('bare').onclick = () => bare(true); $('show').onclick = () => bare(false);
 const tabs = [...$('tabs').children], openTab = t => { for (const b of tabs) { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; } };
 for (const t of tabs) t.onclick = () => openTab(t);
 $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const v = tabs.filter(t => t.offsetParent), t = v[(v.indexOf(document.activeElement) + d + v.length) % v.length]; openTab(t); t.focus(); });
-$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['G', 'Next weather'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['N', 'Sound on or off'], ['M', 'Enlarge the chart'], ['P Esc', 'Pause menu'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
+$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['G', 'Next weather'], ['T', 'Trim the sail yourself, on or off'], ['N', 'Sound on or off'], ['M', 'Enlarge the chart'], ['P Esc', 'Pause menu'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
 const away = () => root.classList.contains('voyage');          // in a voyage the page keeps only the helm, sound and pause keys
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT' || !root.classList.contains('ready')) return; const c = e.code, esc = e.key === 'Escape';
@@ -1437,11 +1273,11 @@ const plotter = (() => {
     g.strokeStyle = v('--line'); g.lineWidth = 1; g.beginPath(); for (let a = Math.ceil(ox / 200) * 200; a < ox + span; a += 200) { g.moveTo(X(a), 0); g.lineTo(X(a), w); } for (let a = Math.ceil(oz / 200) * 200; a < oz + span; a += 200) { g.moveTo(0, Z(a)); g.lineTo(w, Z(a)); } g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (big && ground) { g.fillStyle = v('--soft'); g.font = `italic 13px ${getComputedStyle(document.body).fontFamily}`; for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const x = -455 + i * 91 + j % 2 * 30, z = -455 + j * 91, m = -ground(x, z); if (m > 1.5 && m < 29 && x < 500) g.fillText(m.toFixed(0), X(x), Z(z)); } }
-    if (trail.length > 1) { g.strokeStyle = v('--mag'); g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); trail.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); g.lineTo(X(p.x), Z(p.z)); g.stroke(); g.setLineDash([]); }
-    g.fillStyle = '#d8261c'; g.strokeStyle = v('--ink'); g.lineWidth = 1.5; g.beginPath(); g.arc(X(0), Z(0), big ? 5 : 4, 0, 7); g.fill(); g.stroke();
-    const k = big ? 1.25 : 1, bx = Math.max(10, Math.min(w - 10, X(p.x))), bz = Math.max(10, Math.min(w - 10, Z(p.z))); g.save(); g.translate(bx, bz); g.rotate(p.h); g.scale(k, k); g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 6.5); g.lineTo(-4, 0); g.lineTo(-7, -6.5); g.closePath(); g.fillStyle = v('--mag'); g.fill(); g.lineWidth = 1.5; g.strokeStyle = v('--paper'); g.stroke(); g.restore();
+    if (trail.length > 1) { g.strokeStyle = '#7a3a12'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); trail.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); g.lineTo(X(p.x), Z(p.z)); g.stroke(); g.setLineDash([]); }
+    g.fillStyle = v('--paper'); g.strokeStyle = v('--ink'); g.lineWidth = 1.5; g.beginPath(); g.arc(X(0), Z(0), big ? 5 : 4, 0, 7); g.fill(); g.stroke();
+    const k = big ? 1.25 : 1, bx = Math.max(10, Math.min(w - 10, X(p.x))), bz = Math.max(10, Math.min(w - 10, Z(p.z))); g.save(); g.translate(bx, bz); g.rotate(p.h); g.scale(k, k); g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 6.5); g.lineTo(-4, 0); g.lineTo(-7, -6.5); g.closePath(); g.fillStyle = '#7a3a12'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = v('--paper'); g.stroke(); g.restore();
     { g.save(); g.translate(18, w - 18); g.rotate(wind.dir); g.strokeStyle = v('--ink'); g.lineWidth = 2; g.beginPath(); g.moveTo(-11, 0); g.lineTo(10, 0); g.moveTo(4, -5); g.lineTo(10, 0); g.lineTo(4, 5); g.moveTo(-11, 0); g.lineTo(-15, -5); g.moveTo(-6, 0); g.lineTo(-10, -5); g.stroke(); g.restore(); }   // which way the wind blows
-    g.fillStyle = v('--ink'); g.font = `700 14px ${getComputedStyle(document.body).fontFamily}`; g.fillText('N', w - 14, 24); g.beginPath(); g.moveTo(w - 14, 4); g.lineTo(w - 9, 15); g.lineTo(w - 19, 15); g.fill();
+    g.fillStyle = v('--ink'); g.font = '18px "Storm Log", serif'; g.fillText('N', w - 14, 25); g.beginPath(); g.moveTo(w - 14, 4); g.lineTo(w - 9, 15); g.lineTo(w - 19, 15); g.fill();
   };
   return { draw, survey: f => { ground = f; draw(); }, track: p => { const l = trail[trail.length - 1]; if (l && Math.hypot(l[0] - p.x, l[1] - p.z) > 60) trail.length = 0; if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 6) { trail.push([p.x, p.z]); if (trail.length > 160) trail.shift(); } draw(p); }, forget: () => { trail.length = 0; } };
 })();
@@ -1452,7 +1288,7 @@ const hud = o => {
   plotter.track(o); if (craft === 'cruiser' && Math.abs(o.u) > 1.5) $('hint').classList.add('gone');
 };
 // the ring round the helm is the sailor's wind dial
-let craft = 'cruiser', rigTrim = false, recraft = () => {}, said = '', saidAt = 0;
+let craft = 'yacht', rigTrim = false, recraft = () => {}, said = '', saidAt = 0;
 const coach = m => { if (m !== said) { said = m; saidAt = performance.now(); } const on = !!m && performance.now() - saidAt > (m[0] === '!' ? 0 : 1300); if (on) $('hint').textContent = m.replace('!', ''); $('hint').classList.toggle('gone', !on); };
 const dialUp = r => {
   if (r.from === undefined) return; const deg = r.from * 180 / Math.PI, a = Math.abs(deg), key = v => matchMedia('(pointer:coarse)').matches ? v[1] : v[0];
@@ -1462,11 +1298,11 @@ const dialUp = r => {
   coach(wind.squall ? `!A squall is coming. The wind will swing ${wind.squall > 0 ? 'clockwise' : 'anticlockwise'} and blow harder.` : a < 40 ? `Too close to the wind. Steer ${deg > 0 ? 'left' : 'right'}, away from the arrow.` : r.tw < 1.8 && S.wind > 3 ? 'The island is blocking the wind. Steer away from it.' : rigTrim ? (r.aoa < .16 && r.ab > .7 ? `The sail is flapping. Pull it in: ${key(['W', 'helm up'])}.` : r.ab < 2 && r.aoa > .62 ? `The sail is in too far. Let it out: ${key(['S', 'helm down'])}.` : '') : r.eff < .2 && Math.abs(r.ss) > .95 ? key(['Hold W to pull in the sail', 'Hold the helm up to pull in the sail']) : '');
 };
 const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the sails set themselves. Down slows you.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
-const CRAFTS = { cruiser: ['sail', 'Cruiser', 'M3 14h18l-3 5H6zM7 14V7h7l4 7'], sail: ['yacht', 'Windsurfer', 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18'], yacht: ['cruiser', 'Sailing boat', 'M11 3v12H4zM14 6l5 9h-5zM3 18h18l-3 3H6z'] };
+const CRAFTS = { cruiser: ['sail', 'Cruiser', /*i:cruiser*/'M7.9 5.7L5.6 7.6L5.6 12.7L2.9 12.7L.6 14.6L5.1 21.3L17.1 21.3L19.4 19.4L23.4 13.4L22.9 12.7L19 12.7L15.4 6.4L14.9 5.7L11.4 5.7L11.4 3.4L10.9 2.7L8.6 4.6L8.6 5.7zM8.4 8.3L13 8.3L15.5 12.7L8.4 12.7zM4.7 15.3L17.1 15.3L20.1 15.3L17.9 18.7L7 18.7z'], sail: ['yacht', 'Windsurfer', /*i:surf*/'M7.2 7.3L5.1 10.2L4.2 12.3L3.9 14.4L4 15.5L4.6 17.6L5.1 18.3L13.1 18.3L15.4 16.4L16.4 13.3L16.8 11.3L16.7 8.4L16.3 6.5L15.5 4.5L14.4 2.4L13.9 1.7L11.5 3.5zM7.2 15.7L6.8 13.2L6.9 12.1L7.5 10L9.2 7L10.9 5.2L12 4.4L13.1 6.7L13.8 9.7L13.9 12.6L13.2 15.7zM21.9 19.7L3.9 19.7L1.6 21.6L2.1 22.3L20.1 22.3L22.4 20.4z'], yacht: ['cruiser', 'Sailing boat', /*i:boat*/'M17.2 6.3L14.9 3.7L12.6 5.6L12.6 14.6L13.1 15.3L18.1 15.3L20.4 13.4L20.3 12.1L19.7 10.2L18.7 8.2zM15.4 12.7L15.4 9L16.5 10.8L17.3 12.7zM9.6 2.6L2.6 14.6L3.1 15.3L10.1 15.3L12.4 13.4L12.4 1.4L11.9 .7zM9.6 12.7L5.8 12.7L9.6 6.3zM21.9 16.2L3.9 16.2L1.6 18.1L6.1 22.8L17.1 22.8L19.4 20.9L22.4 16.9zM6.5 18.8L19 18.8L18 20.2L7.9 20.2z'] };
 const setCraft = (v, keep = true) => {
   if (!CRAFTS[v]) return; craft = v; const sf = v !== 'cruiser'; root.classList.toggle('surf', sf);
   const t = `Boat: ${CRAFTS[v][1]}. Change boat`; $('swap').title = t; $('swap').setAttribute('aria-label', t); $('swapd').setAttribute('d', CRAFTS[v][2]);
-  $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; if (keep) try { localStorage.setItem('open-ocean-craft', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
+  $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; if (keep) try { localStorage.setItem('open-ocean-boat', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
 };
 const nextCraft = () => { setCraft(CRAFTS[craft][0]); toast(CRAFTS[craft][1]); }; $('swap').onclick = nextCraft; $('trim').onchange = e => setTrim(e.target.checked);
 // browsers only allow sound after a click, tap or key
@@ -1532,10 +1368,7 @@ const resolveGfx = () => {
   for (const k in LEVEL.high) gfx[k] ??= LEVEL[level][k];
   return { ...PARTS.water[gfx.water], ...PARTS.plants[gfx.plants], ...PARTS.clouds[gfx.clouds], mirror: gfx.mirror, mirS: gfx.water === 'low' ? .42 : .6, skip: gfx.water === 'low' ? 2 : 1, shadows: gfx.shadows === 'on', aa: gfx.aa === 'on', glow: gfx.glow === 'on' };
 };
-let Q = resolveGfx(), style = 'real', restyle = () => {};
-const STYLES = ['real', 'ink', 'paint'], nextStyle = () => setStyle(STYLES[(STYLES.indexOf(style) + 1) % 3], true);
-const setStyle = (v, chosen) => { if (!STYLES.includes(v)) return; style = v; for (const c of STYLES.slice(1)) root.classList.toggle(c, v === c); for (const b of $('styles').children) b.setAttribute('aria-pressed', b.value === v); if (chosen) try { localStorage.setItem('storm-cruiser-style', v); } catch { /* storage is blocked in some embeds */ } plotter.draw(); restyle(); };
-$('styles').addEventListener('click', e => setStyle(e.target.closest('button')?.value, true));
+let Q = resolveGfx();
 const flip = o => o === onOff, trio = o => o === lmh;
 $('opts').innerHTML = Object.entries(CHOICES).map(([k, [n, o]]) => `${k === 'water' ? '<h2>Fine tuning</h2>' : ''}${trio(o) ? `<div class="row" role="radiogroup" aria-label="${n}"><span>${n}</span><div class="seg">${o.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>` : `<label class="row" for="g-${k}">${n}${flip(o) ? `<input type="checkbox" id="g-${k}" name="${k}">` : `<select id="g-${k}" name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`}</label>`}`).join('');
 const showGfx = () => { for (const k in CHOICES) { const o = CHOICES[k][1]; if (trio(o)) $('opts').querySelector(`[name=${k}][value=${gfx[k]}]`).checked = true; else if (flip(o)) $('g-' + k).checked = gfx[k] === 'on'; else $('g-' + k).value = gfx[k]; } $('g-quality').options[0].textContent = `Auto (${level})`; };
@@ -1543,8 +1376,7 @@ $('opts').addEventListener('change', e => { const k = e.target.name, v = e.targe
 showGfx();
 // other graphics for a while: not stored, and the returned function gives the player's own back
 const borrowGfx = quality => { borrowed ??= { ...gfx }; gfx.quality = quality; retune(); return () => { if (!borrowed) return; Object.assign(gfx, borrowed); borrowed = null; retune(); }; };
-{ let v, t; try { v = localStorage.getItem('open-ocean-craft'); t = localStorage.getItem('open-ocean-trim'); } catch { /* storage blocked */ } setTrim(QA.trim ?? !!t); setCraft(QA.craft || window.claude?.hot?.data?.craft || v || 'cruiser'); }
-setStyle(QA.style || window.claude?.hot?.data?.style || firstStyle);
+{ let v, t; try { v = localStorage.getItem('open-ocean-boat'); t = localStorage.getItem('open-ocean-trim'); } catch { /* storage blocked */ } setTrim(QA.trim ?? !!t); setCraft(QA.craft || window.claude?.hot?.data?.craft || v || 'yacht'); }
 
 main().catch(e => { console.error(e); $('load').hidden = true; $('msg').classList.remove('gone'); say(e.userText || 'The simulation could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.'); });
 
@@ -1554,7 +1386,7 @@ async function main() {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) fail('WebGPU is present but found no usable graphics card. Turn on hardware acceleration in the browser settings, then reload.');
   const T = await import('three/webgpu');
-  const tsl = await import('three/tsl'), { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4, perspectiveDepthToViewZ } = tsl;
+  const tsl = await import('three/tsl'), { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4 } = tsl;
   const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
   const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
@@ -1691,11 +1523,11 @@ async function main() {
   const xVis = ext(tVis, 4), xLand = ext(tLand, 4), nVis = texture(xVis), nLand = texture(xLand), nLo = texture((() => { const e = ext(tLo); e.wrapT = T.ClampToEdgeWrapping; return e; })()), nHa = texture(xHi[0]), nHb = texture(xHi[1]), nRip = texture(ext(tRip, 4)), nLace = texture(ext(lace, 8));
   const U = {
     off: uniform(new T.Vector2()), sun: uniform(new T.Vector3(0, 1, 0)), sunE: uniform(new T.Vector3()), L: uniform(new T.Vector4(...LS)),
-    k: uniform(new T.Vector4()), scat: uniform(new T.Vector3(.0026, .0170, .0215)), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), ink: uniform(new T.Vector4(0, 4, 0, 0)), nf: uniform(new T.Vector4(.4, 60000, 1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), gap: uniform(.017), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
+    k: uniform(new T.Vector4()), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), ink: uniform(new T.Vector4(2, 4, 0, 0)), px: uniform(new T.Vector2(1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), gap: uniform(.017), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
     lz: uniform(0),                                                           // z of the middle of the land map, which moves only in a voyage
   };
   const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1);
-  const lib = wgsl(src('wgsl-lib') + src('wgsl-ink'));
+  const lib = wgsl(src('wgsl-lib') + src('wgsl-paint'));
 
   // polar grid: centimetres apart at your feet, metres apart at the horizon
   const seaMesh = (rings, segs) => {
@@ -1707,24 +1539,24 @@ async function main() {
   const xz = positionLocal.xz.add(U.off), gridXZ = varying(attribute('position', 'vec3').xz.add(U.off));
   const wm = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); wm.toneMapped = true; wm.fog = false;
   wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.add(U.off), r: attribute('rad', 'float'), L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y, shelf: U.shelf, lz: U.lz });
-  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, scat: U.scat, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, land: nLand, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC, lz: U.lz });
+  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, land: nLand, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC, lz: U.lz });
   const water = new T.Mesh(seaMesh(QA.rings || Q.rings, QA.segs || Q.segs), wm); water.frustumCulled = false; scene.add(water);
 
   const dm = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false }); dm.fog = false;
-  dm.colorNode = wgslFn(src('wgsl-dome'), [lib])({ lo: nLo, h0: nHa, h1: nHb, sm: sampler(nLo), dir: positionWorld.sub(cameraPosition), sun: U.sun, sunE: U.sunE, ready: U.ready, blend: U.blend, fl: U.fl, ink: U.ink });
+  dm.colorNode = wgslFn(src('wgsl-dome'), [lib])({ lo: nLo, h0: nHa, h1: nHb, sm: sampler(nLo), dir: positionWorld.sub(cameraPosition), sun: U.sun, ready: U.ready, blend: U.blend, fl: U.fl, ink: U.ink });
   const dome = new T.Mesh(new T.SphereGeometry(40000, 64, 32), dm); dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome);
 
   const sunL = new T.DirectionalLight(0xffffff, 1); sunL.castShadow = true; sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.bias = -.002; sunL.shadow.normalBias = .02;
   Object.assign(sunL.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 70 });
   const glossF = wgslFn(src('wgsl-gloss'), [lib]); scene.add(sunL, sunL.target); sunL.layers.enable(1);
 
-  const inkF = wgslFn('fn boatStyle(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f, lamp: vec4f) -> vec3f { let c = boatInk(o, alb0, N0, wp, cam, sun, ink); if (ink.x < 1.5) { return c; } let q = wp-lamp.xyz; return c+max(alb0, vec3f(0.02))*vec3f(1.0,0.50,0.16)*(lamp.w*1.5/(1.0+dot(q, q)*0.55)); }', [lib]);      // painted: a warm lamp in the cockpit
+  const boatF = wgslFn('fn boatColor(o: vec3f, alb0: vec3f, N0: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, ink: vec4f, lamp: vec4f) -> vec3f { let q = wp-lamp.xyz; return boatPaint(o, alb0, N0, wp, cam, sun, ink)+max(alb0, vec3f(0.02))*vec3f(1.0,0.50,0.16)*(lamp.w*1.5/(1.0+dot(q, q)*0.55)); }', [lib]);      // a warm lamp in the cockpit
   const aoF = wgslFn('fn boatShade(p: vec3f) -> f32 { return boatAO(p); }', [glossF]);
   // every solid material: sun from three.js, sky light and reflection from the live sky map, clipped at the waterline in the mirror pass
   const lit = (m, alb, o = {}) => {
     m.colorNode = alb; m.maskNode = positionWorld.y.greaterThan(U.clip);
     m.emissiveNode = glossF({ sky: nLo, sm: sampler(nLo), n0: normalWorld, wp: positionWorld, cam: cameraPosition, alb, f0: o.f0 ?? float(.04), lod: o.lod ?? float(2), sea: U.sea, ao: o.ao ?? float(1), fl: vec3(.62, .72, 1).mul(U.fl.x).mul(.35), glow: vec3(...(o.glow || [0, 0, 0])) });
-    m.outputNode = vec4(inkF({ o: output.rgb, alb0: vec3(alb), N0: normalWorld, wp: positionWorld, cam: cameraPosition, sun: U.sun, ink: U.ink, lamp: vec4(U.bc, U.ba.w) }), output.a);
+    m.outputNode = vec4(boatF({ o: output.rgb, alb0: vec3(alb), N0: normalWorld, wp: positionWorld, cam: cameraPosition, sun: U.sun, ink: U.ink, lamp: vec4(U.bc, U.ba.w) }), output.a);
     return m;
   };
 
@@ -2023,23 +1855,23 @@ async function main() {
   /* helm: hold to drive */
   const keys = {}, KM = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   const press = (k, on) => { keys[k] = on; nudge(); };
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || inMenu() || !$('sheet').hidden) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && /^(range|radio|select-one)$/.test(e.target.type))) { press(k, true); e.preventDefault(); } else if (away()) return; else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') nextView(); else if (!e.repeat && e.code === 'KeyX') resetView(); else if (!e.repeat && e.code === 'KeyV') nextStyle(); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || inMenu() || !$('sheet').hidden) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && /^(range|radio|select-one)$/.test(e.target.type))) { press(k, true); e.preventDefault(); } else if (away()) return; else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') nextView(); else if (!e.repeat && e.code === 'KeyX') resetView(); });
   addEventListener('keyup', e => { if (KM[e.code]) press(KM[e.code], false); if (CM[e.code]) hold(CM[e.code], false); });
   // thumb stick: up is throttle, sideways is the wheel, both proportional
-  const stick = { on: false, x: 0, y: 0 }, pad = $('stick'), knob = $('knob');
-  const steer = e => { const b = pad.getBoundingClientRect(), R = b.width * .3; let x = (e.clientX - b.left - b.width / 2) / R, y = -(e.clientY - b.top - b.height / 2) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } knob.style.transform = `translate(${x * R}px,${-y * R}px)`; const ease = v => Math.sign(v) * Math.max(0, Math.abs(v) - .1) / .9; stick.on = true; stick.x = ease(x) * Math.abs(ease(x)) ** .3; stick.y = ease(y); };
-  const letGo = () => { stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; pad.classList.remove('on'); };
+  const stick = { on: false, x: 0, y: 0 }, pad = $('stick'), knob = $('knob'), lean = (x, y, R) => { knob.style.transform = x || y ? `translate(${x * R}px,${-y * R}px)` : ''; $('wheel').style.transform = x ? `rotate(${(x * 70).toFixed(1)}deg)` : ''; };
+  const steer = e => { const b = pad.getBoundingClientRect(), R = b.width * .3; let x = (e.clientX - b.left - b.width / 2) / R, y = -(e.clientY - b.top - b.height / 2) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } lean(x, y, R); const ease = v => Math.sign(v) * Math.max(0, Math.abs(v) - .1) / .9; stick.on = true; stick.x = ease(x) * Math.abs(ease(x)) ** .3; stick.y = ease(y); };
+  const letGo = () => { stick.on = false; stick.x = stick.y = 0; lean(0, 0, 0); pad.classList.remove('on'); };
   pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); pad.classList.add('on'); steer(e); e.preventDefault(); });
   pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) steer(e); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, letGo);
   pad.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', letGo);
-  nudge = () => { if (!stick.on) { const R = pad.offsetWidth * .3, x = !!keys.right - !!keys.left, y = !!keys.fwd - !!keys.back, l = Math.hypot(x, y) || 1; knob.style.transform = `translate(${x / l * R}px,${-y / l * R}px)`; } };
+  nudge = () => { if (!stick.on) { const R = pad.offsetWidth * .3, x = !!keys.right - !!keys.left, y = !!keys.fwd - !!keys.back, l = Math.hypot(x, y) || 1; lean(x / l, y / l, R); } };
   addEventListener('blur', () => Object.values(CM).forEach(k => hold(k, false)));
   addEventListener('blur', () => ['fwd', 'back', 'left', 'right'].forEach(k => press(k, false)));
   const START = { x: -22, z: 9, h: -.22 };
   const K = { ...START, vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, y: 0, vy: 0, wl: 0, pit: 0, wp: 0, rol: 0, wr: 0, on: false };
   const wantPose = QA.boat || hot?.data?.boat; if (wantPose) [K.x, K.z, K.h] = wantPose;
-  hot?.snapshot?.(() => ({ gfx: borrowed || gfx, style, craft, sea: S, boat: [K.x, K.z, K.h], view }));
+  hot?.snapshot?.(() => ({ gfx: borrowed || gfx, craft, sea: S, boat: [K.x, K.z, K.h], view }));
   const rip = { x: K.x, z: K.z, was: null };
 
   /* cameras. Chase and isometric orbit the boat; deck rides on it. */
@@ -2049,7 +1881,7 @@ async function main() {
   let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1, isoTall = 0, led = false;           // isoTall: metres of sea an isometric view shows from top to bottom, 0 for the usual. led: a game file places the camera, no gesture or key does
   const lens = () => {
     camera.fov = iso ? ISO_FOV : (camera.aspect < 1 ? 56 : 42) * (deck ? deckZoom : 1);
-    U.lens.value = iso ? tan(ISO_FOV) / tan(42) : 1; camera.near = iso ? 40 : .4; camera.updateProjectionMatrix(); U.nf.value.x = camera.near;
+    U.lens.value = iso ? tan(ISO_FOV) / tan(42) : 1; camera.near = iso ? 40 : .4; camera.updateProjectionMatrix();
   };
   const resetView = () => {
     lookX = lookY = cam.turn = 0; deckZoom = 1; ctl.target.set(K.x, K.y + (craft === 'yacht' ? 3 : 1.4), K.z);
@@ -2197,7 +2029,7 @@ async function main() {
   let dice = 20; const rnd = () => { const s = dice = dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rr = (a, b) => a + rnd() * (b - a);
   const shade = new Uint8Array(LN * LN), tShade = new T.DataTexture(shade, LN, LN, T.RedFormat); tShade.minFilter = T.LinearMipmapLinearFilter; tShade.magFilter = T.LinearFilter; tShade.generateMipmaps = true; const nShade = texture(tShade);
   const gm = new T.MeshBasicNodeMaterial(); gm.fog = false;
-  gm.colorNode = landF({ T: nLand, G: nGrain, can: nShade, vis: nVis, sky: nLo, sm: sampler(nGrain), wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, W: U.W, fl: U.fl, kz: U.k.z, lens: U.lens, clip: U.clip, ink: U.ink });
+  gm.colorNode = landF({ T: nLand, G: nGrain, can: nShade, vis: nVis, sm: sampler(nGrain), wp: positionWorld, cam: cameraPosition, sun: U.sun, W: U.W, fl: U.fl, kz: U.k.z, lens: U.lens, clip: U.clip, ink: U.ink });
   const isles = new T.Group(), wayIsles = new T.Group(); scene.add(isles, wayIsles);   // free sailing's, and the voyage's
   const raise = (group, list, at, step) => {
     for (const m of group.children) { m.geometry.dispose(); m.visible = false; m.userData.half = -1e9; }       // used again: three.js would hold on to a mesh that was thrown away
@@ -2302,7 +2134,7 @@ async function main() {
       if (!g) return null; const d = new T.InstancedInterleavedBuffer(new Float32Array(list.length * 8), 8); d.setUsage(T.DynamicDrawUsage); g.setAttribute('iA', new T.InterleavedBufferAttribute(d, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(d, 4, 4)); g.instanceCount = 0;
       const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }), A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), lf = attribute('lf', 'vec4'); m.fog = false;
       m.positionNode = plantV({ p: attribute('position', 'vec3'), lf, A, B, W: U.W });
-      m.colorNode = plantF({ G: nGrain, sky: nLo, sm: sampler(nGrain), vis: nVis, n0: varying(attribute('normal', 'vec3')), lf: varying(lf), yaw: varying(A.w), tint: vec3(...tint), wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, W: U.W, fl: U.fl, kz: U.k.z, lens: U.lens, clip: U.clip, vary0: varying(B.w), ink: U.ink });
+      m.colorNode = plantF({ G: nGrain, sm: sampler(nGrain), vis: nVis, n0: varying(attribute('normal', 'vec3')), lf: varying(lf), yaw: varying(A.w), tint: vec3(...tint), wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, clip: U.clip, vary0: varying(B.w), ink: U.ink });
       const o = new T.Mesh(g, m); o.frustumCulled = false; o.visible = false; scene.add(o); return { o, g, d };
     });
     kinds.push({ k, list, lods, far });
@@ -2407,15 +2239,10 @@ async function main() {
   const setPost = () => {
     sp?.dispose(); glow?.dispose(); sp = pass(scene, camera, { samples: Q.aa ? 4 : 0 }); const col = sp.getTextureNode();
     const vig = float(1).sub(smoothstep(.35, 1.05, length(screenUV.sub(.5).mul(vec2(1.25, 1)))).mul(.32));
-    glow = Q.glow ? bloom(col, .014, .5, 1) : null; let img = glow ? col.add(glow) : col;
-    if (style === 'paint') { /* brush dabs instead of outlines */ const b = vec4(wgslFn(src('wgsl-brush'))({ T: col, sm: sampler(col), uv: screenUV, px: U.nf.zw }), 1); img = glow ? b.add(glow) : b; }
-    if (style === 'ink') {                                                    // contour lines wherever depth jumps, brush width follows the screen
-      const dt = sp.getTextureNode('depth'), z = (x, y) => perspectiveDepthToViewZ(dt.sample(screenUV.add(vec2(x, y).mul(U.nf.zw))).r, U.nf.x, U.nf.y).negate();
-      img = vec4(wgslFn(src('wgsl-line'))({ c: img.rgb, z0: z(0, 0), l: z(-1, 0), r: z(1, 0), u: z(0, -1), d: z(0, 1), a: z(-.7, -.7), b: z(.7, .7), e: z(.7, -.7), f: z(-.7, .7), lens: U.lens, ink: U.ink }), 1);
-    }
-    post.outputNode = img.mul(style === 'ink' ? vig.mul(vig) : style === 'paint' ? vec4(vig.pow(1.9), vig.pow(1.7), vig.pow(1.35), 1) : vig); post.needsUpdate = true;
+    glow = Q.glow ? bloom(col, .014, .5, 1) : null; const b = vec4(wgslFn(src('wgsl-brush'))({ T: col, sm: sampler(col), uv: screenUV, px: U.px }), 1);
+    post.outputNode = (glow ? b.add(glow) : b).mul(vec4(vig.pow(1.9), vig.pow(1.7), vig.pow(1.35), 1)); post.needsUpdate = true;
   };
-  setPost(); buildLand(Q.step); restyle = setPost;
+  setPost(); buildLand(Q.step);
 
   let time = 40;
   /* ---------- light on the CPU: same atmosphere, one ray ---------- */
@@ -2485,7 +2312,6 @@ async function main() {
     dSea.set([S.chop, .32], 2); dSea.set(LS, 4);
     dSea.set([0, ...LS.slice(1).map(l => 5 * 2 * Math.PI / l)], 8);
     dSea.set([u, wind.sea, F, Math.min(.92, .8 + u * .006) - .07 * T.MathUtils.smoothstep(S.swell, 5, 12)], 12); dSea.set([S.swell, turnTo(0, -.25 + turnTo(-.25, wind.sea + .2) * T.MathUtils.smoothstep(S.swell, 5, 10)), 9.5 + Math.min(S.swell, 4.5) * .7 + Math.max(0, S.swell - 4.5) * .13, 4], 16);     // a big swell is steep and runs with the wind
-    { const b = T.MathUtils.smoothstep(S.swell, 5, 11); U.scat.value.set(.0026 - .0004 * b, .0170 - .0030 * b, .0215 + .0085 * b); }              // open-ocean blue under a big swell
     U.k.value.set(.0004 + .00012 * u, S.foam, (15000 - S.cloud ** 3 * 8000) * (.05 + .95 * (1 - S.rain) ** 2), Hs);
     return true;
   };
@@ -2556,8 +2382,8 @@ async function main() {
 
   /* ---------- what the files under game/ may use. They are loaded only when wanted, and if one fails the sea goes on ---------- */
   const host = {
-    T, tsl, scene, camera, K, U, S, presets, groundAt, windAt, windFrom: () => compass(bearing(wind.dir)), src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip, sky: nLo },
-    get craft() { return craft; }, get view() { return view; }, get style() { return style; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
+    T, tsl, scene, camera, K, U, S, presets, groundAt, windAt, windFrom: () => compass(bearing(wind.dir)), src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip },
+    get craft() { return craft; }, get view() { return view; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
     setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
     land,                                                                     // a voyage's own islands, see above
     magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false,   // place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
@@ -2613,9 +2439,9 @@ async function main() {
     const go = playing && !host.still; if (go || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); if (!QA.rest || frames % QA.rest === 0) sim(dt, time); fly(dt); } else moveCam(real);
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
-    meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = ({ ink: 1.5, paint: 1.35 }[style] || 1.15) / expo;
-    const e = U.sunE.value; sunny += (sunAt(K.x, K.y + 1.5, K.z, sunDir) - sunny) * (QA.manual ? 1 : Math.min(1, real * 5)); sunL.color.setRGB(e.x, e.y, e.z).multiplyScalar(sunny); U.ba.value.w = craft === 'sail' ? 0 : Math.max(dusk, style === 'paint' ? .55 : 0) / Math.max(expo, .1);
-    { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(style === 'paint' ? 2.5 - .5 * ss(y, .055, .1) : STYLES.indexOf(style), 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.nf.value.z = px / (innerWidth * scale); U.nf.value.w = px / (innerHeight * scale); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position); if (craft === 'yacht') { sunL.position.y += 4; sunL.target.position.y += 4; }
+    meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = 1.35 / expo;
+    const e = U.sunE.value; sunny += (sunAt(K.x, K.y + 1.5, K.z, sunDir) - sunny) * (QA.manual ? 1 : Math.min(1, real * 5)); sunL.color.setRGB(e.x, e.y, e.z).multiplyScalar(sunny); U.ba.value.w = craft === 'sail' ? 0 : Math.max(dusk, .55) / Math.max(expo, .1);
+    { const y = Math.max(sunDir.y, 0), ss = T.MathUtils.smoothstep, w = 1.35 * scale * Math.min(innerWidth, innerHeight) / 620, px = Math.max(1, w); U.ink.value.set(2.5 - .5 * ss(y, .055, .1), 1.02 / Math.max(expo, .05), (1 - ss(y, .13, .36)) * (1 - .6 * ss(S.cloud, .7, .95)), Math.max(ss(S.rain, .1, .8), .78 * ss(S.cloud, .62, .86))); U.px.value.set(px / (innerWidth * scale), px / (innerHeight * scale)); } sunL.position.copy(boat.position).addScaledVector(sunDir, 35); sunL.target.position.copy(boat.position); if (craft === 'yacht') { sunL.position.y += 4; sunL.target.position.y += 4; }
     U.sea.value.set(probe[36] * .07 + e.x * .0012, probe[37] * .13 + e.y * .004, probe[38] * .15 + e.z * .005);
     U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
@@ -2657,8 +2483,8 @@ async function main() {
   await renderer.compileAsync(scene, camera); loaded(100);
   if (QA.manual) {                                                            // test hook: render one chosen condition, on demand
     const idle = () => dev.queue.onSubmittedWorkDone().then(() => new Promise(r => setTimeout(r, 30)));
-    QA.presets = presets; QA.light = () => ({ sky: [...probe.slice(36, 39)].map(v => +v.toFixed(3)), sun: U.sunE.value.toArray().map(v => +v.toFixed(2)), y: +sunDir.y.toFixed(3), expo: +expoT.toFixed(3) }); QA.shoot = async (set, st, pose, v) => {
-      Object.assign(S, set); dirtySea = dirtySky = true; if (st !== style) setStyle(st); if (pose) { [K.x, K.z, K.h] = pose; K.vx = K.vz = 0; K.on = false; rip.was = null; } setView(v || 'chase'); if (QA.orbit) { camera.position.sub(ctl.target).applyAxisAngle(new T.Vector3(0, 1, 0), QA.orbit).add(ctl.target); ctl.update(); } if (QA.zoom) { camera.position.sub(ctl.target).multiplyScalar(QA.zoom).add(ctl.target); ctl.update(); }
+    QA.presets = presets; QA.light = () => ({ sky: [...probe.slice(36, 39)].map(v => +v.toFixed(3)), sun: U.sunE.value.toArray().map(v => +v.toFixed(2)), y: +sunDir.y.toFixed(3), expo: +expoT.toFixed(3) }); QA.shoot = async (set, pose, v) => {
+      Object.assign(S, set); dirtySea = dirtySky = true; if (pose) { [K.x, K.z, K.h] = pose; K.vx = K.vz = 0; K.on = false; rip.was = null; } setView(v || 'chase'); if (QA.orbit) { camera.position.sub(ctl.target).applyAxisAngle(new T.Vector3(0, 1, 0), QA.orbit).add(ctl.target); ctl.update(); } if (QA.zoom) { camera.position.sub(ctl.target).multiplyScalar(QA.zoom).add(ctl.target); ctl.update(); }
       QA.hold = true; if (pose && QA.v) { K.vx = Math.cos(K.h) * QA.v; K.vz = Math.sin(K.h) * QA.v; recraft(); } for (let i = 0; i < (QA.warm || 3); i++) { frame(performance.now()); await idle(); } while (fresh || U.ready.value > .9 && wait > 0) stepHi(); U.ready.value = 1; await idle(); meter(); expo = expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1); QA.hold = false; frame(performance.now()); return cv.toDataURL('image/png');
     };
     return;

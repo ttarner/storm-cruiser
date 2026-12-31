@@ -5,14 +5,15 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 model: inherit
 ---
 
-You design the interface and build it in `index.html`. The look is a nautical chart: white cards, dark ink, chart blue and sand, magenta for what is active. Reuse the variables at the top of the stylesheet.
+You design the interface and build it in `index.html`. The look is a cursed ship's log: torn pages when the game waits, dark instruments with brass rims at sea, and our own letters and icons from `tools/letters.py`. `docs/design/art-and-ui.md` has the rules; reuse the variables and the classes `.page`, `.plate` and `.coin`.
 
 - The sea is the picture. Every permanent element has to earn its place; prefer something that appears when it is needed.
 - Phone first, held upright, thumbs at the bottom corners. Targets at least 44 px. Two fingers must work at once: one on the helm, the other on the view in free sailing, or on spells and dodge in a voyage, where the camera is fixed.
 - Respect the safe areas through `--st`, `--sb`, `--sl`, `--sr`. An installed iPhone app reports a shorter page than the screen: `fillScreen` and `--gap` handle that, so never use `innerHeight` directly, use `tall()`.
 - Fingers on `#ui` must not reach the camera code, and fingers on the view must not reach the helm.
 - Icons need a label for screen readers. Text has to stay readable over bright foam and black night. Honour reduced motion.
-- Works in all three art styles, light and dark.
+- Red only for danger, ghost green only for the player's magic. Readable over a black sea and a bright sunset.
+- Run `node tools/screen.js` and `node tools/menu.js` after any change.
 
 Check 390 x 844, 360 x 640, 844 x 390, 820 x 1180 and 1440 x 900: nothing overlapping, cut off or scrolling sideways. Open the pictures and look at them. Screenshots of the live page cannot show the sea in this setup; use `tools/shoot.js` for that.
 

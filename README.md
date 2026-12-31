@@ -1,6 +1,6 @@
 # Storm Cruiser
 
-Drive a cabin cruiser, or sail a windsurfer or a sloop, across a real-time 3D ocean, through calm dawns, gales, thunderstorms and a 13 m swell, around islands you can beach on. It runs in the browser with WebGPU and three.js.
+Sail a sloop or a windsurfer, or drive a cabin cruiser, across a real-time 3D ocean, through calm dawns, gales, thunderstorms and a 13 m swell, around islands you can beach on. It runs in the browser with WebGPU and three.js.
 
 **Play: https://ttarner.github.io/storm-cruiser/**
 
@@ -22,15 +22,14 @@ The game opens on its main menu: **Voyage** is the game, **Free sailing** is the
 | Next boat | B | Boat button |
 | Next weather | G | Weather button |
 | Trim the sail yourself, on or off | T | Settings, Sailing |
-| Sound on or off | N | Settings, Sound |
-| Switch art style | V | Settings, Look |
+| Sound on or off | N | Settings, General |
 | Enlarge the chart | M | Tap the chart |
 | Pause menu | P or Esc | Pause button |
 | Hide the interface | H | Pause menu |
 
-## Art styles
+## The look
 
-Realistic, Ink (bold comic outlines and flat colour) and Painted (a dark fantasy oil painting: blue-black seas, brooding clouds and brush strokes, the one you start in). Switch at any time.
+A dark fantasy oil painting: blue-black seas, brooding clouds and brush strokes. The interface is a cursed ship's log, with torn pages for menus and brass instruments at sea. Its letters and icons are the game's own, drawn by `tools/letters.py`.
 
 ## Sailing
 

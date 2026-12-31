@@ -38,7 +38,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
   if (process.argv[2] === 'pictures') {
     for (const [w, h] of SIZES.slice(0, 3)) {
       const p = await open(w, h);
-      for (const look of ['', 'night', 'ink', 'ink night', 'paint', 'paint night']) for (const s in SCENE) { await state(p, SCENE[s], look); await sleep(['fight', 'first', 'storm', 'boss'].includes(s) ? 220 : 460); await p.screenshot({ path: path.join(OUT, `screen-${w}-${(look || 'real').replace(' ', '-')}-${s}.png`) }); }
+      for (const s in SCENE) { await state(p, SCENE[s]); await sleep(['fight', 'first', 'storm', 'boss'].includes(s) ? 220 : 460); await p.screenshot({ path: path.join(OUT, `screen-${w}-${s}.png`) }); }
       await p.context().close();
     }
   } else {
@@ -48,7 +48,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
       await state(p, SCENE.storm); await sleep(120);
       const m = await p.evaluate(() => {
         const box = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => { const r = e.getBoundingClientRect(); return { s: e.className || e.id, x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }).filter(r => r.w);
-        const all = box('#stick, #vs .pad button, #vs .top>*:not(.dials, .grow), #vs .dials p, #vs .grow p, #vs .mark'), gap = (a, b) => Math.hypot(Math.max(0, a.x - b.r, b.x - a.r), Math.max(0, a.y - b.b, b.y - a.b));
+        const all = box('#stick, #vs .pad button, #vs .top>*:not(.low3), #vs .dials p, #vs .grow p, #vs .mark'), gap = (a, b) => Math.hypot(Math.max(0, a.x - b.r, b.x - a.r), Math.max(0, a.y - b.b, b.y - a.b));
         let least = 1e9, who = '', keep = 1e9; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const g = gap(all[i], all[j]); if (g < least) { least = g; who = all[j].s + ' / ' + all[i].s; } }
         const act = box('#stick, #vs .pad button'); for (let i = 0; i < act.length; i++) for (let j = 0; j < i; j++) keep = Math.min(keep, gap(act[i], act[j]));
         const t = document.querySelector('#vs .track').getBoundingClientRect(), at = s => (document.querySelector('#vs .' + s).getBoundingClientRect().x - t.x) / t.width;
@@ -57,7 +57,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
       check(m.min >= 64 && m.keep >= 12 && m.least >= 6 && !m.out, `${name}: smallest button ${m.min}, controls ${m.keep.toFixed(0)} px apart, nearest of all ${m.least.toFixed(0)} (${m.who}), ${m.out} cut off`);
       check(Math.abs(m.ship - 1134 / 3780) < .005 && Math.abs(m.storm - 1164 / 3780) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
       const near = await p.evaluate(() => {
-        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.dials, .grow), #vs .dials p, #vs .grow p'); let least = 1e9, cut = 0;
+        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.low3), #vs .dials p, #vs .grow p'); let least = 1e9, cut = 0;
         for (let a = 0; a < 360; a += 5) for (const b of [0, 8, 90, 180]) {
           points.forEach((q, i) => { const g = (a + i * b) * Math.PI / 180; q.x = innerWidth / 2 + Math.cos(g) * 3000; q.y = innerHeight / 2 + Math.sin(g) * 3000; }); screenUi.draw(run, dt, points);
           const m = R('#vs .mark'); if (m.length !== 2) cut++; m.push(...fixed); for (let i = 0; i < 2; i++) { const r = m[i]; if (r.x < 12 || r.y < 0 || r.right > innerWidth - 12 || r.bottom > innerHeight - 12) cut++; for (let j = i + 1; j < m.length; j++) { const o = m[j]; least = Math.min(least, Math.hypot(Math.max(0, r.x - o.right, o.x - r.right), Math.max(0, r.y - o.bottom, o.y - r.bottom))); } }

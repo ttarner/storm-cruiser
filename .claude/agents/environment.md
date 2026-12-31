@@ -51,7 +51,7 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 - **Shallow water calms the waves** by the same curve in `lull` and `wgsl-vert`, scaled by `shelf`, which grows with `Hs` so that a trough never uncovers the sea bed.
 - **`tools/physics.js` runs the page's own `sail()`** by cutting it out between `const FEEL =` and `const drive = dt`, with stand-ins for `K`, `rig`, the wind, `groundAt`, `QA` and `T.MathUtils`. That stretch also holds `magic`. If `sail()` starts using something new, add it there.
 - **Uniform layouts:** `dSea`, `brush` and `skyData` are filled by index and must match the structs in WGSL.
-- **Three art styles** share the shaders through `ink.x`: 0 realistic, 1 ink, 2 painted (up to 2.5 near sunrise, so test it with `> 1.5`). Painted takes all its colours through `mood()`: day, dusk, dawn, gale, thunderstorm. Sea, sky, land, plants, haze and boats each branch on it. Any change to colour or light needs checking in all three.
+- **One art style, painted**, by the WGSL in `wgsl-paint`: `mood()` gives every colour for day, dusk, dawn, gale and thunderstorm, `paintSky` the sky, haze and reflections, `paintLit` the light on solid things. The uniform `ink` feeds it: `ink.x` 2 to 2.5 as the sun nears the horizon, light level, low sun, storm. Sea, sky, land, plants, haze, boats and `fleetColor` in `game/fleet.js` all use it, and `wgsl-brush` turns the finished picture into dabs. Check any change to colour or light in all five moods. When a shader function that `game/fleet.js` calls changes its arguments, raise the version in `sw.js`, so that offline copies match.
 - **Sound** reads wind, wave height, rain, speed, throttle and sail luffing in `listen()`. If you change what those mean, change it too.
 - **A new craft** touches: `CRAFTS`, `#crafts`, `recraft`, `boatPts`, `FEEL` or `drive`, grounding depths and the buoy collision, `U.cr` and its branches in `wgsl-frag`, camera distances, the wake `brush`, spray, and sound.
 
@@ -71,7 +71,7 @@ The tools need `npm ci --prefix tools` once. Playwright and Chromium are expecte
 
 ```bash
 node tools/physics.js
-node tools/shoot.js '{"name":"a","weather":"Gale","boat":"yacht","speed":4,"warm":14,"thr":1,"at":[40,10,-0.9],"style":"real"}'
+node tools/shoot.js '{"name":"a","weather":"Gale","boat":"yacht","speed":4,"warm":14,"thr":1,"at":[40,10,-0.9]}'
 node tools/sail.js tack yacht
 ```
 
@@ -81,7 +81,7 @@ node tools/sail.js tack yacht
 - `land.js`: `check` (heights, sliding map, `free`), `grow` (repeated `set` leaves nothing behind), `pictures` of a voyage's islands far north. `check` and `grow` take up to two minutes. Run them after any change to the land, its shaders or `host.land`.
 - `sail.js`: `tack` and `gybe` for the two sailing craft, `drive` for any of the three, `gust` for the sailing boat's dodge in Gale (over a minute), with the page really running. Run it after any change to handling or waves, for each craft affected. It uses the Golden hour sea unless you add settings, such as `'{"swell":13,"wind":24}'`, so test rough water too.
 
-For a visual change, look at the case you changed, one calm and one rough weather, and the other two styles. For the boats, look from ahead and from the side as well as from behind, because reflections and waterlines fail there first. To judge a fix, render the case that showed the fault before and after.
+For a visual change, look at the case you changed, one calm and one rough weather. For the boats, look from ahead and from the side as well as from behind, because reflections and waterlines fail there first. To judge a fix, render the case that showed the fault before and after.
 
 Keep these true in free sailing, which keeps the real physics, unless the task says otherwise (in a voyage, magic may drive the sails harder than the real wind): no sail drives the boat inside the shaded wedge (see below); the windsurfer planes and is far faster than the sailing boat, which is held near its hull speed; boats ride the waves without sinking, leaping or spinning; reflections meet the hull at the waterline.
 

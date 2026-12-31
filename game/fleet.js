@@ -43,18 +43,13 @@ fn fleetTurn(seat: vec4f, A: vec4f, n: vec3f) -> vec3f {
   let f = vec3f(cos(A.z), 0.0, sin(A.z)); let up = normalize(vec3f(-seat.y*0.9, 1.0, -seat.z*0.9)); let F = normalize(f-up*dot(f, up));
   return F*n.x+up*n.y+cross(F, up)*n.z;
 }`;
-// plain lighting in the three art styles, much cheaper than the boat's: these are small and there are many
+// plain painted lighting, much cheaper than the boat's: these are small and there are many
 const COLOR = `
-fn fleetColor(sky: texture_2d<f32>, sm: sampler, n0: vec3f, alb0: vec3f, em: vec3f, flash: f32, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, fl: vec4f, kz: f32, lens: f32, ink: vec4f) -> vec3f {
-  let to = cam-wp; let V = normalize(to); var N = normalize(n0); N *= select(-1.0, 1.0, dot(N, V) > 0.0); let nl = max(dot(N, sun), 0.0); let up = smoothstep(-0.02, 0.04, sun.y); var c: vec3f;
-  let alb = max(mix(vec3f(dot(alb0, vec3f(0.25,0.60,0.15))), alb0, 1.0+0.35*step(0.5, ink.x)), vec3f(0.0));
-  if (ink.x > 1.5) { c = paintLit(alb, smoothstep(0.0, 0.7, nl*up), ink); }
-  else if (ink.x > 0.5) { c = inkLit(alb, cut(0.22, 0.03, nl*up), ink); }
-  else {
-    let amb = 3.14159*0.5*(textureSampleLevel(sky, sm, vec2f(0.25,0.72), 7.0).rgb+textureSampleLevel(sky, sm, vec2f(0.75,0.72), 7.0).rgb)+vec3f(0.62,0.72,1.0)*fl.x*0.6;
-    c = alb/3.14159*(sunE*up*nl+amb*(0.7+0.3*N.y));
-  }
-  return mix(seaHaze(c, V, length(to)*lens, kz, sky, sm, fl, ink, sun), vec3f(1.2)*ink.y, flash)+em*ink.y;
+fn fleetColor(n0: vec3f, alb0: vec3f, em: vec3f, flash: f32, wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, kz: f32, lens: f32, ink: vec4f) -> vec3f {
+  let to = cam-wp; let V = normalize(to); var N = normalize(n0); N *= select(-1.0, 1.0, dot(N, V) > 0.0); let nl = max(dot(N, sun), 0.0); let up = smoothstep(-0.02, 0.04, sun.y);
+  let alb = max(mix(vec3f(dot(alb0, vec3f(0.25,0.60,0.15))), alb0, 1.35), vec3f(0.0));
+  let c = paintLit(alb, smoothstep(0.0, 0.7, nl*up), ink);
+  return mix(seaHaze(c, V, length(to)*lens, kz, fl, ink, sun), vec3f(1.2)*ink.y, flash)+em*ink.y;
 }`;
 
 // Light and smoke painted by a small piece of WGSL. It sees: p the point on the shape in metres before size, turn and lift; A = x, z, heading, size; B = up, tall, seen, flash;
@@ -77,7 +72,7 @@ let noise = null;
    fx        WGSL that paints the shape itself instead of color and emissive, see NOISE   front  true draws only the side that faces the eye   sway  how much it writhes, more the higher up
    length, width  how much water a tilting thing rests on   lift  metres added to every height */
 export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0 }) {
-  const { T, tsl, U, sea, scene } = host, { attribute, wgslFn, wgsl, sampler, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
+  const { T, tsl, U, scene } = host, { attribute, wgslFn, wgsl, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
   const g = new T.InstancedBufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); if (geometry.index) g.setIndex(geometry.index);
   const data = new Float32Array(max * 8), buf = new T.InstancedInterleavedBuffer(data, 8); buf.setUsage(T.DynamicDrawUsage);
   g.setAttribute('iA', new T.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
@@ -92,7 +87,7 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
     noise ??= wgsl(NOISE); m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor;
     const f = wgslFn(`fn fleetFx(p: vec3f, A: vec4f, B: vec4f, w: vec3f, N: vec3f, V: vec3f, t: f32) -> vec4f {${fx}}`, [noise])({ p: varying(p), A: varying(A), B: b, w: positionWorld, N: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), V: cameraPosition.sub(positionWorld).normalize(), t: U.W.y }).toVar();
     m.outputNode = tsl.vec4(f.xyz.mul(U.ink.y), f.w);
-  } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ sky: sea.sky, sm: sampler(sea.sky), n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(varying(attribute('glow', 'float')))) : vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
+  } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(varying(attribute('glow', 'float')))) : vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
   if (!fx && opacity < 1) m.opacityNode = b.z.mul(opacity);
   const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);               // not on the mirror's layer, so never drawn twice
   return {

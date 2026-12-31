@@ -6,11 +6,9 @@ Soft, rounded shapes and rich colour in the spirit of Sea of Thieves, turned tow
 
 The interface is a **cursed ship's log**: worn parchment, tarnished brass, magic that glows a ghostly green. The harbour is a hand-drawn sea chart with routes in ink.
 
-## The three styles that exist
+## One style (Agreed)
 
-The game has Realistic, Ink and Painted. **Agreed:** Painted, turned to dark fantasy, is the main style, because its blue-black seas, brooding clouds and brush strokes are closest to the direction. It is what a new player starts in, in both modes. The other two stay as options.
-
-**Open:** whether all three must be supported in fights. Each one adds checking to every effect. Recommended: design for Painted, and only require the other two to be readable.
+The game has one style, Painted, turned to dark fantasy: blue-black seas, brooding clouds and brush strokes, in both modes. There is no way to change it. Realistic and Ink are gone.
 
 ## Colour (Proposed)
 
@@ -26,14 +24,26 @@ The game has Realistic, Ink and Painted. **Agreed:** Painted, turned to dark fan
 - Green and red are never decoration. In the chaos, colour must say whose shot it is.
 - Many people cannot tell green from red. Player shots are also **round**, enemy shots **pointed**.
 - Brass is for frames, not small text: it is too faint on parchment.
-- The painted style already uses `--paper:#cdb98f` and `--ink:#1d130c`, and at night `#1d1a1c` and `#e6d7b3`. Build on those variables instead of adding a second set.
+- Shards and experience are violet: `#BBA2FF` on dark, `#5B3494` on parchment.
+- All of these are variables or plain values at the top of the stylesheet in `index.html`, and in `game/screen.js`.
 
-## Type (Proposed)
+## One hand draws everything (built)
 
-- **Titles:** a face with the feel of old print.
-- **Text and numbers:** plain and very readable. Today's Sofia Sans Semi Condensed can stay. No handwriting in spell descriptions.
+A broad pen, cut straight at both ends as if with a knife. The letters, the icons and the edges of the frames all come from it, which is what makes a screen of this game known at a glance.
 
-A title face would be one more file to load, which the rules avoid. Draw the few titles as shapes, or ask first.
+- **Storm Log** is our own typeface, 4 KB inside the page. For titles, menu entries, buttons and large numbers, never for a sentence.
+- **Text:** plain and very readable, at least 14 px. No handwriting in descriptions.
+- **Icons** are filled shapes on a grid of 24, never thin outlines.
+- `tools/letters.py` draws all of it from the lines in that file and in `tools/icons.json`, and writes the results into `index.html`, `game/icons.js` and `icons/icon.svg`. Change the lines, never the results. `python3 tools/letters.py sheet` shows everything on one page; `node tools/icon.js` makes the app's icons.
+
+## Two materials (built)
+
+| Material | Where | Made of |
+| --- | --- | --- |
+| **Pages** (`.page`) | When the game waits: menus, settings, choices, the end of a voyage | Torn parchment and ink. The main choice is a stroke of ink with bone letters |
+| **Instruments** (`.plate`, `.coin`) | At sea, in both modes | A dark ground with a thin brass rim: plates for readings, round ones for buttons |
+
+The helm is a brass ship's wheel that turns with the thumb. A page never covers a fight, and an instrument never appears on a page. The way past a choice ("Sail on", "Keep both") is a plate, so it is not taken for one of the pages.
 
 ## Shapes
 
@@ -51,10 +61,10 @@ A title face would be one more file to load, which the rules avoid. Draw the few
 | Main menu (built) | The name over the live sea, one page of the log below it: Voyage, Free sailing, Settings |
 | Harbour | A sea chart; each drawn place is a menu entry |
 | Choose a ship | A page with a sketch of the ship and its notes |
-| Level up | Three torn pages to choose from |
+| Level up, trade, curse (built) | Torn pages to choose from, each a little askew |
 | New spell | A page with a rune, beside the spells you hold |
 | Pause (built) | The same page in both modes: Continue, Settings, Main menu |
-| Shipwreck | A wet page with the voyage's story and the shards recovered |
+| Shipwreck (built) | A wet page with the voyage in numbers. The lost shards are struck through |
 
 Plain words, one short sentence per choice. Say what changes: "The wave leaves calm water behind it."
 
@@ -65,8 +75,9 @@ Parchment stays out of the fight. Small icons with brass rims on a dark ground, 
 | Place | Element |
 | --- | --- |
 | Top | Progress bar: ship, goal and the storm on the same line |
-| Top left | Hull |
-| Top right | Small chart, pause |
+| Top left | Hull as a ring and a number, with the level and its experience beside it |
+| Top right | Pause |
+| Under the bar | Speed, wind and shards |
 | Bottom left | Helm |
 | Bottom right | Two spells and the dodge, each filling as it recharges |
 | Screen edge | Icon and arrow for special islands out of view, with distance |

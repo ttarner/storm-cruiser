@@ -16,7 +16,7 @@ const tests = {
     const g = await open({ width: 200, height: 200, qa: { ...small, gfxSet: { quality: 'low' }, manual: true, dpr: 1, warm: 6 } }), p = g.p;
     await p.waitForFunction(() => __qa.shoot, null, { timeout: 45000, polling: 100 });
     const r = await p.evaluate(async weather => {
-      await __qa.shoot(__qa.presets[weather], 'real', [-22, 9, -.22], 'iso');
+      await __qa.shoot(__qa.presets[weather], [-22, 9, -.22], 'iso');
       const { host, renderer, K, probe } = __qa, { T, tsl, U, sea, src } = host, F = await import('./game/fleet.js'), { wgslFn, wgsl, Fn, instancedArray, instanceIndex, float, vec2, vec3, vec4, sampler } = tsl, N = 400;
       const list = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const a = i * 2.4, d = i ? 75 * Math.sqrt(i / N) : 0; list.set([K.x + K.vx * .03 + Math.cos(a) * d, K.z + K.vz * .03 + Math.sin(a) * d, a, 1], i * 4); }
       const A = instancedArray(list, 'vec4'), O = instancedArray(N, 'vec4'), Q = instancedArray(N, 'vec4'), a = A.element(instanceIndex);

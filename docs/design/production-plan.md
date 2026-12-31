@@ -43,7 +43,7 @@ Shards, harbour, unlocks, saving, the motor ship as a second playable ship with 
 
 **Goal: a stranger recognises the game from one picture.**
 
-The cursed log interface, ship and enemy models, the storm's wall of cloud, spell effects, warnings, storm sound, first music. Readability checked in every supported style.
+The cursed log interface, ship and enemy models, the storm's wall of cloud, spell effects, warnings, storm sound, first music. One painted style (Agreed); the interface is done.
 
 ## M5. The whole sea
 
