@@ -20,7 +20,7 @@ const open = async ({ width = 640, height = 420, qa = {}, touch = false, offline
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: offline ? 'allow' : 'block' }), p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (/error/i.test(m.text()) && !/ERR_FAILED|MIME type/.test(m.text())) errors.push(m.text().slice(0, 600)); });
   await ctx.route(/^https:/, r => { const u = r.request().url(); if (!u.includes('three@0.187.0')) return r.abort(); r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(THREE, u.split('@0.187.0/')[1])) }); });
-  await p.addInitScript(o => { window.__qa = { errors: [], ...o }; }, qa);
+  await p.addInitScript(o => { window.__qa = { errors: [], mode: 'free', ...o }; }, qa);
   await p.goto(`http://localhost:${srv.address().port}`);
   return { p, ctx, srv, errors, close: async () => { await browser.close(); srv.close(); } };
 };

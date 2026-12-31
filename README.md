@@ -8,22 +8,25 @@ You need a browser with WebGPU: a current version of Chrome, Edge or Safari.
 
 To install it as an app with its own icon, use the install button in the address bar (Chrome, Edge), Share, then Add to Home Screen (iPhone, iPad), or File, then Add to Dock (Safari on a Mac). After the first visit it also opens offline.
 
-## Controls
+The game opens on its main menu: **Voyage** is the game, **Free sailing** is the open sea with any boat and any weather. Settings are there and in the pause menu.
+
+## Controls in free sailing
 
 | Action | Keyboard | Touch or mouse |
 | --- | --- | --- |
 | Drive and steer | W A S D or arrow keys | Drag the round helm |
 | Rotate, tilt | Q E, R F | Drag the view |
-| Zoom | + and − | Pinch, scroll or the buttons |
-| Next camera | C | Camera buttons, top right |
-| Reset the view | X | Frame button, bottom right |
-| Switch boat | B | Boat button, or Settings, Boat |
-| Trim the sail yourself, on or off | T | Settings, Boat |
-| Sound on or off | N | Speaker button, or Settings, Look |
-| Switch art style | V | Brush button, or Settings, Look |
+| Zoom | + and − | Pinch or scroll |
+| Next camera | C | Camera button |
+| Reset the view | X | Change camera |
+| Next boat | B | Boat button |
+| Next weather | G | Weather button |
+| Trim the sail yourself, on or off | T | Settings, Sailing |
+| Sound on or off | N | Settings, Sound |
+| Switch art style | V | Settings, Look |
 | Enlarge the chart | M | Tap the chart |
-| Pause | P | Pause button |
-| Hide the interface | H | Settings, Look |
+| Pause menu | P or Esc | Pause button |
+| Hide the interface | H | Pause menu |
 
 ## Art styles
 
@@ -37,15 +40,15 @@ The wind does the work. The arrow on the helm shows where it comes from, and the
 - A little downwind of side-on is fastest.
 - To get upwind, zigzag: sail beside the wedge, then steer through it to the other side.
 - Islands block the wind behind them.
-- The wind swings slowly around its main direction, which you can set in Settings, Weather. In rough weather squalls come through: the wind drops, then turns sharply and blows harder for half a minute.
+- The wind swings slowly around its main direction. In rough weather squalls come through: the wind drops, then turns sharply and blows harder for half a minute.
 
 With "Trim the sail yourself" on, W pulls the sail in, S lets it out, and it stays where you leave it.
 
-Weather, art style and graphics quality are in the settings panel, top right. If it runs slowly, pick a lower quality under Graphics.
+If it runs slowly, pick a lower quality under Graphics.
 
 ## The voyage
 
-**Start a voyage** is the first playable version of the game. Sail to the goal before the storm behind you catches up. Longboats and tentacles stand in the way, and two islands off the straight line repair your ship or offer a new spell, if you dare to turn aside.
+Sail to the goal before the storm behind you catches up. Longboats and tentacles stand in the way, and two islands off the straight line repair your ship or offer a new spell, if you dare to turn aside.
 
 | | Keyboard | Phone |
 |---|---|---|
@@ -53,7 +56,7 @@ Weather, art style and graphics quality are in the settings panel, top right. If
 | Slow down | S | Pull the helm well back |
 | Spells | J, K | The two round buttons |
 | Dodge | Space | The large round button |
-| Pause, or leave | P | The pause button |
+| Pause menu | P or Esc | The pause button |
 
 Your ship's crew fires by itself. Free sailing comes back as you left it.
 

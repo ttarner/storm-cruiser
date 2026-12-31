@@ -8,6 +8,8 @@ const { open } = require('./lib');
 const small = { rings: 90, segs: 120, gfxSet: { quality: 'medium' }, dpr: .25, vol: 16, steps: 8, dt: .1 };
 const checks = []; const check = (ok, t) => { checks.push(ok); console.log(ok ? 'ok    ' : 'FAILED', t); };
 const pick = (p, n) => p.evaluate(n => { const b = document.querySelector(`#trial [value="${n}"]`); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); }, n);
+// through the pause menu, as a player does
+const set = async (p, n) => { await p.click('#play'); await p.click('#set2'); await p.click('#t-gfx'); await p.click(`#trial label:${n ? 'last' : 'first'}-child`); await p.click('#shut'); await p.click('#on'); };
 const frames = async (p, n) => { const f = await p.evaluate(() => __qa.frames || 0); await p.waitForFunction(x => (__qa.frames || 0) >= x, f + n, { timeout: 45000, polling: 30 }); };
 const tests = {
   async water(weather = 'Gale') {
@@ -40,15 +42,15 @@ const tests = {
     const look = () => p.evaluate(() => { const { host, K, C } = __qa; return { gfx: (({ level, quality, water, mirror, plants, clouds, shadows, aa, glow }) => ({ level, quality, water, mirror, plants, clouds, shadows, aa, glow }))(__qa.gfx()), N: __qa.gfx().N, view: host.view, far: Math.round(Math.hypot(...C.p.map((v, i) => v - C.t[i])) * 10) / 10, side: +(Math.atan2(C.p[2] - C.t[2], C.p[0] - C.t[0]) - K.h).toFixed(1), kept: JSON.stringify({ ...localStorage }) }; });
     await p.click('#cam'); await p.click('#cam'); await p.click('#cam');                       // round to the chase view, then zoom and turn it
     await p.keyboard.down('='); await frames(p, 6); await p.keyboard.up('='); await p.keyboard.down('q'); await frames(p, 4); await p.keyboard.up('q'); await frames(p, 6);
-    const was = await look(); await p.click('#menu'); await p.click('#t-gfx'); await p.click('#trial label:last-child'); await p.waitForFunction(() => __qa.trial()?.count === 40 && __qa.settled(), null, { timeout: 45000 }); await p.click('#menu'); await frames(p, 4);
+    const was = await look(); await set(p, -1); await p.waitForFunction(() => __qa.trial()?.count === 40 && __qa.settled(), null, { timeout: 45000 }); await frames(p, 4);
     const on = await look(); check(on.gfx.water === 'low' && on.N === 128 && on.view === 'iso', 'the trial is at low quality and isometric');
     const tall = await p.evaluate(() => { const c = __qa.host.camera; return 2 * Math.hypot(...__qa.C.p.map((v, i) => v - __qa.C.t[i])) * Math.tan(c.fov * Math.PI / 360); }); check(Math.abs(tall - 100) < 3, `${tall.toFixed(0)} m of height`);
     check(await p.evaluate(() => { let n = 0; __qa.host.scene.traverse(o => { if (o.visible && o.geometry?.getAttribute?.('iB') && __qa.trial().parts.some(q => q.mesh === o)) n++; }); return n === 1 && __qa.trial().parts.every(q => q.mesh.geometry.instanceCount === 40 && !(q.mesh.layers.mask & 2)); }), '40 ships are one instanced draws, none in the mirror');
     check(await p.isVisible('#tally') && !await p.isVisible('#sheet') && /^40 ships\nMeasuring.*\nResolution \d+%$/.test(await p.textContent('#tally')), 'the readout shows with Settings closed: ' + (await p.textContent('#tally')).replace(/\n/g, ', '));
     await p.screenshot({ path: require('path').join(require('./lib').OUT, 'trial-screen.png') });
-    await p.click('#menu'); await p.click('#trial label:first-child'); await p.waitForFunction(() => __qa.settled(), null, { timeout: 45000 }); await frames(p, 4);
+    await set(p, 0); await p.waitForFunction(() => __qa.settled(), null, { timeout: 45000 }); await frames(p, 4);
     const end = await look(); check(JSON.stringify(was.gfx) === JSON.stringify(end.gfx) && was.N === end.N, 'Off gives back the quality'); check(was.view === end.view && Math.abs(was.far - end.far) < .3 && Math.abs(was.side - end.side) < .25, `Off gives back the view and zoom: ${was.view} ${was.far} m, now ${end.view} ${end.far} m`); check(was.kept === end.kept && was.kept === on.kept, 'nothing was stored');
-    await p.click('#menu'); await p.click('#tally'); check(!await p.isVisible('#tally') && await p.evaluate(() => __qa.host.frame === null), 'a tap closes the readout'); return g;
+    await p.click('#tally'); check(!await p.isVisible('#tally') && await p.evaluate(() => __qa.host.frame === null), 'a tap closes the readout'); return g;
   },
   async count() {
     const g = await open({ width: 390, height: 700, qa: { ...small, gfxSet: { quality: 'low' } } }), p = g.p; await frames(p, 3); await pick(p, 10); await p.waitForFunction(() => __qa.trial()?.count === 10 && __qa.settled(), null, { timeout: 45000 }); await frames(p, 2);
@@ -58,8 +60,8 @@ const tests = {
   },
   async broken() {
     const g = await open({ width: 390, height: 700, qa: { ...small, gfxSet: { quality: 'low' } } }), p = g.p; await g.ctx.route('**/game/trial.js', r => r.fulfill({ status: 404, body: 'gone' })); await frames(p, 3);
-    await p.click('#menu'); await p.click('#t-gfx'); await p.click('#trial label:last-child'); await p.waitForFunction(() => /could not load/.test(document.getElementById('trialtip').textContent)); check(await p.isChecked('#trial [value="0"]'), 'a plain message, and the control goes back to Off');
-    await p.click('#menu'); await p.keyboard.down('w'); await frames(p, 25); check(await p.evaluate(() => __qa.K.u > .5), 'the boat still drives');
+    await set(p, -1); await p.waitForFunction(() => /could not load/.test(document.getElementById('trialtip').textContent)); check(await p.isChecked('#trial [value="0"]'), 'a plain message, and the control goes back to Off');
+    await p.keyboard.down('w'); await frames(p, 25); check(await p.evaluate(() => __qa.K.u > .5), 'the boat still drives');
     await p.evaluate(() => { __qa.host.frame = () => { throw new Error('test'); }; }); await frames(p, 4); check(await p.evaluate(() => __qa.host.frame === null), 'a fault in a game file is dropped and the sea goes on'); return g;
   },
   async offline() {

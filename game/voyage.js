@@ -9,12 +9,13 @@ const WEATHER = 'Trade wind', GUST = 17, MOST = 12, SAILS = 4;             // a 
 
 export function createVoyage(host, ui) {
   const { T, K, camera, magic, wind, aim } = host, QA = window.__qa || {}, root = document.documentElement;
-  const scene = createScene(host), screen = createScreen(ui, { again: () => begin(), leave: () => leave(), pause: () => host.pause(), facts });
+  const scene = createScene(host), screen = createScreen(ui, { again: () => begin(), leave: () => leave(), pause: () => host.pause() });
   const act = { x: 0, z: 0, h: 0, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null }, points = ROUTE.islands.map(i => ({ id: i.id, x: 0, y: 0, on: false, metres: 0 })), v = new T.Vector3();
   const slope = Math.asin(1 / Math.sqrt(3)), sin = Math.sin(slope), cos = Math.cos(slope);                                      // as in the isometric view, but looking along the lane
+  const read = { knots: 0, wind: 0, from: '', turn: 0 };                      // speed over the ground and the wind where she is, as in free sailing
   let on = false, run = null, rnd = null, acc = 0, over = 0, first = 0, last = 0, drawn = 0, took = 0, most = 0, told = '', cx = 0, cz = 0, saved = null;
 
-  // for the pause card: true frames, and what the game's own work costs, over stretches of ten seconds without a pause
+  // for the pause menu: true frames, and what the game's own work costs, over stretches of ten seconds without a pause
   function count(now, ms) {
     if (!drawn) first = now; last = now; drawn++; took += ms; most = Math.max(most, run.foes.length);
     if (now - first >= 1e4) { tell(); drawn = took = most = 0; } else if (!told && now - first >= 1e3) tell();
@@ -59,7 +60,8 @@ export function createVoyage(host, ui) {
         v.set(o.x + (K.x - o.x) * k, 0, o.z + (K.z - o.z) * k).project(camera); p.on = Math.abs(v.x) < .92 && Math.abs(v.y) < .8;                                                    // the near side of the ring is in view, so no arrow is needed
         v.set(o.x, 0, o.z).project(camera); p.x = (v.x + 1) / 2 * w; p.y = (1 - v.y) / 2 * h; if (Math.abs(v.x) < .92 && Math.abs(v.y) < .8) p.on = true;
       }
-      screen.draw(run, dt || (host.playing ? STEP : 0), points); if (dt && run.phase === 'sailing') count(now, performance.now() - t0);
+      read.knots = Math.abs(K.u * magic.boost) * 1.944; read.wind = host.windAt(K.x, K.z) * 1.944; read.from = host.windFrom(); read.turn = wind.dir * 180 / Math.PI;
+      screen.draw(run, dt || (host.playing ? STEP : 0), points, read); if (dt && run.phase === 'sailing') count(now, performance.now() - t0);
     } catch (e) { leave(); throw e; }                                                                                           // never leave the player in half a voyage
   }
   function begin() {
@@ -80,8 +82,8 @@ export function createVoyage(host, ui) {
     if (!on) return; on = false; host.frame = null; host.still = false; magic.gust(0); magic.idle = false; magic.pace = 0; magic.boost = 1; magic.wind = null;
     screen.hide(); scene.hide(); root.classList.remove('voyage');
     Object.assign(wind, saved.wind); host.setWeather(saved.S); Object.assign(K, saved.K); host.setCraft(saved.craft); Object.assign(K, saved.K); saved.view(); host.place();      // twice: changing craft clears the helm and slows the boat
-    if (host.playing !== saved.playing) host.pause(); saved = null;
+    if (host.playing !== saved.playing) host.pause(); saved = null; host.home?.();
   }
   document.addEventListener('visibilitychange', () => { if (on && document.hidden && host.playing && run.phase === 'sailing') host.pause(); });   // nobody should come back into the middle of a fight
-  return { start, leave, begin, frame, scene, act, points, snap: () => look(1), get on() { return on; }, get run() { return run; } };
+  return { start, leave, begin, frame, facts, scene, act, points, snap: () => look(1), get on() { return on; }, get run() { return run; } };
 }

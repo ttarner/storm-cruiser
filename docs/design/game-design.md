@@ -155,7 +155,10 @@ Sinking loses the voyage's spells and levels. **Shards** recovered from wrecks a
 | Waiting for experience | Players hover in front of the storm | Fewer enemies near the storm |
 | Unreadable screen | Hits from things not noticed | Fewer enemies, stronger shot colour |
 
+## Modes (Agreed)
+
+Voyage is the game. Free sailing is a mode of its own in the main menu: boat, camera and weather buttons, no enemies.
+
 ## Open
 
-- Does free sailing stay as its own mode? Recommended: yes, as a calm "Open sea" entry in the menu.
 - Is the windsurfer a playable ship, a secret unlock, or only in free sailing?

@@ -48,12 +48,12 @@ A title face would be one more file to load, which the rules avoid. Draw the few
 
 | Screen | Look |
 | --- | --- |
-| Main menu | The closed log on a table; it opens when you begin |
+| Main menu (built) | The name over the live sea, one page of the log below it: Voyage, Free sailing, Settings |
 | Harbour | A sea chart; each drawn place is a menu entry |
 | Choose a ship | A page with a sketch of the ship and its notes |
 | Level up | Three torn pages to choose from |
 | New spell | A page with a rune, beside the spells you hold |
-| Pause | The log open at the current route |
+| Pause (built) | The same page in both modes: Continue, Settings, Main menu |
 | Shipwreck | A wet page with the voyage's story and the shards recovered |
 
 Plain words, one short sentence per choice. Say what changes: "The wave leaves calm water behind it."

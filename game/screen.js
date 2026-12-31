@@ -11,8 +11,9 @@ const ICON = {                                                              // 2
   gust: 'M2 8h11a3 3 0 1 0-3-3M2 12h16.500a3 3 0 1 1-3 3M2 16h7a2.500 2.500 0 1 1-2.500 2.500',
   boat: 'M11 2v12H4zM13 5c3 3 5 6 6 9h-6zM3 17h18l-3 5H6z', flag: 'M6 22V3h13l-3.500 4.500L19 12H6',
   storm: 'M6.500 14a4 4 0 0 1 .5-7.500 5.500 5.500 0 0 1 10.500.5 3.700 3.700 0 0 1 0 7M13 9l-4 6h5l-3 6',
+  vane: 'M3 12h17M13 5l7 7-7 7', knots: 'M4 18a9 9 0 1 1 16 0M12 14l4-5',
   repair: 'M2 21c3-5 6-6 10-6s7 1 10 6zM12 3v8M8 7h8', spell: 'M2 21c3-5 6-6 10-6s7 1 10 6zM12 1.500l1.500 4L17.500 7l-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z',
-  pause: 'M8 5v14M16 5v14', play: 'M7 4.500v15L19.500 12z', keep: 'M4 12.500l5.500 5.500L20 6.500', warn: 'M12 3 22 20.500H2zM12 9.500v5M12 17.500v.1',
+  pause: 'M8 5v14M16 5v14', keep: 'M4 12.500l5.500 5.500L20 6.500', warn: 'M12 3 22 20.500H2zM12 9.500v5M12 17.500v.1',
 };
 const SPELL = {                                                             // lose: what giving it up costs
   wave: { name: 'Rogue wave', lose: 'You lose the wave that pushes ships back.' },
@@ -50,8 +51,8 @@ const CSS = `
 #vs .track .front{color:var(--bad)}#vs.wet .front svg{visibility:hidden}#vs .track .front::after{content:"";position:absolute;left:0;top:-4px;border:7px solid transparent;border-left:8px solid var(--bad);border-right:0}
 #vs .track .goal svg{left:-6px;top:-21px;fill:var(--ink);width:18px;height:22px}
 #vs .halt{width:50px;height:48px}#vs .halt svg{width:26px;height:26px;margin:auto}
-#vs .still{position:absolute;z-index:1;left:50%;top:38%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 32px));padding:14px 18px 18px;text-align:center;pointer-events:auto}
-#vs .still b{font-size:24px}#vs .still p{margin:2px 0 12px;color:var(--soft);white-space:pre-line;font-variant-numeric:tabular-nums}
+#vs .hull{grid-row:1/3}#vs .dials{grid-column:2/4;justify-self:center;width:100%;max-width:560px;display:flex;gap:6px;margin:-4px 0 0}
+#vs .dials p{flex:1;margin:0;height:32px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:17px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#vs .dials svg{width:19px;height:19px;flex:none}
 #vs .pad{position:absolute;right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb) + var(--gap));width:158px;height:158px}
 #vs .pad button{position:absolute;width:68px;height:68px;padding:4px;border-radius:50%;touch-action:none;color:var(--pale)}
 #vs .pad .s0{right:90px;bottom:0}#vs .pad .s1{right:0;bottom:90px}#vs .pad .d{right:0;bottom:0;width:78px;height:78px}
@@ -74,14 +75,14 @@ const CSS = `
 #vs .veil{position:absolute;inset:0;display:grid;place-items:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb) + var(--gap)) calc(12px + var(--sl));background:#06121873;pointer-events:auto;overflow:auto}
 #vs .panel{width:100%;max-width:420px;padding:18px;outline:none;animation:vs-wait ${WAIT}ms steps(1)}
 @keyframes vs-wait{from{opacity:.55}to{opacity:1}}
-#vs .panel h2{margin:0;font-size:28px;line-height:1.1}#vs .panel>p{margin:4px 0 14px;color:var(--soft)}
+#vs .panel h2{margin:0;font-family:var(--old);font-size:28px;line-height:1.1}#vs .panel>p{margin:4px 0 14px;color:var(--soft)}
 #vs .panel .new{display:flex;gap:12px;align-items:center;margin-bottom:14px}#vs .new .sq{flex:none;width:52px;height:52px;border-radius:50%;background:var(--deep);color:var(--magic);display:grid;place-content:center}#vs .new svg{width:30px;height:30px}#vs .new p{margin:2px 0 0;color:var(--soft)}
 #vs .opt{display:grid;grid-template-columns:30px 1fr auto;gap:0 12px;align-items:center;width:100%;min-height:68px;margin-top:10px;padding:8px 14px;text-align:left;border:1px solid var(--soft);line-height:1.25}
 #vs .opt svg{width:28px;height:28px}#vs .opt b{display:block;font-size:19px}#vs .opt small{font-size:16px;font-weight:400;color:var(--soft)}
 #vs dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 18px}#vs dt{color:var(--soft)}#vs dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #vs .go{display:grid;grid-template-columns:1fr 1fr;gap:12px}#vs .go button{min-height:54px;padding:4px 8px;border:1px solid var(--soft);font-size:19px}#vs .go .main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 @media(hover:hover){#vs .opt:hover,#vs .go button:not(.main):hover,#vs .halt:hover{background:var(--shoal)}}
-@media(max-height:480px){#vs .still{top:58%}#vs .choice{max-width:760px}#vs .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#vs .opt{margin:0;grid-template-columns:1fr auto;gap:4px 8px;align-content:start}#vs .opt span{grid-column:1/-1}}
+@media(max-height:480px){#vs .choice{max-width:760px}#vs .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#vs .opt{margin:0;grid-template-columns:1fr auto;gap:4px 8px;align-content:start}#vs .opt span{grid-column:1/-1}}
 `;
 
 const el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; into?.append(e); return e; };
@@ -117,9 +118,9 @@ export function createScreen(ui, hooks) {
   const line = el('div', 'line card', top), track = el('div', 'track', line); line.setAttribute('role', 'img');
   const foul = el('i', 'foul', track), goal = el('div', 'goal', track), front = el('div', 'front', track), ship = el('div', 'ship', track);
   goal.style.left = '100%'; pic(ICON.flag, goal); pic(ICON.storm, front); pic(ICON.boat, ship);
-  const halt = el('button', 'halt card', top), haltPic = pic(ICON.pause, halt); onPress(halt, () => hooks.pause()); halt.ariaLabel = 'Pause';
-  const still = el('div', 'still card', root), facts = (el('b', '', still, 'Paused'), el('p', '', still)), ways = el('div', 'go', still); still.hidden = true;
-  onPress(el('button', 'main', ways, 'Go on'), () => { if (paused) hooks.pause(); }); onPress(el('button', '', ways, 'Free sailing'), () => { if (paused) hooks.leave(); });
+  const halt = el('button', 'halt card', top); pic(ICON.pause, halt); onPress(halt, () => hooks.pause()); halt.ariaLabel = 'Pause';
+  const dials = el('div', 'dials', top), speed = el('p', 'card', dials), breeze = el('p', 'card', dials); for (const [e, d, t] of [[speed, ICON.knots, 'Speed'], [breeze, ICON.vane, 'Wind']]) { e.setAttribute('role', 'img'); e.ariaLabel = t; pic(d, e); }
+  const speedNum = el('span', '', speed), breezeNum = el('span', '', breeze), vane = breeze.querySelector('path');
 
   // spells and dodge
   const pad = el('div', 'pad', root);
@@ -182,7 +183,7 @@ export function createScreen(ui, hooks) {
     el('p', '', p, won ? 'You reached the goal.' : CAUSE[run.cause] || 'The sea took your ship.');
     const d = el('dl', '', p); el('dt', '', d, 'Time'); el('dd', '', d, clock(run.t)); el('dt', '', d, 'Islands visited'); el('dd', '', d, run.visited.map(i => ISLE[i] || i).join(', ') || 'None');
     const go = el('div', 'go', p), act = f => () => { if (awake()) { answered = true; f(); } };
-    onPress(el('button', 'main', go, 'Again'), act(() => hooks.again())); onPress(el('button', '', go, 'Free sailing'), act(() => hooks.leave())); p.focus({ preventScroll: true });
+    onPress(el('button', 'main', go, 'Again'), act(() => hooks.again())); onPress(el('button', '', go, 'Main menu'), act(() => hooks.leave())); p.focus({ preventScroll: true });
   }
 
   function key(e) {
@@ -200,7 +201,7 @@ export function createScreen(ui, hooks) {
     glow = flash.animate(calm.matches ? { opacity: [.45, .45] } : { opacity: [.95, 0] }, { duration: calm.matches ? 350 : 480, easing: 'ease-out' });
   }
 
-  let nHull = -1, nBar = -1, low = null, wet = null, nShip = -1, nStorm = -1, nSay = -1;
+  let nHull = -1, nBar = -1, low = null, wet = null, nShip = -1, nStorm = -1, nSay = -1, nKn = -1, nWind = -1, nTurn = -1, nFrom = '';
   return {
     show() {
       if (shown) return; shown = true; phase = ''; last = null; clear(); document.head.append(sheet); ui.append(root); fresh = true;
@@ -211,12 +212,12 @@ export function createScreen(ui, hooks) {
       removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('resize', stale); root.remove(); sheet.remove();
     },
     input() { out.dodge = next.dodge; out.pick = next.pick; out.cast = casts.length ? casts.shift() : -1; next.dodge = 0; next.pick = null; return out; },
-    draw(run, dt, points) {
+    draw(run, dt, points, read) {
       if (!shown) return;
       if (run !== last) { last = run; was = run.hull; phase = ''; }
       if (run.phase !== phase) { phase = run.phase; shut(); clear(); if (phase === 'choosing') offer(run); else if (phase === 'won' || phase === 'sunk') end(run); }
       const halted = dt === 0 && phase === 'sailing';
-      if (halted !== paused) { paused = halted; still.hidden = !halted; haltPic.setAttribute('d', halted ? ICON.play : ICON.pause); halt.ariaLabel = halted ? 'Go on' : 'Pause'; if (halted) { clear(); facts.textContent = hooks.facts?.() ?? ''; } }
+      if (halted !== paused) { paused = halted; if (halted) clear(); }        // the page has the pause menu
       if (was - run.hull >= BLOW) hurtFlash(); was = run.hull;
 
       const h = Math.ceil(run.hull), bar = Math.round(run.hull / run.hullMax * 200), l = h <= LOW;
@@ -230,6 +231,12 @@ export function createScreen(ui, hooks) {
       if (st !== nStorm) { nStorm = st; front.style.left = st / 10 + '%'; foul.style.width = `calc(${st / 10}% + 10px)`; }
       const say = Math.floor(at / 100) * 11 + Math.floor(st / 100); if (say !== nSay) { nSay = say; line.ariaLabel = `Way to the goal: ship ${Math.floor(at / 100) * 10}%, storm ${Math.floor(st / 100) * 10}%`; }
 
+      if (read) {
+        const k = Math.round(read.knots), w = Math.round(read.wind), a = Math.round(read.turn);
+        if (k !== nKn) { nKn = k; speedNum.textContent = k + ' kn'; }
+        if (w !== nWind || read.from !== nFrom) { nWind = w; nFrom = read.from; breezeNum.textContent = `${w} kn ${read.from}`; }
+        if (a !== nTurn) { nTurn = a; vane.setAttribute('transform', `rotate(${a} 12 12)`); }
+      }
       for (let i = 0; i < 2; i++) { const s = slots[i], q = run.spells[i]; if (q.id !== s.id) { s.id = q.id; s.icon.setAttribute('d', ICON[q.id]); s.b.ariaLabel = SPELL[q.id].name; } fill(s, q.cool, SPELLS[q.id].cool); }
       fill(gust, run.dodge.cool, DODGE.cool);
       if (fresh) measure(); point(run, points);

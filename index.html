@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="claude:search" content="A real-time photorealistic 3D ocean running on WebGPU and three.js. Wind and swell build the waves on the graphics card, with foam, sun glitter, drifting volumetric clouds, rain, thunderstorms with lightning, a floating red buoy, tropical islands with palms and beaches, a cabin cruiser you drive, and a windsurfer and a sailing boat you sail with real wind and sail forces, by keyboard or touch. Switch the art style between realistic, bold inked comic and dark hand-painted fantasy at any time. Graphics options for phones and desktops. Switch between chase, deck and isometric cameras, rotate, tilt and zoom, tap the water to make ripples, and change wind, swell, sun, clouds, rain and lightning with sliders or six weather pictures. The interface is a nautical chart plotter: a live chart of the islands, speed, heading and depth, a round helm to drag, and one settings panel. Also: water simulation, boat driving game, FFT ocean.">
 <style>
-:root{color-scheme:light;--paper:#fff;--ink:#14262e;--soft:#51646c;--line:#14262e2e;--land:#f8dc82;--shoal:#c3e6f2;--mag:#ad1f6b;--on:#fff;--edge:1px solid #14262e24;--cast:0 2px 10px #06182040;--r:12px;--g:16px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--gap:0px;--sb:calc(env(safe-area-inset-bottom,0px) - var(--gap));--sl:env(safe-area-inset-left,0px)}
+:root{color-scheme:light;--paper:#fff;--ink:#14262e;--soft:#51646c;--line:#14262e2e;--land:#f8dc82;--shoal:#c3e6f2;--mag:#ad1f6b;--on:#fff;--edge:1px solid #14262e24;--cast:0 2px 10px #06182040;--r:12px;--g:16px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--gap:0px;--sb:calc(env(safe-area-inset-bottom,0px) - var(--gap));--sl:env(safe-area-inset-left,0px);--old:"Hoefler Text","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif}
 :root.night{color-scheme:dark;--paper:#0f1d24;--ink:#dfe9ea;--soft:#9db0b6;--line:#dfe9ea2e;--land:#6d5a22;--shoal:#1b4a5b;--mag:#ff7ab8;--on:#2a0718;--edge:1px solid #dfe9ea24}
 :root.paint{--paper:#cdb98f;--ink:#1d130c;--soft:#45311e;--line:#1d130c4d;--land:#93794a;--shoal:#97a793;--mag:#741a0e;--on:#f3e4c4;--edge:2px solid #6b5228;--cast:0 5px 16px #0009,inset 0 0 16px #3a230d38;--r:9px}
 :root.paint.night{--paper:#1d1a1c;--ink:#e6d7b3;--soft:#b3a282;--line:#e6d7b340;--land:#6d5732;--shoal:#243c3d;--mag:#e08a4a;--on:#1c0f08;--edge:2px solid #86693a;--cast:0 5px 16px #000b,inset 0 0 16px #0007}
@@ -39,7 +39,7 @@ svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentC
 #read{margin:0;padding:8px 12px 10px;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:baseline;font-variant-numeric:tabular-nums}
 #read dt{color:var(--soft);font-size:15px}
 #read dd{margin:0;text-align:right;font-weight:600}
-#read .sea{font-style:italic}
+#read .sea{font-style:italic}#blow{white-space:nowrap}#blow svg{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px}
 #read .v{font-size:44px;line-height:1;font-weight:700;text-align:left;grid-column:1/-1;display:flex;align-items:baseline;gap:6px;padding-bottom:4px}
 .v small{font-size:18px;font-weight:600}
 .v #dir{margin-left:auto;font-size:19px;color:var(--mag)}
@@ -49,11 +49,9 @@ svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentC
 /* top bar */
 #bar{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));display:flex;gap:2px;padding:4px}
 #bar button{min-width:44px;padding:0 13px}
-#bar button:hover,#lens button:hover,#tabs button:hover{background:var(--shoal)}
-#views{display:flex;gap:2px;padding-right:6px;margin-right:4px;border-right:1px solid var(--line)}
-#bar [aria-pressed=true]:not(#play),.seg :checked+span,#bar [aria-expanded=true]{background:var(--ink)!important;color:var(--paper)}
+#bar button:hover,#tabs button:hover{background:var(--shoal)}
+.seg :checked+span{background:var(--ink)!important;color:var(--paper)}
 #bar .sq{padding:0;width:44px}
-#cam{display:none}
 
 /* helm */
 #stick{left:calc(24px + var(--sl));bottom:calc(24px + var(--sb));width:140px;height:140px;border-radius:50%;touch-action:none;-webkit-touch-callout:none;cursor:grab}
@@ -71,27 +69,16 @@ svg.i{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentC
 #d-ring{fill:none;stroke:var(--mag);stroke-width:7;stroke-dasharray:0 100;transform:rotate(90deg)}
 .surf #knob{width:54px;height:54px}
 #sailset h2{margin-top:18px}#how{margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px}#trimtip,#installtip{margin:0;color:var(--soft);font-size:16px}
-/* lens */
-#lens{right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb));display:grid;padding:4px;touch-action:none}
-#lens button{width:44px;padding:0}
-#lens .on{background:var(--ink);color:var(--paper)}
-
-/* weather pictures */
-#sets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#sets button{padding:0;overflow:hidden;font-size:15px;line-height:1.1;border:2px solid var(--line);background:var(--paper);display:grid;grid-template-rows:auto 32px;align-items:center}
-#sets svg{display:block;width:100%;height:50px}
-#sets [aria-pressed=true]{border-color:var(--mag);background:var(--mag);color:var(--on)}
-#strip{left:50%;bottom:calc(var(--g) + var(--sb));transform:translateX(-50%);padding:6px;display:none}
-#strip #sets{grid-template-columns:repeat(7,98px);gap:6px}
-
 /* settings */
-#sheet{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));bottom:calc(var(--g) + var(--sb));width:344px;display:flex;flex-direction:column;z-index:2;user-select:auto;height:fit-content;max-height:calc(100% - 96px - var(--st) - var(--sb))}
+#sheet{inset:calc(20px + var(--st)) 0 calc(20px + var(--sb));margin:auto;width:min(440px,calc(100% - 24px));display:flex;flex-direction:column;z-index:7;user-select:auto;height:min(560px,calc(100% - 40px - var(--st) - var(--sb)))}
+#sheet header{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 16px}#sheet header h2{margin:0;font:700 26px/1.1 var(--old)}#sheet header button{padding:0 16px;border:1px solid var(--line)}
+.open #ui>:not(#sheet){pointer-events:none}
 [hidden]{display:none!important}
 #tabs{display:flex;padding:6px 6px 0;border-bottom:1px solid var(--line)}
 #tabs button{flex:auto;padding:0 8px;border-radius:0;border-bottom:3px solid transparent}
 #tabs [aria-selected=true]{border-color:var(--mag);color:var(--mag)}
 .tab{padding:16px;overflow:auto;overscroll-behavior:contain}
-.tab h2{font-size:19px;line-height:1.2;margin:22px 0 4px}.tab h2:first-child{margin-top:0}#setbox:has(#sets)+#dials h2:first-child{margin-top:18px}
+.tab h2{font-size:19px;line-height:1.2;margin:22px 0 4px}.tab h2:first-child{margin-top:0}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:44px;gap:0 12px}
 .row output{font-style:italic;color:var(--soft);font-variant-numeric:tabular-nums}
 .row input[type=range]{grid-column:1/-1}
@@ -121,50 +108,59 @@ input[type=checkbox]:checked{background:var(--mag)}input[type=checkbox]:checked:
 kbd{font:inherit;font-weight:600;display:inline-grid;place-content:center;min-width:30px;height:30px;padding:0 7px;margin-right:3px;border:1px solid var(--soft);border-bottom-width:3px;border-radius:6px}
 #fps{margin:0 0 10px;color:var(--soft)}
 #tally{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));min-height:0;padding:8px 14px;white-space:pre;text-align:left;line-height:1.3;font-variant-numeric:tabular-nums}#trialtip{margin:4px 0 0;color:var(--soft)}
-@media(min-width:641px){.open #tally{right:calc(var(--g) + var(--sr) + 356px)}}
 #show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 16px}
 .bare #ui>:not(#show){display:none}
-#go{left:calc(180px + var(--sl));bottom:calc(16px + var(--sb));padding:0 14px;background:var(--mag);color:var(--on);line-height:1.15}.open #go{display:none}
-#note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));margin:0;padding:14px 18px;z-index:3}
-.voyage :is(#nav,#bar,#lens,#hint,#strip,#sheet,#tally,#show,#go){display:none!important}
+#note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));margin:0;padding:14px 18px;z-index:8}
+.voyage :is(#nav,#bar,#hint,#tally,#show),:is(.voyage,.title) #trialbox{display:none!important}
 
-/* opening screen */
-#msg{position:fixed;left:0;right:0;top:0;height:var(--sea,100%);box-sizing:border-box;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;color:#14262e;background:#c3e6f2;transition:opacity .9s}
-#msg svg{width:min(78vw,430px);height:auto}
-#msg h1{margin:0;font-size:46px;line-height:1.05;font-weight:700}
+/* menus: the title over the live sea, and one pause menu for both modes */
+.title #ui>:not(#title,#sheet,#note){display:none!important}
+.menu{inset:0;bottom:calc(0px - var(--gap));z-index:6;display:none;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + var(--sl));overflow:auto;outline:none}
+.title #title,.paused:not(.title) body:not(.bare) #halt{display:grid}.open .menu{visibility:hidden}
+#title{grid-template-rows:1fr auto;justify-items:center;gap:24px;background:linear-gradient(#040c12d9,#040c1273 34%,#040c1200 52%,#040c1200 62%,#040c12a6)}
+.name{margin:0;padding-top:min(7vh,64px);text-align:center;color:#f1e3c0;font:700 clamp(52px,16vw,84px)/.92 var(--old);letter-spacing:.01em;text-shadow:0 2px 14px #000c}
+.name::after{content:"";display:block;width:min(220px,50vw);height:11px;margin:18px auto 0;background:radial-gradient(circle at 50% 50%,#c39a4e 5px,transparent 5.500px),linear-gradient(#c39a4e,#c39a4e) 50% 50%/100% 2px no-repeat;-webkit-mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent)}
+.list{width:min(360px,100%);display:grid;padding:8px}
+.list button{display:grid;grid-template-columns:1fr;align-content:center;min-height:58px;padding:6px 16px;text-align:left;font-size:21px;line-height:1.15;border-radius:calc(var(--r) - 3px)}
+.list button+button{border-top:1px solid var(--line);border-radius:0}.list .main+button{border-top:0}
+.list small{font-size:16px;font-weight:400;color:var(--soft)}
+.list .main{min-height:72px;background:var(--mag);color:var(--on);font-size:25px}.list .main small{color:inherit;opacity:.85}
+.list button:disabled{opacity:.6}
+@media(hover:hover){.list button:not(.main):hover{background:var(--shoal)}.list .main:hover{filter:brightness(1.15)}}
+#halt{place-items:center;background:#040c128c}#halt>div{display:grid;justify-items:center;width:100%;margin:auto}
+#halt h2{margin:0 0 14px;color:#f1e3c0;font:700 44px/1 var(--old);text-shadow:0 2px 10px #000a}
+#halt .main{min-height:62px}#halt :is(#redo,#home,#bare){display:none}.voyage #halt #redo,:root:not(.voyage) #halt :is(#home,#bare){display:grid}
+#facts{margin:14px 0 0;color:#e4dcc6;text-align:center;white-space:pre-line;font-size:16px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+#toast{left:50%;top:calc(var(--g) + 66px + var(--st));transform:translateX(-50%);margin:0;padding:8px 16px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .3s}#toast.gone{opacity:0}
+@media(max-height:560px){.name{padding-top:0;font-size:52px}.name::after{margin-top:10px}#halt h2{font-size:32px;margin-bottom:8px}.list button,#halt .main{min-height:48px}}
+@media(max-height:560px) and (min-width:641px){#title{grid-template:1fr/1fr 340px;align-items:center;background:linear-gradient(90deg,#040c12b3,#040c1266)}.list .main{min-height:62px}#halt .list{width:min(560px,100%);grid-template-columns:1fr 1fr}#halt .main{grid-column:1/-1}}
+@media(min-width:900px) and (min-height:561px){#title{grid-template-rows:auto auto;align-content:center;justify-items:start;gap:40px;padding-left:max(7vw,40px);background:linear-gradient(90deg,#040c12cc,#040c1266 38%,#040c1200 62%)}#title .name{padding:0;text-align:left}.title .name::after{margin-left:0;-webkit-mask:linear-gradient(90deg,#000 40%,transparent);mask:linear-gradient(90deg,#000 40%,transparent);background-position:0 50%}}
+
+/* opening screen: the title's own place and colours, so the menu appears under the name */
+#msg{position:fixed;inset:0;height:var(--sea,100%);z-index:9;display:grid;grid-template-rows:1fr auto;justify-items:center;gap:14px;padding:calc(20px + var(--st)) 24px calc(90px + var(--st));text-align:center;color:#e4dcc6;background:radial-gradient(120% 70% at 50% 100%,#12404a,#07161d 75%);transition:opacity .9s}
 #msg p{max-width:42ch;margin:0;font-size:18px}
-#load{width:min(70vw,300px);height:8px;border-radius:4px;background:#14262e26;overflow:hidden}
-#start{min-height:52px;padding:0 34px;border:0;border-radius:26px;background:#ad1f6b;color:#fff;font:inherit;font-size:21px;font-weight:650;cursor:pointer}
-#load i{display:block;height:100%;width:6%;background:#ad1f6b;transition:width .5s}
-.paint #msg svg{filter:sepia(.8) saturate(.85) brightness(.9)}.paint #msg{color:#1d130c;background:radial-gradient(90% 80% at 50% 45%,#d3c097,#a98f61)}.paint #start,.paint #load i{background:#741a0e}
+#load{width:min(70vw,300px);height:6px;border-radius:3px;background:#f1e3c02e;overflow:hidden}
+#load i{display:block;height:100%;width:6%;background:#c39a4e;transition:width .5s}
 #msg.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 
-@media(min-width:1380px) and (min-height:600px){#hint{bottom:calc(var(--g) + 124px + var(--sb))}#strip:not(:empty){display:block}.open #strip{left:calc(50% - 176px)}}
-.open #lens,.open #hint{display:none}
 @media(max-width:1040px){#nav.big{top:calc(var(--g) + 64px + var(--st));width:min(560px,calc(100vw - 32px),calc(100dvh - 340px))}}
 @media(max-width:640px){
   :root{--g:12px}
-  #views{display:none}#cam{display:block}
-  #nav{width:92px}#nav:not(.big) #read{display:block;padding:4px 8px 6px}#nav:not(.big) :is(dt,dd:not(.v)){display:none}#nav:not(.big) .v{font-size:32px;padding:0}#nav:not(.big) .v #dir{display:none}
+  #nav{width:108px}#nav:not(.big) #blow{text-align:left;font-size:16px}#nav:not(.big) #read{display:block;padding:4px 8px 6px}#nav:not(.big) :is(dt,dd:not(.v,#blow)){display:none}#nav:not(.big) .v{font-size:32px;padding:0}#nav:not(.big) .v #dir{display:none}
   #nav.big{width:min(calc(100vw - 24px),calc(100dvh - 360px))}#nav.big #read{grid-template-columns:auto 1fr auto 1fr}#nav.big .v{grid-column:1/-1}
   #bar button{padding:0 9px}#bar .sq{width:44px;padding:0}.surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr}
   #stick{left:calc(18px + var(--sl))}
   #hint{left:12px;bottom:calc(176px + var(--sb))}
-  #go{left:calc(170px + var(--sl));right:calc(76px + var(--sr));bottom:calc(24px + var(--sb));min-height:52px;padding:4px 8px}
-  #sheet{left:12px;right:12px;width:auto;top:auto;max-height:58%}
-  .open #stick{display:none}
 }
-@media(max-width:640px){#look{display:none}}@media(max-width:385px){#mute{display:none}}
 @media(min-width:641px) and (min-height:481px){.surf #nav.big{width:min(560px,calc(100vw - 32px),calc(100dvh - 380px))}.surf #nav.big #read{grid-template-columns:auto 1fr auto 1fr;gap:1px 14px}.surf #nav.big .v{grid-column:1/-1}}
 @media(max-height:480px){
   :root{--g:10px}
-  #nav{width:92px}#nav:not(.big) #read{display:block;padding:4px 8px 6px}#nav:not(.big) :is(dt,dd:not(.v)){display:none}#nav:not(.big) .v{font-size:30px;padding:0}#nav:not(.big) .v #dir{display:none}
+  #nav{width:108px}#nav:not(.big) #blow{text-align:left;font-size:16px}#nav:not(.big) #read{display:block;padding:4px 8px 6px}#nav:not(.big) :is(dt,dd:not(.v,#blow)){display:none}#nav:not(.big) .v{font-size:30px;padding:0}#nav:not(.big) .v #dir{display:none}
   #nav.big{top:calc(var(--g) + var(--st));width:auto;display:flex}#nav.big #chart{width:calc(100dvh - 24px)}#nav.big #read{grid-template-columns:auto auto;align-content:center}#nav.big .v{grid-column:1/-1}
   #stick{bottom:calc(14px + var(--sb));width:128px;height:128px}#hint{bottom:calc(50px + var(--sb))}
-  #lens{grid-template-columns:repeat(3,44px)}#sheet{top:calc(70px + var(--st));max-height:calc(100% - 80px)}
+  #sheet{inset:calc(8px + var(--st)) 0 calc(8px + var(--sb));width:min(620px,calc(100% - 24px));height:auto}
 }
-@media(max-height:480px) and (max-width:640px){#go{left:calc(210px + var(--sl));right:auto;padding:4px 14px}}@media(max-height:480px) and (min-width:641px){#go{left:calc(376px + var(--sl))}}
-@media(pointer:coarse){#c-left,#c-right,#t-keys{display:none}}
+@media(pointer:coarse){#t-keys{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:ital,wght@0,400..700;1,400..700&display=swap">
@@ -191,50 +187,39 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
   <section id="nav" class="card" aria-label="Chart and instruments">
     <button id="chart" type="button" aria-expanded="false" aria-label="Enlarge the chart"><canvas id="plot"></canvas></button>
     <dl id="read"><dd class="v"><span id="kn">0</span><small>kn</small><span id="dir">000°</span></dd>
-      <dt>Depth</dt><dd class="sea" id="deep">–</dd><dt>Waves</dt><dd class="sea" id="high">–</dd><dt>Wind</dt><dd id="blow">–</dd><dt class="sl">Course</dt><dd class="sl" id="point">–</dd></dl>
+      <dt>Depth</dt><dd class="sea" id="deep">–</dd><dt>Waves</dt><dd class="sea" id="high">–</dd><dt>Wind</dt><dd id="blow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="vane" d="M3 12h17M13 5l7 7-7 7"/></svg><span id="gust">–</span></dd><dt class="sl">Course</dt><dd class="sl" id="point">–</dd></dl>
   </section>
-  <div id="bar" class="card" role="toolbar" aria-label="View and settings">
-    <div id="views" role="group" aria-label="Camera"><button id="v-chase" type="button" aria-pressed="true">Chase</button><button id="v-deck" type="button" aria-pressed="false">Deck</button><button id="v-iso" type="button" aria-pressed="false">Isometric</button></div>
-    <button id="cam" class="sq" type="button" aria-label="Camera: Chase. Change camera" title="Change camera"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.500a1.500 1.500 0 0 1 1.500-1.500H7l1.800-2.500h6.400L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.400"/></svg></button>
-    <button id="swap" class="sq" type="button" aria-label="Switch to the windsurfer" title="Switch to the windsurfer"><svg class="i" viewBox="0 0 24 24"><path id="swapd" d="M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18"/></svg></button>
-    <button id="look" class="sq" type="button" aria-label="Switch art style" title="Switch art style"><svg class="i" viewBox="0 0 24 24"><path d="M4 20c4 1 6-1 6-4a3 3 0 0 0-5-2c-1.5 1.5 0 4-1 6zM9 13 18.5 3.500a1.8 1.8 0 0 1 2.5 2.500L11 15"/></svg></button>
-    <button id="mute" class="sq" type="button" aria-label="Turn sound off" title="Turn sound off"><svg class="i" viewBox="0 0 24 24"><path id="muted" d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
-    <button id="play" class="sq" type="button" aria-label="Pause" title="Pause"><svg class="i" viewBox="0 0 24 24"><path id="playd" d="M8 5v14M16 5v14"/></svg></button>
-    <button id="menu" class="sq" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  <div id="bar" class="card" role="toolbar" aria-label="Boat, camera, weather and pause">
+    <button id="swap" class="sq" type="button"><svg class="i" viewBox="0 0 24 24"><path id="swapd" d="M3 14h18l-3 5H6zM7 14V7h7l4 7"/></svg></button>
+    <button id="cam" class="sq" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.500a1.500 1.500 0 0 1 1.500-1.500H7l1.800-2.500h6.400L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.400"/></svg></button>
+    <button id="sky" class="sq" type="button"><svg class="i" viewBox="0 0 24 24"><path id="skyd" d=""/></svg></button>
+    <button id="play" class="sq" type="button" aria-label="Pause" title="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
   <div id="stick" class="card" role="group" aria-label="Helm: up for power, down to slow, sideways to steer. Or use the arrow keys."><svg id="dial" viewBox="-70 -70 140 140" aria-hidden="true"><g id="d-wind"><path id="d-no" d="M0 0-46.2-46.2A65.3 65.3 0 0 1 46.2-46.2z"/><path id="d-arrow" d="M0-37-9-53h5v-14h8v14h5z"/></g><circle id="d-ring" r="65.5" pathLength="100"/><circle id="d-hub" r="34"/></svg><div id="knob"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M12 3 8.5 7M12 3l3.5 4M3 12h18"/></svg></div></div>
   <p id="hint" class="card">Drag the helm to drive</p>
-  <button id="go" class="card" type="button">Start a voyage</button><p id="note" class="card" role="status" hidden></p>
-  <div id="strip" class="card" role="group" aria-label="Weather"></div>
-  <div id="lens" class="card" role="group" aria-label="Camera position">
-    <button id="c-in" type="button" aria-label="Zoom in" title="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-    <button id="c-out" type="button" aria-label="Zoom out" title="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-    <button id="c-left" type="button" aria-label="Rotate camera left" title="Rotate left"><svg class="i" viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5"/></svg></button>
-    <button id="c-right" type="button" aria-label="Rotate camera right" title="Rotate right"><svg class="i" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.5 10a7.5 7.5 0 1 0 .6 5"/></svg></button>
-    <button id="reset" type="button" aria-label="Reset view" title="Reset view"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="1.5"/></svg></button>
-  </div>
+  <p id="toast" class="card gone" role="status"></p><p id="note" class="card" role="alert" hidden></p>
+  <section id="title" class="menu" aria-label="Main menu" tabindex="-1"><h1 class="name">Storm<br>Cruiser</h1>
+    <div class="list card"><button id="go" class="main" type="button">Voyage<small>Outrun the storm</small></button><button id="free" type="button">Free sailing<small>Any boat, any weather, no enemies</small></button><button id="set1" type="button">Settings</button></div></section>
+  <section id="halt" class="menu" role="dialog" aria-modal="true" aria-label="Paused" tabindex="-1"><div><h2>Paused</h2>
+    <div class="list card"><button id="on" class="main" type="button">Continue</button><button id="redo" type="button">Start again</button><button id="set2" type="button">Settings</button><button id="home" type="button">Back to the starting point</button><button id="bare" type="button">Hide the interface</button><button id="quit" type="button">Main menu<small id="cost"></small></button></div><p id="facts"></p></div></section>
   <section id="sheet" class="card" aria-label="Settings" hidden>
-    <div id="tabs" role="tablist" aria-label="Settings"><button id="t-sky" type="button" role="tab" aria-controls="p-sky" aria-selected="true">Weather</button><button id="t-boat" type="button" role="tab" aria-controls="p-boat" aria-selected="false" tabindex="-1">Boat</button><button id="t-look" type="button" role="tab" aria-controls="p-look" aria-selected="false" tabindex="-1">Look</button><button id="t-gfx" type="button" role="tab" aria-controls="p-gfx" aria-selected="false" tabindex="-1">Graphics</button><button id="t-keys" type="button" role="tab" aria-controls="p-keys" aria-selected="false" tabindex="-1">Keys</button></div>
-    <div id="p-sky" class="tab" role="tabpanel" aria-labelledby="t-sky"><div id="setbox"><div id="sets" role="group" aria-label="Weather"></div></div><div id="dials"></div></div>
-    <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="crafts" class="pics" role="group" aria-label="Boat">
-      <button type="button" value="cruiser" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 56h150v28H0z"/><path fill="#fff" d="M26 48h98l-14 18H34z"/><path fill="#0c1a33" d="M29 55h90l-3 4H31z"/><path fill="#fff" d="M48 24h40l12 24H48z"/><path fill="#22343c" d="M54 30h13v11H54zM71 30h14l6 11H71z"/><path fill="#dbeef4" d="M8 68h60v3H8zM86 74h50v3H86z"/></svg><span>Cruiser</span></button>
-      <button type="button" value="sail" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 60h150v24H0z"/><path fill="#d8431c" d="M80 4c4 18 5 36 2 56H62C46 52 50 36 80 4z"/><path fill="#fff3d6" d="M81 22c2 8 2 14 2 22l-31-1c3-8 14-15 29-21z"/><path fill="none" stroke="#14262e" stroke-width="2" d="M80 3c5 20 6 38 2 58M49 46l34-3"/><path fill="#fff" d="M46 61h74l10-5-6 9H50z"/><path fill="#dbeef4" d="M8 70h50v3H8zM74 76h60v3H74z"/></svg><span>Windsurfer</span></button>
-      <button type="button" value="yacht" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#a9dcf0" d="M0 0h150v84H0z"/><path fill="#1583a0" d="M0 62h150v22H0z"/><path fill="#fff8e6" d="M76 6v46H42C50 38 66 20 76 6z"/><path fill="#ecdfc2" d="M80 10c8 12 20 30 30 43-10 1-20 0-30-3z"/><path fill="none" stroke="#6b3a16" stroke-width="2.4" d="M78 3v56M40 54h38"/><path fill="#8a4a1c" d="M62 52h26l4 6H60z"/><path fill="#17594b" d="M34 57h84l-12 13H42z"/><path fill="#e8c069" d="M35 59h81l-2 2H37z"/><path fill="#dbeef4" d="M8 72h44v3H8zM92 77h50v3H92z"/></svg><span>Sailing boat</span></button></div>
-      <div id="sailset"><h2>Sail</h2><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
+    <header><h2>Settings</h2><button id="shut" type="button">Done</button></header>
+    <div id="tabs" role="tablist" aria-label="Settings"><button id="t-look" type="button" role="tab" aria-controls="p-look" aria-selected="true">Look</button><button id="t-snd" type="button" role="tab" aria-controls="p-snd" aria-selected="false" tabindex="-1">Sound</button><button id="t-gfx" type="button" role="tab" aria-controls="p-gfx" aria-selected="false" tabindex="-1">Graphics</button><button id="t-boat" type="button" role="tab" aria-controls="p-boat" aria-selected="false" tabindex="-1">Sailing</button><button id="t-keys" type="button" role="tab" aria-controls="p-keys" aria-selected="false" tabindex="-1">Keys</button></div>
+    <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="sailset"><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
       <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
-    <div id="p-look" class="tab" role="tabpanel" aria-labelledby="t-look" hidden><h2>Art style</h2><div id="styles" class="pics" role="group" aria-label="Art style">
+    <div id="p-look" class="tab" role="tabpanel" aria-labelledby="t-look"><div id="styles" class="pics" role="group" aria-label="Art style">
       <button type="button" value="real" aria-pressed="true"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#7fb4d6"/><stop offset="1" stop-color="#f6e3bf"/></linearGradient><linearGradient id="gw" x2="0" y2="1"><stop stop-color="#2f8f95"/><stop offset="1" stop-color="#0c3b4c"/></linearGradient></defs><path fill="url(#gs)" d="M0 0h150v84H0z"/><path fill="#51704a" d="M84 46c12-16 30-22 66-20v20z"/><path fill="url(#gw)" d="M0 46h150v38H0z"/><path fill="#ecece4" d="M30 58h54l-7 12H37z"/><path fill="#c9d0cf" d="M42 46h22v12H42z"/><path fill="#22343c" d="M46 49h14v5H46z"/></svg><span>Realistic</span></button>
       <button type="button" value="ink" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><path fill="#f0561d" d="M0 0h150v84H0z"/><circle cx="34" cy="38" r="20" fill="#ffc64a"/><path fill="#b01238" d="M0 0h150v12C100 22 60 8 0 20z"/><path fill="#1c6b4b" stroke="#170612" stroke-width="4" d="M84 48c12-18 30-24 70-22v24z"/><path fill="#3a0f57" d="M0 46h150v38H0z"/><path fill="#ffc64a" d="M18 50h30v3H18zM24 57h16v3H24z"/><path fill="#fff3d6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M30 58h54l-7 13H37z"/><path fill="#b9a1e6" stroke="#170612" stroke-width="4" stroke-linejoin="round" d="M42 44h22v14H42z"/></svg><span>Ink</span></button>
       <button type="button" value="paint" aria-pressed="false"><svg viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gp" x2="0" y2="1"><stop stop-color="#23222f"/><stop offset=".45" stop-color="#5a5862"/><stop offset=".58" stop-color="#b3a066"/></linearGradient><linearGradient id="gq" x2="0" y2="1"><stop stop-color="#2f8f84"/><stop offset=".45" stop-color="#0c3d47"/><stop offset="1" stop-color="#04161d"/></linearGradient></defs><path fill="url(#gp)" d="M0 0h150v84H0z"/><circle cx="104" cy="30" r="7" fill="#eadfb4"/><path fill="#1b1a26" d="M0 0h150v9c-14 8-26 1-38 7-16 8-30-3-47 3-20 8-42 3-65 7z"/><path fill="#34323f" d="M2 33c5-8 14-9 19-4 6-9 22-9 27 0 8-3 15 1 17 6z"/><path fill="none" stroke="#a59b83" stroke-width="1.500" d="M3 32c5-7 13-8 18-3 6-9 22-9 27 0 8-3 14 1 16 5"/><path fill="#0f1716" d="M92 50c6-14 14-12 18-19 10 3 16-8 24-3 6 1 10-2 16-1v23z"/><path fill="#6f675c" d="M84 50c14-4 40-5 66-4v6H84z"/><path fill="#07222b" d="M0 49h150v35H0z"/><path fill="url(#gq)" d="M0 66c22-1 34-20 60-21 13 0 16 9 7 12 18 1 40 11 83 9v18H0z"/><path fill="#cfc8b2" d="M38 52c8-6 15-8 23-8 12 0 16 9 6 13-3-6-14-8-29-5zM86 66c18 5 40 5 64 2v2c-26 4-48 2-64-4z"/></svg><span>Painted</span></button></div>
-      <h2>Sound</h2><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
-      <div class="act"><button id="bare" type="button">Hide the interface</button><button id="home" type="button">Go back to the start</button><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
-    <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div>
+      <div class="act"><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
+    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd" hidden><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label></div>
+    <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><div id="trialbox"><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
   </section>
   <button id="tally" class="card" type="button" hidden></button>
   <button id="show" class="card" type="button" hidden>Show interface</button>
 </div>
-<div id="msg" role="status"><svg viewBox="0 0 430 210" aria-hidden="true"><g fill="none" stroke="#14262e" stroke-opacity=".18"><path d="M0 52h430M0 105h430M0 158h430M86 0v210M172 0v210M258 0v210M344 0v210"/></g><path fill="#fff" d="M40 205C20 150 70 120 60 70 90 20 180 30 230 12c80-22 170 20 190 80 16 60-50 80-90 92-100 26-250 60-290 21z" opacity=".6"/><path fill="#f8dc82" stroke="#14262e" stroke-width="2" d="M262 70c30-26 88-22 104 8 12 26-18 46-48 44-34 0-80-26-56-52zM96 60c14-12 34-6 34 8s-24 18-36 10c-6-6-4-12 2-18z"/><path fill="none" stroke="#ad1f6b" stroke-width="3" stroke-dasharray="7 6" d="M70 180c40-10 60-50 118-52"/><path fill="#ad1f6b" d="m214 128-30-13 7 13-7 13z"/></svg><h1>Storm Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div><button id="start" type="button" hidden>Set sail</button></div>
+<div id="msg" role="status"><h1 class="name">Storm<br>Cruiser</h1><p id="say">Loading the 3D engine</p><div id="load"><i id="loadbar"></i></div></div>
 
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
@@ -1264,19 +1249,6 @@ const QA = window.__qa || {};                        // hooks for automated scre
 
 /* ---------- controls ---------- */
 const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
-const dials = [
-  ['wind', 'Wind', 1, 26, .1, v => `${(+v).toFixed(1)} m/s, force ${[.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5].findIndex(b => v < b)}`],
-  ['from', 'Wind from', 0, 355, 5, v => `${String(v).padStart(3, '0')}° ${compass(v)}`],
-  ['swell', 'Swell height', 0, 16, .1, v => `${(+v).toFixed(1)} m`],
-  ['chop', 'Crest sharpness', 0, 1.3, .01, v => (+v).toFixed(2)],
-  ['foam', 'Foam', 0, 1.6, .01, v => `${Math.round(v * 100)}%`],
-  ['sun', 'Sun height', 1, 70, .5, v => `${(+v).toFixed(1)}°`],
-  ['az', 'Sun direction', -180, 180, 1, v => `${v}°`],
-  ['cloud', 'Clouds', 0, 1, .01, v => `${Math.round(v * 100)}%`],
-  ['rain', 'Rain', 0, 1, .01, v => +v ? `${Math.round(v * 100)}%` : 'None'],
-  ['bolt', 'Lightning', 0, 12, 1, v => +v ? `${v} a minute` : 'None'],
-  ['speed', 'Time speed', .1, 2, .05, v => `${(+v).toFixed(2)}×`],
-];
 const presets = {
   'Golden hour': { wind: 7.5, swell: 1.4, chop: 1, foam: 1, sun: 7, az: -14, cloud: .46, rain: 0, bolt: 0 },
   'Trade wind': { wind: 11, swell: 1.6, chop: 1.05, foam: 1, sun: 38, az: 62, cloud: .42, rain: 0, bolt: 0 },
@@ -1390,33 +1362,51 @@ const sound = { on: true, vol: 70, cx: null, bus: null, kit: null, live: false }
 
 /* ---------- interface ---------- */
 const root = document.documentElement;
-const skyArt = { 'Golden hour': ['#f7b34d', '#e8743b', '#7a4a3c', 40, 20, '#fff0b8'], 'Trade wind': ['#4fa9dc', '#a9dcf0', '#1583a0', 72, 12, '#fff'], 'Glassy dawn': ['#5c5b8f', '#f2a08a', '#3c4a70', 48, 33, '#ffd9a0'], 'Gale': ['#5b6b75', '#a8b4b4', '#23505c', 0, 0, '', 'w'], 'Giant waves': ['#4d5d66', '#b9c4c0', '#1d4d55', 0, 0, '', 'g'], 'Rain shower': ['#6f8794', '#b9c8c9', '#2f7278', 0, 0, '', 'r'], 'Thunderstorm': ['#23263a', '#5c6076', '#141d2e', 0, 0, '', 'rb'] };
-const skyPic = ([a, b, w, x, y, c, f = ''], i) => `<svg viewBox="0 0 96 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="s${i}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#s${i})" d="M0 0h96v50H0z"/>${c ? `<circle cx="${x}" cy="${y}" r="8" fill="${c}"/>` : `<path fill="${a}" d="M0 0h96v14c-14 8-22-2-34 4s-24 4-34-1-18 5-28 1z"/>`}<path fill="${w}" d="${f === 'g' ? 'M0 45c18-2 28-31 47-34 11-1 15 8 7 12 15-1 24 13 42 16v11H0z' : f === 'w' ? 'M0 36c10-12 18-10 24-3 8-9 18-10 26 1 10-12 20-12 28-1 6-6 12-7 18-3v20H0z' : 'M0 35h96v15H0z'}"/>${c ? `<path fill="${c}" opacity=".7" d="M${x - 9} 38h18v2h-18zM${x - 5} 43h10v2h-10z"/>` : ''}${f.includes('r') ? '<path stroke="#fff" stroke-opacity=".65" stroke-width="1.5" d="m16 18-4 12M34 16l-4 12M52 20l-4 12M88 17l-4 12M72 26l-4 12M24 32l-3 9"/>' : ''}${f.includes('b') ? '<path fill="#ffe27a" d="M64 8 54 27h7l-5 15 16-20h-8l6-14z"/>' : ''}</svg>`;
-$('dials').innerHTML = `<h2>Sea</h2>${dials.map(([id, n, a, b, s]) => `${id === 'sun' ? '<h2>Sky</h2>' : id === 'speed' ? '<h2>Time</h2>' : ''}<label class="row" for="${id}">${n}<output id="${id}-out" for="${id}"></output><input type="range" id="${id}" min="${a}" max="${b}" step="${s}"></label>`).join('')}`;
-$('sets').innerHTML = Object.keys(presets).map((n, i) => `<button type="button" value="${n}" aria-pressed="false">${skyPic(skyArt[n], i)}<span>${n}</span></button>`).join('');
+const SKIES = {                                                              // each weather as an icon, drawn as lines
+  'Golden hour': 'M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M4.500 9.500l2 2M19.500 9.500l-2 2', 'Trade wind': 'M8 2.500v1.500M2.500 8H4M4 4l1.200 1.200M12 4l-1.200 1.200M5.500 10.800a3.500 3.500 0 1 1 5.900-2.800M9 20a3.500 3.500 0 0 1 .2-7 5 5 0 0 1 9.600 1 3 3 0 0 1-.3 6z',
+  'Glassy dawn': 'M2 13h20M7 13a5 5 0 0 1 10 0M5 17h14M8 21h8', 'Gale': 'M2 8h11a3 3 0 1 0-3-3M2 12h16.500a3 3 0 1 1-3 3M2 16h7a2.500 2.500 0 1 1-2.500 2.500', 'Giant waves': 'M2 18c5 0 6-12 13-12 4 0 6 3 6 5.500-2-2-6-2-6 1.500 0 3 3 5 7 5M2 21.500h20',
+  'Rain shower': 'M7 14a4 4 0 0 1 .3-7.500 5.500 5.500 0 0 1 10.400.5 3.600 3.600 0 0 1-.2 7zM8 17.500l-1 3.500M12.500 17.500l-1 3.500M17 17.500l-1 3.500', 'Thunderstorm': 'M6.500 14a4 4 0 0 1 .5-7.500 5.500 5.500 0 0 1 10.500.5 3.700 3.700 0 0 1 0 7M13 9l-4 6h5l-3 6',
+};
 let dirtySea = true, dirtySky = true, playing = true, nudge = () => {};
+const skyNow = () => Object.keys(presets).find(n => Object.entries(presets[n]).every(([k, v]) => S[k] === v)) || 'Trade wind';
 const show = () => {
-  for (const [id, , a, b, , f] of dials) { const e = $(id); e.value = S[id]; e.style.setProperty('--p', `${(S[id] - a) / (b - a) * 100}%`); $(id + '-out').textContent = f(S[id]); }
-  for (const b of $('sets').children) b.setAttribute('aria-pressed', Object.entries(presets[b.value]).every(([k, v]) => S[k] === v));
+  const n = skyNow(), t = `Weather: ${n}. Change weather`; $('sky').title = t; $('sky').setAttribute('aria-label', t); $('skyd').setAttribute('d', SKIES[n]);
   root.classList.toggle('night', S.sun < 4 || S.rain > .7); plotter.draw();                    // like a real plotter, the display dims when it is dark outside
 };
-$('dials').addEventListener('input', e => { S[e.target.id] = +e.target.value; if (/sun|az|cloud|rain/.test(e.target.id)) dirtySky = true; else dirtySea = true; show(); });
-$('sets').addEventListener('click', e => { const p = presets[e.target.closest('button')?.value]; if (p) { Object.assign(S, p); dirtySea = dirtySky = true; show(); } });
-const pause = () => { playing = !playing; const t = playing ? 'Pause' : 'Play'; $('play').title = t; $('play').setAttribute('aria-label', t); $('playd').setAttribute('d', playing ? 'M8 5v14M16 5v14' : 'M8 5l11 7-11 7z'); fade(.12); };
-$('play').onclick = pause;
-const sheet = on => { $('sheet').hidden = !on; document.body.classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); if (on) grow(false); };
-const grow = on => { $('nav').classList.toggle('big', on); $('chart').setAttribute('aria-expanded', on); $('chart').setAttribute('aria-label', on ? 'Shrink the chart' : 'Enlarge the chart'); if (on) sheet(false); plotter.draw(); };
+const nextSky = () => { const l = Object.keys(presets), n = l[(l.indexOf(skyNow()) + 1) % l.length]; Object.assign(S, presets[n]); dirtySea = dirtySky = true; show(); toast(n); };
+$('sky').onclick = nextSky;
+let toastEnd = 0; const toast = t => { $('toast').textContent = t; $('toast').classList.remove('gone'); clearTimeout(toastEnd); toastEnd = setTimeout(() => $('toast').classList.add('gone'), 1400); };
+// the pause menu is open exactly while the page is paused, in both modes, unless the title is up or the interface is hidden
+let facts = () => '';
+const titled = () => root.classList.contains('title'), isBare = () => document.body.classList.contains('bare'), inMenu = () => titled() || !playing && !isBare();
+const guard = () => { const m = inMenu(); for (const e of $('ui').children) e.inert = m && !e.matches('.menu,#sheet,#note'); };     // behind a menu nothing takes focus
+const pause = () => {
+  playing = !playing; root.classList.toggle('paused', !playing); fade(.12); sheet(false); guard();
+  if (!playing && !titled()) { grow(false); $('facts').textContent = away() ? facts() : ''; $('cost').textContent = away() ? 'This voyage ends here' : ''; $('halt').focus({ preventScroll: true }); } else document.activeElement?.closest('.menu')?.contains(document.activeElement) && document.activeElement.blur();
+};
+$('play').onclick = $('on').onclick = pause;
+let from = null; const sheet = on => { if (on) from = document.activeElement; $('sheet').hidden = !on; document.body.classList.toggle('open', on); if (on) $('shut').focus({ preventScroll: true }); else { from?.focus({ preventScroll: true }); from = null; } };
+$('set1').onclick = $('set2').onclick = () => sheet(true); $('shut').onclick = () => sheet(false);
+const grow = on => { $('nav').classList.toggle('big', on); $('chart').setAttribute('aria-expanded', on); $('chart').setAttribute('aria-label', on ? 'Shrink the chart' : 'Enlarge the chart'); plotter.draw(); };
 const tidy = () => { sheet(false); grow(false); };
-const bare = on => { sheet(false); document.body.classList.toggle('bare', on); $('show').hidden = !on; if (on) $('show').focus({ preventScroll: true }); };
-$('menu').onclick = () => sheet($('sheet').hidden); $('chart').onclick = () => grow(!$('nav').classList.contains('big'));
+const bare = on => { document.body.classList.toggle('bare', on); $('show').hidden = !on; guard(); if (on) $('show').focus({ preventScroll: true }); else if (inMenu()) $('halt').focus({ preventScroll: true }); };
+$('chart').onclick = () => grow(!$('nav').classList.contains('big'));
 $('bare').onclick = () => bare(true); $('show').onclick = () => bare(false);
 const tabs = [...$('tabs').children], openTab = t => { for (const b of tabs) { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; } };
 for (const t of tabs) t.onclick = () => openTab(t);
 $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const v = tabs.filter(t => t.offsetParent), t = v[(v.indexOf(document.activeElement) + d + v.length) % v.length]; openTab(t); t.focus(); });
-$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['N', 'Sound on or off'], ['M', 'Enlarge the chart'], ['P', 'Pause'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
+$('keys').innerHTML = [['W A S D', 'Drive and steer, or the arrow keys'], ['Q E', 'Rotate the camera'], ['R F', 'Tilt the camera'], ['+ −', 'Zoom'], ['C', 'Next camera'], ['X', 'Reset the view'], ['B', 'Next boat'], ['G', 'Next weather'], ['T', 'Trim the sail yourself, on or off'], ['V', 'Switch art style'], ['N', 'Sound on or off'], ['M', 'Enlarge the chart'], ['P Esc', 'Pause menu'], ['H', 'Hide the interface']].map(([k, t]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${t}</dd>`).join('');
 const away = () => root.classList.contains('voyage');          // in a voyage the page keeps only the helm, sound and pause keys
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT' || away() && e.code !== 'KeyP' && e.code !== 'KeyN') return; if (e.code === 'KeyM') grow(!$('nav').classList.contains('big')); else if (e.code === 'KeyP') pause(); else if (e.code === 'KeyN') setSound(!sound.on); else if (e.code === 'KeyB') setCraft(CRAFTS[craft][0]); else if (e.code === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (e.code === 'KeyH') bare(!document.body.classList.contains('bare')); else if (e.key === 'Escape') { if (document.body.classList.contains('bare')) bare(false); else if (!$('sheet').hidden) { sheet(false); $('menu').focus(); } else grow(false); } });
-const wide = matchMedia('(min-width:1380px) and (min-height:600px)'), place = () => $(wide.matches ? 'strip' : 'setbox').append($('sets')); wide.addEventListener('change', place); place();
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT' || !root.classList.contains('ready')) return; const c = e.code, esc = e.key === 'Escape';
+  if (!$('sheet').hidden) { if (esc) sheet(false); return; }
+  if (c === 'KeyN') setSound(!sound.on);
+  else if (titled() || document.querySelector('#vs .veil')) return;          // the title and a voyage's own panels have nothing to pause
+  else if (esc && isBare()) bare(false); else if (esc && $('nav').classList.contains('big')) grow(false);
+  else if (esc || c === 'KeyP') pause();
+  else if (away() || inMenu()) return;
+  else if (c === 'KeyM') grow(!$('nav').classList.contains('big')); else if (c === 'KeyB') nextCraft(); else if (c === 'KeyG') nextSky(); else if (c === 'KeyT' && craft !== 'cruiser') setTrim(!rigTrim); else if (c === 'KeyH') bare(!isBare());
+});
 
 // the chart: drawn from the real sea bed, buff land, blue shoals, north up
 const plotter = (() => {
@@ -1447,7 +1437,7 @@ const plotter = (() => {
 const hud = o => {
   const deg = Math.round((o.h * 180 / Math.PI + 90) % 360 + 360) % 360, d = Math.max(0, o.depth);
   $('kn').textContent = Math.abs(o.u * 1.944).toFixed(0); $('dir').textContent = `${String(deg).padStart(3, '0')}° ${compass(deg)}`;
-  $('deep').textContent = d > 28 ? 'over 28 m' : `${d.toFixed(1)} m`; $('high').textContent = `${o.waves.toFixed(1)} m`; $('blow').textContent = `${((craft !== 'cruiser' ? o.tw : S.wind * wind.gust) * 1.944).toFixed(0)} kn ${compass(bearing(wind.dir))}`; $('fps').textContent = `${o.fps} frames a second at ${o.res} pixels`;
+  $('deep').textContent = d > 28 ? 'over 28 m' : `${d.toFixed(1)} m`; $('high').textContent = `${o.waves.toFixed(1)} m`; $('gust').textContent = `${((craft !== 'cruiser' ? o.tw : S.wind * wind.gust) * 1.944).toFixed(0)} kn ${compass(bearing(wind.dir))}`; $('vane').setAttribute('transform', `rotate(${(wind.dir * 180 / Math.PI).toFixed(0)} 12 12)`); $('fps').textContent = `${o.fps} frames a second at ${o.res} pixels`;
   plotter.track(o); if (craft === 'cruiser' && Math.abs(o.u) > 1.5) $('hint').classList.add('gone');
 };
 // the ring round the helm is the sailor's wind dial
@@ -1461,13 +1451,13 @@ const dialUp = r => {
   coach(wind.squall ? `!A squall is coming. The wind will swing ${wind.squall > 0 ? 'clockwise' : 'anticlockwise'} and blow harder.` : a < 40 ? `Too close to the wind. Steer ${deg > 0 ? 'left' : 'right'}, away from the arrow.` : r.tw < 1.8 && S.wind > 3 ? 'The island is blocking the wind. Steer away from it.' : rigTrim ? (r.aoa < .16 && r.ab > .7 ? `The sail is flapping. Pull it in: ${key(['W', 'helm up'])}.` : r.ab < 2 && r.aoa > .62 ? `The sail is in too far. Let it out: ${key(['S', 'helm down'])}.` : '') : r.eff < .2 && Math.abs(r.ss) > .95 ? key(['Hold W to pull in the sail', 'Hold the helm up to pull in the sail']) : '');
 };
 const setTrim = v => { rigTrim = v; $('trim').checked = v; $('trimtip').textContent = v ? 'Up pulls the sail in and down lets it out. It stays where you leave it. Match it to the wind to fill the ring.' : 'Hold up and the sails set themselves. Down slows you.'; try { localStorage.setItem('open-ocean-trim', v ? '1' : ''); } catch { /* storage blocked */ } };
-const CRAFTS = { cruiser: ['sail', 'cruiser', 'M3 14h18l-3 5H6zM7 14V7h7l4 7'], sail: ['yacht', 'windsurfer', 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18'], yacht: ['cruiser', 'sailing boat', 'M11 3v12H4zM14 6l5 9h-5zM3 18h18l-3 3H6z'] };
+const CRAFTS = { cruiser: ['sail', 'Cruiser', 'M3 14h18l-3 5H6zM7 14V7h7l4 7'], sail: ['yacht', 'Windsurfer', 'M13 3c2 5 2 9 .5 14H7c-3-4 0-9 6-14zM3 20.5h18'], yacht: ['cruiser', 'Sailing boat', 'M11 3v12H4zM14 6l5 9h-5zM3 18h18l-3 3H6z'] };
 const setCraft = (v, keep = true) => {
-  if (!CRAFTS[v]) return; craft = v; const sf = v !== 'cruiser', next = CRAFTS[v][0]; root.classList.toggle('surf', sf); for (const b of $('crafts').children) b.setAttribute('aria-pressed', b.value === v);
-  $('sailset').hidden = !sf; const t = `Switch to the ${CRAFTS[next][1]}`; $('swap').title = t; $('swap').setAttribute('aria-label', t); $('swapd').setAttribute('d', CRAFTS[next][2]);
+  if (!CRAFTS[v]) return; craft = v; const sf = v !== 'cruiser'; root.classList.toggle('surf', sf);
+  const t = `Boat: ${CRAFTS[v][1]}. Change boat`; $('swap').title = t; $('swap').setAttribute('aria-label', t); $('swapd').setAttribute('d', CRAFTS[v][2]);
   $('hint').textContent = sf ? 'Hold up to pull in the sail' : 'Drag the helm to drive'; $('hint').classList.remove('gone'); said = ''; if (keep) try { localStorage.setItem('open-ocean-craft', v); } catch { /* storage blocked */ } recraft(); plotter.draw();
 };
-$('crafts').addEventListener('click', e => setCraft(e.target.closest('button')?.value)); $('swap').onclick = () => setCraft(CRAFTS[craft][0]); $('trim').onchange = e => setTrim(e.target.checked);
+const nextCraft = () => { setCraft(CRAFTS[craft][0]); toast(CRAFTS[craft][1]); }; $('swap').onclick = nextCraft; $('trim').onchange = e => setTrim(e.target.checked);
 // browsers only allow sound after a click, tap or key
 const fade = (t = .25) => { if (sound.bus) sound.bus.gain.setTargetAtTime(sound.on && playing && !document.hidden ? (sound.vol / 100) ** 1.7 * 1.5 : 0, sound.cx.currentTime, t); };
 const wake = () => {
@@ -1478,12 +1468,12 @@ const wake = () => {
   } catch { sound.on = false; }
 };
 const setSound = (on, vol = sound.vol, keep = true) => {
-  sound.on = on; sound.vol = vol; const t = on ? 'Turn sound off' : 'Turn sound on'; $('mute').title = t; $('mute').setAttribute('aria-label', t); $('sndon').checked = on; $('vol').value = vol; $('vol').style.setProperty('--p', vol + '%'); $('vol-out').textContent = vol + '%';
-  $('muted').setAttribute('d', 'M4 9v6h4l5 4V5L8 9z' + (on ? 'M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12' : 'M16.5 9.5l5 5M21.5 9.5l-5 5')); if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol])); } catch { /* storage blocked */ } wake(); } fade();
+  sound.on = on; sound.vol = vol; $('sndon').checked = on; $('vol').value = vol; $('vol').style.setProperty('--p', vol + '%'); $('vol-out').textContent = vol + '%';
+  if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol])); } catch { /* storage blocked */ } wake(); } fade();
 };
 for (const n of ['click', 'pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.cx.state !== 'running') wake(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!sound.cx) return; fade(.05); if (document.hidden) setTimeout(() => { if (document.hidden) sound.cx.suspend().catch(() => {}); }, 300); else wake(); });
-$('mute').onclick = () => setSound(!sound.on); $('sndon').onchange = e => setSound(e.target.checked); $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
+$('sndon').onchange = e => setSound(e.target.checked); $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
 { let v = null; try { v = JSON.parse(localStorage.getItem('open-ocean-sound')); } catch { /* storage blocked */ } setSound(v ? !!v[0] : true, v ? Math.max(0, Math.min(100, +v[1] || 0)) : 70, false); }
 // keep a copy for offline play, and offer to install where the browser allows it
 {
@@ -1495,10 +1485,7 @@ $('mute').onclick = () => setSound(!sound.on); $('sndon').onchange = e => setSou
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
   if (own && !app && (ios || /^((?!chrome|android).)*safari/i.test(ua))) { $('installtip').textContent = ios ? 'To install it as an app, open Share and choose Add to Home Screen.' : 'To install it as an app, open the File menu and choose Add to Dock.'; $('installtip').hidden = false; }
 }
-// phones only allow sound after a tap, and dragging the helm is not one: so there the game waits for a tap on the button, which also hides the first moments of settling in
-const begin = () => { document.documentElement.classList.add('ready'); $('msg').classList.add('gone'); };
-const ready = () => { if (!matchMedia('(pointer:coarse)').matches) return begin(); $('load').hidden = true; $('say').textContent = 'Drag the round helm to drive, and the view to look around.'; $('start').hidden = false; };
-$('start').onclick = () => { wake(); begin(); };
+const ready = () => { root.classList.add('ready'); $('msg').classList.add('gone'); };
 const loaded = (p, t) => { $('loadbar').style.width = p + '%'; if (t) say(t); };
 show();
 const hot = window.claude?.hot;                       // keep the sliders when a new version loads
@@ -1537,7 +1524,7 @@ const resolveGfx = () => {
 let Q = resolveGfx(), style = 'real', restyle = () => {};
 const STYLES = ['real', 'ink', 'paint'], nextStyle = () => setStyle(STYLES[(STYLES.indexOf(style) + 1) % 3], true);
 const setStyle = (v, chosen) => { if (!STYLES.includes(v)) return; style = v; for (const c of STYLES.slice(1)) root.classList.toggle(c, v === c); for (const b of $('styles').children) b.setAttribute('aria-pressed', b.value === v); if (chosen) try { localStorage.setItem('storm-cruiser-style', v); } catch { /* storage is blocked in some embeds */ } plotter.draw(); restyle(); };
-$('styles').addEventListener('click', e => setStyle(e.target.closest('button')?.value, true)); $('look').onclick = nextStyle;
+$('styles').addEventListener('click', e => setStyle(e.target.closest('button')?.value, true));
 const flip = o => o === onOff, trio = o => o === lmh;
 $('opts').innerHTML = Object.entries(CHOICES).map(([k, [n, o]]) => `${k === 'water' ? '<h2>Fine tuning</h2>' : ''}${trio(o) ? `<div class="row" role="radiogroup" aria-label="${n}"><span>${n}</span><div class="seg">${o.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>` : `<label class="row" for="g-${k}">${n}${flip(o) ? `<input type="checkbox" id="g-${k}" name="${k}">` : `<select id="g-${k}" name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`}</label>`}`).join('');
 const showGfx = () => { for (const k in CHOICES) { const o = CHOICES[k][1]; if (trio(o)) $('opts').querySelector(`[name=${k}][value=${gfx[k]}]`).checked = true; else if (flip(o)) $('g-' + k).checked = gfx[k] === 'on'; else $('g-' + k).value = gfx[k]; } $('g-quality').options[0].textContent = `Auto (${level})`; };
@@ -1548,7 +1535,7 @@ const borrowGfx = quality => { borrowed ??= { ...gfx }; gfx.quality = quality; r
 { let v, t; try { v = localStorage.getItem('open-ocean-craft'); t = localStorage.getItem('open-ocean-trim'); } catch { /* storage blocked */ } setTrim(QA.trim ?? !!t); setCraft(QA.craft || window.claude?.hot?.data?.craft || v || 'cruiser'); }
 setStyle(QA.style || window.claude?.hot?.data?.style || firstStyle);
 
-main().catch(e => { console.error(e); $('load').hidden = $('start').hidden = true; $('msg').classList.remove('gone'); say(e.userText || 'The simulation could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.'); });
+main().catch(e => { console.error(e); $('load').hidden = true; $('msg').classList.remove('gone'); say(e.userText || 'The simulation could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.'); });
 
 async function main() {
   const fail = t => { throw Object.assign(new Error(t), { userText: t }); };
@@ -1566,7 +1553,7 @@ async function main() {
   const want = ['float32-filterable', 'depth-clip-control', 'depth32float-stencil8', 'indirect-first-instance', 'rg11b10ufloat-renderable', 'bgra8unorm-storage', 'texture-compression-bc', 'core-features-and-limits'];
   const dev = await adapter.requestDevice({ requiredFeatures: want.filter(f => adapter.features.has(f)) });
   let lost = false;
-  dev.lost.then(() => { lost = true; $('load').hidden = $('start').hidden = true; $('msg').classList.remove('gone'); say('The graphics card was reset. Reload the page to restart the simulation.'); });
+  dev.lost.then(() => { lost = true; $('load').hidden = true; $('msg').classList.remove('gone'); say('The graphics card was reset. Reload the page to restart the simulation.'); });
   if (QA.errors) dev.addEventListener('uncapturederror', e => QA.errors.push(e.error.message));
 
   /* ---------- raw WebGPU helpers ---------- */
@@ -2017,7 +2004,7 @@ async function main() {
   /* helm: hold to drive */
   const keys = {}, KM = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   const press = (k, on) => { keys[k] = on; nudge(); };
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && /^(range|radio|select-one)$/.test(e.target.type))) { press(k, true); e.preventDefault(); } else if (away()) return; else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); else if (!e.repeat && e.code === 'KeyX') resetView(); else if (!e.repeat && e.code === 'KeyV') nextStyle(); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || inMenu() || !$('sheet').hidden) return; const k = KM[e.code]; if (k && !(e.code.startsWith('Arrow') && /^(range|radio|select-one)$/.test(e.target.type))) { press(k, true); e.preventDefault(); } else if (away()) return; else if (CM[e.code]) { hold(CM[e.code], true, e.repeat); } else if (!e.repeat && e.code === 'KeyC') nextView(); else if (!e.repeat && e.code === 'KeyX') resetView(); else if (!e.repeat && e.code === 'KeyV') nextStyle(); });
   addEventListener('keyup', e => { if (KM[e.code]) press(KM[e.code], false); if (CM[e.code]) hold(CM[e.code], false); });
   // thumb stick: up is throttle, sideways is the wheel, both proportional
   const stick = { on: false, x: 0, y: 0 }, pad = $('stick'), knob = $('knob');
@@ -2037,7 +2024,7 @@ async function main() {
   const rip = { x: K.x, z: K.z, was: null };
 
   /* cameras. Chase and isometric orbit the boat; deck rides on it. */
-  const VIEWS = ['chase', 'deck', 'iso'], ISO_FOV = 8, ISO_POLAR = Math.acos(1 / Math.sqrt(3)), tan = d => Math.tan(d * Math.PI / 360);   // true isometric: 35.26 degrees above the horizon
+  const VIEW_NAME = { chase: 'Chase', deck: 'Deck', iso: 'Isometric' }, VIEWS = Object.keys(VIEW_NAME), ISO_FOV = 8, ISO_POLAR = Math.acos(1 / Math.sqrt(3)), tan = d => Math.tan(d * Math.PI / 360);   // true isometric: 35.26 degrees above the horizon
   const CM = { KeyQ: 'left', KeyE: 'right', KeyR: 'up', KeyF: 'down', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' };
   const cam = { left: false, right: false, up: false, down: false, in: false, out: false, turn: 0 };
   let view = 'chase', deck = false, iso = false, lookX = 0, lookY = 0, deckZoom = 1, isoTall = 0, led = false;           // isoTall: metres of sea an isometric view shows from top to bottom, 0 for the usual. led: a game file places the camera, no gesture or key does
@@ -2058,7 +2045,7 @@ async function main() {
     // flush leftover drag momentum so it does not carry into the next camera
     ctl.enableDamping = false; ctl.update(); ctl.enableDamping = true; ctl.enabled = !deck && !led;
     ctl.minPolarAngle = iso ? ISO_POLAR : .05; ctl.maxPolarAngle = iso ? ISO_POLAR : 1.62; ctl.minDistance = iso ? 9 / (2 * tan(ISO_FOV)) : craft === 'sail' ? 3.5 : 7; ctl.maxDistance = iso ? 170 / (2 * tan(ISO_FOV)) : 160;
-    for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); { const t = $('v-' + v).textContent; $('cam').setAttribute('aria-label', `Camera: ${t}. Change camera`); }
+    { const t = `Camera: ${VIEW_NAME[v]}. Change camera`; $('cam').setAttribute('aria-label', t); $('cam').title = t; }
     resetView();
   };
   // another view for a while; the returned function goes back to the player's view, angle and zoom
@@ -2067,20 +2054,18 @@ async function main() {
     return () => { isoTall = w.isoTall; led = false; setView(w.view); if (deck) { ({ lookX, lookY, deckZoom } = w); lens(); } else { camera.position.copy(ctl.target).add(w.off.applyAxisAngle(camera.up, iso ? 0 : w.h - K.h)); ctl.update(); } };
   };
   // held buttons and keys turn, tilt and zoom; in isometric each press turns an eighth of a circle
-  const hold = (k, on, repeat) => { if (on && iso && !repeat && !cam[k] && (k === 'left' || k === 'right')) cam.turn += (k === 'left' ? 1 : -1) * Math.PI / 4; cam[k] = on; const b = $('c-' + k); if (b) b.classList.toggle('on', on); };
+  const hold = (k, on, repeat) => { if (on && iso && !repeat && !cam[k] && (k === 'left' || k === 'right')) cam.turn += (k === 'left' ? 1 : -1) * Math.PI / 4; cam[k] = on; };
   const off = new T.Vector3(), sph = new T.Spherical();
   const moveCam = dt => {
     if (led) return;
-    let yaw = (cam.left - cam.right) * 1.3 * dt; const tilt = (cam.up - cam.down) * .8 * dt, zoom = Math.exp((cam.out - cam.in) * 1.2 * dt);
+    let yaw = (cam.left - cam.right) * 1.3 * dt - (titled() && !calm.matches ? .025 * dt : 0); const tilt = (cam.up - cam.down) * .8 * dt, zoom = Math.exp((cam.out - cam.in) * 1.2 * dt);
     if (deck) { lookX += yaw; lookY = T.MathUtils.clamp(lookY + tilt, -.7, .7); if (zoom !== 1) { deckZoom = T.MathUtils.clamp(deckZoom * zoom, .3, 1.5); lens(); } return; }
     if (iso) { yaw = cam.turn * (1 - Math.exp(-dt * 9)); if (Math.abs(cam.turn) < 1e-4) yaw = cam.turn; cam.turn -= yaw; }
     if (yaw || tilt || zoom !== 1) { sph.setFromVector3(off.copy(camera.position).sub(ctl.target)); sph.theta -= yaw; sph.phi = T.MathUtils.clamp(sph.phi - tilt, ctl.minPolarAngle, ctl.maxPolarAngle); sph.radius = T.MathUtils.clamp(sph.radius * zoom, ctl.minDistance, ctl.maxDistance); camera.position.copy(ctl.target).add(off.setFromSpherical(sph)); }
     ctl.update();
   };
-  for (const v of VIEWS) $('v-' + v).onclick = () => setView(v);
-  for (const k of ['left', 'right', 'in', 'out']) { const b = $('c-' + k); b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); hold(k, true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => hold(k, false)); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { hold(k, true, e.repeat); e.preventDefault(); } }); b.addEventListener('keyup', () => hold(k, false)); b.addEventListener('blur', () => hold(k, false)); }
-  $('cam').onclick = () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); $('reset').onclick = resetView;
-  $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; plotter.forget(); resetView(); };
+  const nextView = () => { setView(VIEWS[(VIEWS.indexOf(view) + 1) % 3]); toast(VIEW_NAME[view]); }; $('cam').onclick = nextView;
+  $('home').onclick = () => { Object.assign(K, START, { vx: 0, vz: 0, u: 0, thr: 0, rud: 0, r: 0, on: false }); rip.was = null; plotter.forget(); resetView(); pause(); };
   // wind where you are: gusts drift past, and islands leave a calm patch behind them
   let WX = Math.cos(wind.dir), WZ = Math.sin(wind.dir), seaSet = wind.sea;
   const vane = dt => { windStep(wind, S, dt); if (magic.wind !== null) wind.dir = turnTo(0, magic.wind); WX = Math.cos(wind.dir); WZ = Math.sin(wind.dir); if (Math.abs(turnTo(seaSet, wind.sea)) > .008) { seaSet = wind.sea; dirtySea = true; } }; QA.vane = vane; QA.wind = wind; QA.sound = sound; QA.S = S; QA.redo = () => { dirtySea = dirtySky = true; };
@@ -2471,7 +2456,7 @@ async function main() {
 
   /* ---------- what the files under game/ may use. They are loaded only when wanted, and if one fails the sea goes on ---------- */
   const host = {
-    T, tsl, scene, camera, K, U, S, presets, groundAt, src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip, sky: nLo },
+    T, tsl, scene, camera, K, U, S, presets, groundAt, windAt, windFrom: () => compass(bearing(wind.dir)), src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip, sky: nLo },
     get craft() { return craft; }, get view() { return view; }, get style() { return style; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
     setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
     magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false,   // place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
@@ -2483,17 +2468,25 @@ async function main() {
     try { trial ??= (await import('./game/trial.js')).createTrial(host, $('tally')); trial.set(want()); tip.textContent = 'Ships sail round you at low quality, to test this device.'; }
     catch (e) { console.warn('ship trial:', e.message); $('trial').querySelector('input').checked = true; tip.textContent = 'The ship trial could not load. The rest of the game works. Check your connection and try again.'; }
   };
+  // the main menu, with the sea going on behind it. The player's own view waits until free sailing starts
+  let voyage = null, tries = 0, ownView = null;
+  const home = () => {
+    if (voyage?.on) return void voyage.leave();                              // which comes back here
+    if (trial?.count || $('trial').querySelector(':checked').value !== '0') { $('trial').querySelector('input').checked = true; trial?.set(0); } $('tally').hidden = true;
+    ownView ??= borrowView('chase'); root.classList.add('title'); if (!playing) pause(); if (isBare()) bare(false); tidy(); for (const k of Object.values(KM)) press(k, false); guard(); $('title').focus({ preventScroll: true });
+  };
+  const setOut = () => { ownView?.(); ownView = null; root.classList.remove('title'); $('note').hidden = true; guard(); document.activeElement?.blur(); };
+  $('free').onclick = setOut; $('quit').onclick = home; $('redo').onclick = () => voyage.begin();
   // a voyage: its files are loaded at the first press. A second try asks under a new name, because a browser may remember a failed one
-  let voyage = null, tries = 0;
   $('go').onclick = async () => {
     const b = $('go'), note = $('note'); if (b.disabled) return; b.disabled = true; note.hidden = true;
     try {
-      voyage ??= (await import('./game/voyage.js' + (tries ? '?' + tries : ''))).createVoyage(host, $('ui'));
-      if (trial?.count || $('trial').querySelector(':checked').value !== '0') { $('trial').querySelector('input').checked = true; trial?.set(0); } $('tally').hidden = true;
-      tidy(); b.blur(); voyage.start();
+      voyage ??= (await import('./game/voyage.js' + (tries ? '?' + tries : ''))).createVoyage(host, $('ui')); facts = voyage.facts;
+      setOut(); voyage.start();
     } catch (e) { tries++; console.warn('voyage:', e.message); note.textContent = 'The voyage could not load. Check your connection and try again.'; note.hidden = false; setTimeout(() => { note.hidden = true; }, 6000); }
     b.disabled = false;
   };
+  host.home = home; home(); if (QA.mode === 'free') setOut(); QA.home = home;
   $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; }
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;

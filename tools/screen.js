@@ -5,14 +5,14 @@ const fs = require('fs'), http = require('http'), path = require('path'), { chro
 const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out');
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), css = src.match(/<style>[\s\S]*?<\/style>/)[0], ui = src.slice(src.indexOf('<div id="ui">'), src.indexOf('<div id="msg"'));
 const html = `<!DOCTYPE html><html lang="en" class="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${css}
-<style>body{background:linear-gradient(#9cc7d8 0 22%,#2a7f92 22%,#0d4256)}.night body{background:linear-gradient(#16222e 0 22%,#0c2a38 22%,#04121a)}#nav,#bar,#lens,#strip,#hint{display:none!important}</style></head><body>${ui}<script type="module">
+<style>body{background:linear-gradient(#9cc7d8 0 22%,#2a7f92 22%,#0d4256)}.night body{background:linear-gradient(#16222e 0 22%,#0c2a38 22%,#04121a)}#nav,#bar,#hint,#toast,.menu{display:none!important}</style></head><body>${ui}<script type="module">
 import { createScreen } from '/game/screen.js'; import { newRun } from '/game/run.js';
 const log = window.log = [], hook = n => () => log.push(n);
 window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause') });
-window.steer = 0; const k = document.getElementById('stick'); k.addEventListener('pointerdown', e => k.setPointerCapture(e.pointerId)); k.addEventListener('pointermove', () => steer++);
+window.read = { knots: 13.6, wind: 21.4, from: 'S', turn: -90 }; window.steer = 0; const k = document.getElementById('stick'); k.addEventListener('pointerdown', e => k.setPointerCapture(e.pointerId)); k.addEventListener('pointermove', () => steer++);
 window.points = [{ id: 'repair', x: 900, y: 300, on: false, metres: 163 }, { id: 'spell', x: -400, y: 260, on: false, metres: 412 }]; window.dt = 1 / 60; window.last = [];
 window.make = o => { const r = newRun(1); r.along = 300; r.storm = 180; return Object.assign(r, o); }; window.run = make({});
-window.frame = () => { screenUi.draw(run, dt, points); const i = screenUi.input(); if (i.dodge || i.cast >= 0 || i.pick != null) last.push({ ...i }); };
+window.frame = () => { screenUi.draw(run, dt, points, read); const i = screenUi.input(); if (i.dodge || i.cast >= 0 || i.pick != null) last.push({ ...i }); };
 const loop = () => { if (!window.held) frame(); requestAnimationFrame(loop); }; screenUi.show(); loop(); window.up = true;
 </script></body></html>`;
 const SIZES = [[390, 844], [844, 390], [1280, 800], [360, 640], [320, 568]], sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -39,11 +39,11 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
   } else {
     for (const [w, h] of SIZES) for (const notch of w === 320 ? [0] : [0, 1]) {
       const p = await open(w, h), name = `${w} x ${h}${notch ? ' with safe areas' : ''}`;
-      if (notch) await p.addStyleTag({ content: w < h ? ':root{--st:47px!important;--sb:34px!important}' : ':root{--sl:47px!important;--sr:47px!important;--sb:21px!important}' });
+      if (notch) await p.addStyleTag({ content: w < h ? ':root{--st:47px!important;--sb:34px!important}' : ':root{--sl:47px!important;--sr:47px!important;--sb:21px!important}' }) && await p.evaluate(() => dispatchEvent(new Event('resize')));
       await state(p, SCENE.storm); await sleep(120);
       const m = await p.evaluate(() => {
         const box = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => { const r = e.getBoundingClientRect(); return { s: e.className || e.id, x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }).filter(r => r.w);
-        const all = box('#stick, #vs .pad button, #vs .top>*, #vs .mark'), gap = (a, b) => Math.hypot(Math.max(0, a.x - b.r, b.x - a.r), Math.max(0, a.y - b.b, b.y - a.b));
+        const all = box('#stick, #vs .pad button, #vs .top>*:not(.dials), #vs .dials p, #vs .mark'), gap = (a, b) => Math.hypot(Math.max(0, a.x - b.r, b.x - a.r), Math.max(0, a.y - b.b, b.y - a.b));
         let least = 1e9, who = '', keep = 1e9; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const g = gap(all[i], all[j]); if (g < least) { least = g; who = all[j].s + ' / ' + all[i].s; } }
         const act = box('#stick, #vs .pad button'); for (let i = 0; i < act.length; i++) for (let j = 0; j < i; j++) keep = Math.min(keep, gap(act[i], act[j]));
         const t = document.querySelector('#vs .track').getBoundingClientRect(), at = s => (document.querySelector('#vs .' + s).getBoundingClientRect().x - t.x) / t.width;
@@ -52,7 +52,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
       check(m.min >= 64 && m.keep >= 12 && m.least >= 6 && !m.out, `${name}: smallest button ${m.min}, controls ${m.keep.toFixed(0)} px apart, nearest of all ${m.least.toFixed(0)} (${m.who}), ${m.out} cut off`);
       check(Math.abs(m.ship - 420 / 1400) < .005 && Math.abs(m.storm - 431 / 1400) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
       const near = await p.evaluate(() => {
-        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*'); let least = 1e9, cut = 0;
+        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.dials), #vs .dials p'); let least = 1e9, cut = 0;
         for (let a = 0; a < 360; a += 5) for (const b of [0, 8, 90, 180]) {
           points.forEach((q, i) => { const g = (a + i * b) * Math.PI / 180; q.x = innerWidth / 2 + Math.cos(g) * 3000; q.y = innerHeight / 2 + Math.sin(g) * 3000; }); screenUi.draw(run, dt, points);
           const m = R('#vs .mark'); if (m.length !== 2) cut++; m.push(...fixed); for (let i = 0; i < 2; i++) { const r = m[i]; if (r.x < 12 || r.y < 0 || r.right > innerWidth - 12 || r.bottom > innerHeight - 12) cut++; for (let j = i + 1; j < m.length; j++) { const o = m[j]; least = Math.min(least, Math.hypot(Math.max(0, r.x - o.right, o.x - r.right), Math.max(0, r.y - o.bottom, o.y - r.bottom))); } }
@@ -87,13 +87,13 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
     for (const [key, pick] of [['1', 0], ['2', 1], ['3', 'keep']]) { await state(q, SCENE.choice); await sleep(60); await q.keyboard.press(key); await sleep(420); await q.keyboard.press('j'); await q.keyboard.press('Space'); await q.keyboard.press(key); await sleep(40); g = await q.evaluate(() => { const l = window.last; window.last = []; return l; }); check(g.length === 1 && g[0].pick === pick, `key ${key} picks ${pick}, once, and not too early`); }
     await state(q, {}); await sleep(60); for (const key of ['j', 'k', 'Space']) { await q.keyboard.down(key); await q.keyboard.down(key); await q.keyboard.up(key); await sleep(40); }
     g = await q.evaluate(() => { const l = window.last; window.last = []; return l; }); check(g.length === 3 && g[0].cast === 0 && g[1].cast === 1 && g[2].dodge === 1, 'keys J, K, Space; repeats ignored');
-    await q.click('.halt'); await q.evaluate(() => { dt = 0; }); await sleep(60); await q.keyboard.press('j'); await sleep(40); check(await q.evaluate(() => log.join() === 'pause' && !last.length && !document.querySelector('#vs .still').hidden), 'pause: one call, sign shown, spells silent'); await q.evaluate(() => { dt = 1 / 60; });
-    await state(q, SCENE.won); await sleep(480); await q.click('.veil .go .main'); await state(q, SCENE.sunk); await sleep(480); await q.focus('.veil .go button:last-child'); await q.keyboard.press('Enter'); check(await q.evaluate(() => log.join()) === 'pause,again,leave', 'Again and Free sailing, by mouse and by keyboard');
+    await q.click('.halt'); await q.evaluate(() => { dt = 0; }); await sleep(60); await q.keyboard.press('j'); await sleep(40); check(await q.evaluate(() => log.join() === 'pause' && !last.length), 'pause: one call, spells silent'); await q.evaluate(() => { dt = 1 / 60; });
+    await state(q, SCENE.won); await sleep(480); await q.click('.veil .go .main'); await state(q, SCENE.sunk); await sleep(480); await q.focus('.veil .go button:last-child'); await q.keyboard.press('Enter'); check(await q.evaluate(() => log.join()) === 'pause,again,leave', 'Again and Main menu, by mouse and by keyboard');
 
     const quiet = await q.evaluate(async () => {
       held = true; await new Promise(r => setTimeout(r, 50)); run = make({}); let n = 0; const seen = new MutationObserver(l => { n += l.length; }); frame(); await 0; seen.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
-      for (let i = 0; i < 600; i++) screenUi.draw(run, dt, points); await new Promise(r => setTimeout(r)); const still = n; n = 0;
-      const t = performance.now(); for (let i = 0; i < 3600; i++) { run.along += 4 / 60; run.storm += 3.5 / 60; const s = run.spells[0]; s.cool = s.cool > 0 ? s.cool - 1 / 60 : 12; screenUi.draw(run, dt, points); } const ms = (performance.now() - t) / 3600; await new Promise(r => setTimeout(r)); return { still, busy: n / 60, ms };
+      for (let i = 0; i < 600; i++) screenUi.draw(run, dt, points, read); await new Promise(r => setTimeout(r)); const still = n; n = 0;
+      const t = performance.now(); for (let i = 0; i < 3600; i++) { run.along += 4 / 60; run.storm += 3.5 / 60; const s = run.spells[0]; s.cool = s.cool > 0 ? s.cool - 1 / 60 : 12; screenUi.draw(run, dt, points, read); } const ms = (performance.now() - t) / 3600; await new Promise(r => setTimeout(r)); return { still, busy: n / 60, ms };
     });
     check(quiet.still === 0, `600 frames with nothing new touch the page ${quiet.still} times; a busy voyage about ${quiet.busy.toFixed(0)} times a second`);
     const flash = await q.evaluate(async () => { const f = document.querySelectorAll('#vs .edge')[1], n = () => f.getAnimations().length; run = make({ hull: 80 }); frame(); const a = n(); run.hull -= .07; frame(); const b = n(); run.hull -= 6; frame(); return [a, b, n()]; }); check(flash.join() === '0,0,1', 'the edge flashes for a blow, not for the storm or a new voyage');
