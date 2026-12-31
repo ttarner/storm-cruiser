@@ -10,8 +10,8 @@ import { createScreen } from '/game/screen.js'; import { newRun } from '/game/ru
 const log = window.log = [], hook = n => () => log.push(n);
 window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause') });
 window.read = { knots: 13.6, wind: 21.4, from: 'S', turn: -90 }; window.steer = 0; const k = document.getElementById('stick'); k.addEventListener('pointerdown', e => k.setPointerCapture(e.pointerId)); k.addEventListener('pointermove', () => steer++);
-window.points = [{ id: 'repair', x: 900, y: 300, on: false, metres: 163 }, { id: 'spell', x: -400, y: 260, on: false, metres: 412 }]; window.dt = 1 / 60; window.last = [];
-window.make = o => { const r = newRun(1); r.along = 300; r.storm = 180; return Object.assign(r, o); }; window.run = make({});
+window.points = [{ id: 'yard1', kind: 'yard', x: 900, y: 300, on: false, metres: 163 }, { id: 'cursed1', kind: 'cursed', x: -400, y: 260, on: false, metres: 412 }]; window.dt = 1 / 60; window.last = [];
+window.make = o => { const r = newRun(1, undefined, { spells: ['wave', 'shield'] }); r.along = 810; r.storm = 486; r.level = 4; r.xp = 11; r.shards = 24; r.islands = [{ id: 'yard1' }, { id: 'cursed1' }]; return Object.assign(r, o); }; window.run = make({});
 window.frame = () => { screenUi.draw(run, dt, points, read); const i = screenUi.input(); if (i.dodge || i.cast >= 0 || i.pick != null) last.push({ ...i }); };
 const loop = () => { if (!window.held) frame(); requestAnimationFrame(loop); }; screenUi.show(); loop(); window.up = true;
 </script></body></html>`;
@@ -26,14 +26,19 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
   const open = async (w, h, more = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000, ...more }), p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.up); await sleep(80); return p; };
   const state = (p, o, cls = '') => p.evaluate(([o, cls]) => { document.documentElement.className = 'ready ' + cls; window.run = make(o); }, [o, cls]);
   const SCENE = {
-    fight: { hull: 74, spells: [{ id: 'wave', cool: 0 }, { id: 'shield', cool: 8.4 }], dodge: { cool: 1.5, safe: 0 } },
-    storm: { hull: 22, along: 420, storm: 431, inStorm: true, spells: [{ id: 'lightning', cool: 0 }, { id: 'shield', cool: 0 }] },
-    choice: { phase: 'choosing', offer: 'lightning' }, sunk: { phase: 'sunk', cause: 'tentacles', hull: 0, t: 187, visited: ['repair'] }, won: { phase: 'won', along: 1400, storm: 1320, t: 214, visited: ['repair', 'spell'] },
+    fight: { hull: 74, spells: [{ id: 'wave', cool: 0, max: 12 }, { id: 'shield', cool: 8.4, max: 14 }], dodge: { cool: 1.5, safe: 0 } },
+    first: { level: 1, xp: 3, shards: 0, spells: [{ id: 'wave', cool: 0, max: 12 }, null] },
+    storm: { hull: 22, along: 1134, storm: 1164, inStorm: true, spells: [{ id: 'lightning', cool: 0, max: 9 }, { id: 'fog', cool: 0, max: 16 }] },
+    boss: { hull: 61, along: 3850, storm: 3700, boss: { hp: 2100, most: 4600, stage: 1 } },
+    choice: { phase: 'choosing', offer: { kind: 'replace', id: 'lightning', cards: ['wave', 'shield'], back: { kind: 'level', cards: ['lightning', 'heavy', 'planks'] } } },
+    level: { phase: 'choosing', offer: { kind: 'level', cards: ['wind', 'still', 'planks'] } },
+    trade: { phase: 'choosing', shards: 9, offer: { kind: 'trade', cards: ['mend', 'lesson'] } }, curse: { phase: 'choosing', offer: { kind: 'curse', cards: ['blood', 'hourglass'] } },
+    sunk: { phase: 'sunk', cause: 'galleons', hull: 0, t: 387, visited: ['yard1'], sunk: { longboat: 31, tentacle: 4 } }, won: { phase: 'won', along: 3850, storm: 3780, t: 694, visited: ['a', 'b', 'c'], shards: 42, sunk: { longboat: 131, ghost: 1 } },
   };
   if (process.argv[2] === 'pictures') {
     for (const [w, h] of SIZES.slice(0, 3)) {
       const p = await open(w, h);
-      for (const look of ['', 'night', 'ink', 'ink night', 'paint', 'paint night']) for (const s in SCENE) { await state(p, SCENE[s], look); await sleep(s === 'fight' || s === 'storm' ? 220 : 460); await p.screenshot({ path: path.join(OUT, `screen-${w}-${(look || 'real').replace(' ', '-')}-${s}.png`) }); }
+      for (const look of ['', 'night', 'ink', 'ink night', 'paint', 'paint night']) for (const s in SCENE) { await state(p, SCENE[s], look); await sleep(['fight', 'first', 'storm', 'boss'].includes(s) ? 220 : 460); await p.screenshot({ path: path.join(OUT, `screen-${w}-${(look || 'real').replace(' ', '-')}-${s}.png`) }); }
       await p.context().close();
     }
   } else {
@@ -43,16 +48,16 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
       await state(p, SCENE.storm); await sleep(120);
       const m = await p.evaluate(() => {
         const box = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => { const r = e.getBoundingClientRect(); return { s: e.className || e.id, x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }).filter(r => r.w);
-        const all = box('#stick, #vs .pad button, #vs .top>*:not(.dials), #vs .dials p, #vs .mark'), gap = (a, b) => Math.hypot(Math.max(0, a.x - b.r, b.x - a.r), Math.max(0, a.y - b.b, b.y - a.b));
+        const all = box('#stick, #vs .pad button, #vs .top>*:not(.dials, .grow), #vs .dials p, #vs .grow p, #vs .mark'), gap = (a, b) => Math.hypot(Math.max(0, a.x - b.r, b.x - a.r), Math.max(0, a.y - b.b, b.y - a.b));
         let least = 1e9, who = '', keep = 1e9; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const g = gap(all[i], all[j]); if (g < least) { least = g; who = all[j].s + ' / ' + all[i].s; } }
         const act = box('#stick, #vs .pad button'); for (let i = 0; i < act.length; i++) for (let j = 0; j < i; j++) keep = Math.min(keep, gap(act[i], act[j]));
         const t = document.querySelector('#vs .track').getBoundingClientRect(), at = s => (document.querySelector('#vs .' + s).getBoundingClientRect().x - t.x) / t.width;
         return { least, who, keep, min: Math.min(...box('#vs .pad button').map(r => Math.min(r.w, r.h))), out: all.filter(r => r.x < 0 || r.y < 0 || r.r > innerWidth || r.b > innerHeight).length, ship: at('ship'), storm: at('front'), goal: at('goal') };
       });
       check(m.min >= 64 && m.keep >= 12 && m.least >= 6 && !m.out, `${name}: smallest button ${m.min}, controls ${m.keep.toFixed(0)} px apart, nearest of all ${m.least.toFixed(0)} (${m.who}), ${m.out} cut off`);
-      check(Math.abs(m.ship - 420 / 1400) < .005 && Math.abs(m.storm - 431 / 1400) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
+      check(Math.abs(m.ship - 1134 / 3780) < .005 && Math.abs(m.storm - 1164 / 3780) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
       const near = await p.evaluate(() => {
-        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.dials), #vs .dials p'); let least = 1e9, cut = 0;
+        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.dials, .grow), #vs .dials p, #vs .grow p'); let least = 1e9, cut = 0;
         for (let a = 0; a < 360; a += 5) for (const b of [0, 8, 90, 180]) {
           points.forEach((q, i) => { const g = (a + i * b) * Math.PI / 180; q.x = innerWidth / 2 + Math.cos(g) * 3000; q.y = innerHeight / 2 + Math.sin(g) * 3000; }); screenUi.draw(run, dt, points);
           const m = R('#vs .mark'); if (m.length !== 2) cut++; m.push(...fixed); for (let i = 0; i < 2; i++) { const r = m[i]; if (r.x < 12 || r.y < 0 || r.right > innerWidth - 12 || r.bottom > innerHeight - 12) cut++; for (let j = i + 1; j < m.length; j++) { const o = m[j]; least = Math.min(least, Math.hypot(Math.max(0, r.x - o.right, o.x - r.right), Math.max(0, r.y - o.bottom, o.y - r.bottom))); } }
@@ -60,7 +65,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
         held = false; return { least, cut };
       });
       check(near.least >= 4 && !near.cut, `${name}: island arrows all the way round keep ${near.least.toFixed(0)} px clear, ${near.cut} cut off`);
-      for (const s of ['choice', 'sunk', 'won']) {
+      for (const s of ['choice', 'level', 'trade', 'curse', 'sunk', 'won']) {
         await state(p, SCENE[s]); await sleep(60);
         const f = await p.evaluate(() => { const v = document.querySelector('#vs .veil'), r = v.querySelector('.panel').getBoundingClientRect(), b = Math.min(...[...v.querySelectorAll('button')].map(b => b.offsetHeight)); return { fits: v.scrollHeight <= v.clientHeight && v.scrollWidth <= v.clientWidth && r.x >= 0 && r.y >= 0, h: r.height, b }; });
         check(f.fits && f.b >= 44, `${name}: ${s} fits, ${f.h.toFixed(0)} px high, buttons ${f.b}`);

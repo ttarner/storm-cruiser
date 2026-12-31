@@ -1,79 +1,40 @@
-// Checks the route in game/route.js on the real sea bed: depth, clearance, rings, detours and tentacle spots. The first run
-// opens the page once (about 10 s) and keeps the heights in tools/out; after that it takes about a second.
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { open, OUT, page } = require('./lib');
-let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t); if (!ok) bad++; };
-const html = fs.readFileSync(page, 'utf8'), wgsl = html.match(/id="wgsl-land">([\s\S]*?)<\/script>/)[1];
-const X0 = -190, Z0 = -511, NX = 460, NZ = 1022, SEA = 7, DEEP = 2.5;       // DEEP: 1.45 m of keel plus room for a wave trough
-const KEEL = [[3.7, .25], [1.2, 1.45], [-.4, 1.45], [-3.6, .75]];          // where the yacht can touch, from drive() in index.html
-const TENT = 6, FREE = 14, HULL = 1.6;                                     // a tentacle blocks 6 m round its spot; free water it must leave
-const bed = async () => {
-  const f = path.join(OUT, `ground-${crypto.createHash('sha1').update(wgsl + X0 + Z0 + NX + NZ).digest('hex').slice(0, 10)}.bin`);
-  if (!fs.existsSync(f)) {
-    const o = await open({ width: 200, height: 150, qa: { manual: true } });
-    try {
-      await o.p.waitForFunction(() => __qa.ground, null, { timeout: 90000, polling: 200 });
-      const s = await o.p.evaluate(([x0, z0, nx, nz]) => { const h = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = __qa.ground(x0 + i, z0 + j); const b = new Uint8Array(h.buffer); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); }, [X0, Z0, NX, NZ]);
-      fs.writeFileSync(f, Buffer.from(s, 'base64'));
-    } finally { await o.close(); }
-  }
-  const b = fs.readFileSync(f), H = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-  return (x, z) => { const u = x - X0, v = z - Z0, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return -30; const a = u - i, c = v - j, o = j * NX + i; return (H[o] * (1 - a) + H[o + 1] * a) * (1 - c) + (H[o + NX] * (1 - a) + H[o + NX + 1] * a) * c; };
-};
+// Checks the routes that game/route.js makes, over many seeds, without a browser: order, room, depth, detours, tentacles and finds.
+// The land is a copy in JavaScript of wgsl-land in index.html (its noise is not bit for bit the same, so shores differ in detail, not in size). tools/land.js checks the real thing.
+//   node tools/route.js [seeds]      node tools/route.js show SEED
+const path = require('path'), { pathToFileURL } = require('url'), load = f => import(pathToFileURL(path.join(__dirname, '../game', f)).href);
+let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t); if (!ok) bad++; }, mid = a => [...a].sort((p, q) => p - q)[a.length >> 1];
+const fr = v => v - Math.floor(v), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const h2 = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), q = t => t * t * t * (t * (t * 6 - 15) + 10), u = q(x - i), v = q(y - j); return mix(mix(h2(i, j), h2(i + 1, j), u), mix(h2(i, j + 1), h2(i + 1, j + 1), u), v); };
+const fbm = (x, y, n) => { let a = .5, s = 0; for (let i = 0; i < n; i++) { s += a * vn(x, y); [x, y] = [1.6 * x - 1.2 * y + 7.3, 1.2 * x + 1.6 * y + 7.3]; a *= .5; } return s / (1 - a); };
+const depth = (I, px, pz) => { const c = Math.cos(I.seed), s = Math.sin(I.seed), qx = px - I.x, qz = pz - I.z, x = (Math.hypot(qx * c - qz * s, (qx * s + qz * c) * 1.35) / I.r - 1 + (fbm(px / (I.r * .62) + I.seed, pz / (I.r * .62) + I.seed, 5) - .5) * .75) * I.r, o = Math.max(x, 0); return o ? -(-o * .075 - o * o * .003 + (fbm(px / 9, pz / 9, 3) - .5) * step(3, 20, o) * 1.4) : -1; };
+
 (async () => {
-  const load = f => import('data:text/javascript;base64,' + fs.readFileSync(path.join(__dirname, '../game', f)).toString('base64')), { ROUTE: R, alongOf, acrossOf, place } = await load('route.js'), { STORM, stormSpeed } = await load('storm.js'), STAY = 2; // STAY: RING.stay in run.js
-  const ground = await bed(), depth = (l, a) => -ground(...place(l, a)), isl = R.islands.map(i => ({ ...i, along: alongOf(i.x, i.z), across: acrossOf(i.x, i.z) }));
-  const touches = (x, z, h, spare = 0) => KEEL.some(([a, d]) => ground(x + a * Math.cos(h), z + a * Math.sin(h)) > -(d + spare));
+  const { ROUTE, makeRoute, alongOf, acrossOf, place, shoreOf, deepOf, landOf, partAt } = await load('route.js'), { routeOf, RING } = await load('run.js'), { TENTACLE, SHIP } = await load('enemies.js'), V = ROUTE.vref, far = (a, b) => Math.hypot(a.along - b.along, a.across - b.across);
+  if (process.argv[2] === 'show') { const r = routeOf(+process.argv[3] || 1); console.table([...r.islands, ...r.obstacles.map(o => ({ id: '-', ...o })), ...r.tentacles.map(o => ({ id: 'tentacle', ...o })), ...r.loot].map(({ id, kind, along, across, r, ring }) => ({ id, kind, along, across, r, ring })).sort((a, b) => a.along - b.along)); return; }
+  const n = +process.argv[2] || 1000, routes = Array.from({ length: n }, (_, s) => routeOf(s)), all = f => routes.every(f), most = f => Math.max(...routes.map(f)), least = f => Math.min(...routes.map(f));
+  console.log(`\n${n} routes, ${ROUTE.length} m at ${V} m/s`);
+  check(JSON.stringify(routeOf(5)) === JSON.stringify(routeOf(5)) && new Set(routes.map(r => JSON.stringify(r.islands))).size === n, 'the same seed gives the same route, and every seed another');
+  check(all(r => [...r.islands, ...r.obstacles, ...r.tentacles, ...r.loot].every(o => Math.abs(alongOf(o.x, o.z) - o.along) < 1e-6 && Math.abs(acrossOf(o.x, o.z) - o.across) < 1e-6)), 'places agree with the lane');
+  const count = (r, k) => r.islands.filter(i => i.kind === k).length, special = r => r.islands;
+  check(all(r => r.islands.length === 7 && count(r, 'yard') === 2 && count(r, 'cursed') === 1 && count(r, 'merchant') <= 1 && count(r, 'shards') >= 3), `7 special islands: 2 shipyards, 1 cursed, ${(routes.reduce((s, r) => s + count(r, 'merchant'), 0) / n * 100).toFixed(0)}% with a merchant, the rest shards`);
+  check(all(r => r.islands.find(i => i.kind === 'yard').along < ROUTE.length / 2 && r.islands[0].kind === 'shards' && r.islands[0].along < ROUTE.length / 3), 'a shipyard in the first half, shards in the first third');
+  let gap = 1e9, pairs = 0; for (const r of routes) for (let i = 1; i < 7; i++) { const a = r.islands[i - 1], b = r.islands[i], d = b.along - a.along; if (d < 60 && a.across * b.across < 0) pairs++; else gap = Math.min(gap, d); }
+  check(gap >= 30 * V && pairs === n, `special islands are ${(gap / V).toFixed(0)} s apart or more, and each route has one choice between two`);
+  const clear = least(r => Math.min(...[...r.islands, ...r.obstacles].map(i => Math.abs(i.across) - deepOf(i.r)))); check(clear >= 12, `the straight way is free and deep, ${clear.toFixed(0)} m to each side at least`);
+  check(all(r => r.islands.every(i => Math.abs(i.across) - i.ring >= 14)), 'no ring is claimed by sailing straight'); check(all(r => landOf(r).every(i => i.x > -200 && i.x < 270)), 'all land lies in the corridor'); check(all(r => r.obstacles.every(o => r.islands.every(i => far(o, i) >= i.ring + shoreOf(o.r)))), 'plain islands stay out of the rings');
+  const side = r => r.islands.map(i => 2 * (Math.hypot(80, Math.abs(i.across) - i.ring + 6) - 80) / V), cost = routes.flatMap(side).sort((a, b) => a - b); console.log(`        a detour costs ${cost[0].toFixed(0)} to ${cost.at(-1).toFixed(0)} s, ${mid(cost).toFixed(0)} in the middle; ${least(r => r.obstacles.length)} to ${most(r => r.obstacles.length)} plain islands, ${least(r => r.tentacles.length)} to ${most(r => r.tentacles.length)} tentacles, ${least(r => r.loot.length)} to ${most(r => r.loot.length)} finds`);
+  const near = least(r => { let g = 1e9; for (const a of r.tentacles) for (const b of r.tentacles) if (a !== b) g = Math.min(g, far(a, b)); return g; }); check(near > 2 * (TENTACLE.r + SHIP.beam) + 20, `no two tentacles close the way: ${near.toFixed(0)} m apart at least`);
+  check(all(r => r.tentacles.every((t, i) => !i || t.along >= r.tentacles[i - 1].along)), 'tentacles are listed in order'); check(all(r => r.loot.every(l => Math.abs(l.across) >= 18 && r.tentacles.every(t => far(t, l) >= 18))), 'finds lie off the straight line and away from tentacles');
+  let empty = 0; for (const r of routes) { const at = [0, ...[...r.islands, ...r.tentacles, ...r.loot].map(o => o.along), ROUTE.length].sort((a, b) => a - b); for (let i = 1; i < at.length; i++) empty = Math.max(empty, at[i] - at[i - 1]); } check(empty / V <= 40, `never more than ${(empty / V).toFixed(0)} s without something to see, choose or avoid`);
+  check(partAt(ROUTE, 0).every > 0 && partAt(ROUTE, ROUTE.length * .5).every === 0 && partAt(ROUTE, 9e9) === ROUTE.parts.at(-1), 'the rhythm has a part for every place');
 
-  console.log('\nLane');
-  let low = 99, shore = 999, where = ''; for (let l = 0; l <= R.length; l++) { low = Math.min(low, depth(l, 0)); for (let a = -80; a <= 80; a++) if (depth(l, a) < 0 && Math.abs(a) < shore) { shore = Math.abs(a); where = `${l} m along, ${a < 0 ? 'left' : 'right'}`; } }
-  check(alongOf(...place(R.length, 0)) === R.length && R.vref === SEA && acrossOf(...place(5, 7)) === 7 && R.start.h === -Math.PI / 2, `${R.length} m long at ${SEA} m/s, and the helpers agree with each other`);
-  check(low > DEEP, `never grounds: at least ${low.toFixed(1)} m of water`); check(shore >= 25, `nearest shore is ${shore} m away (${where})`);
-
-  console.log('\nRings');
-  for (const i of isl) {
-    const side = -Math.sign(i.across), edge = Math.abs(i.across) - i.ring; let min = 99, deep = 0;
-    for (let d = -45; d <= 45; d++) { const g = d * Math.PI / 180, at = r => depth(i.along + r * Math.sin(g), i.across + side * r * Math.cos(g)); min = Math.min(min, at(i.ring)); for (let r = i.ring; r > 0; r -= .5) if (at(r) < DEEP) { deep = Math.max(deep, r); break; } }
-    const band = i.ring - deep, chord = 2 * Math.sqrt(i.ring ** 2 - (i.ring - band / 2) ** 2);
-    check(min > DEEP, `${i.id}: at least ${min.toFixed(1)} m of water at the edge on the lane side; ${band.toFixed(1)} m of deep water inside it`);
-    check(chord / SEA > STAY + 1, `${i.id}: a straight pass halfway into that water stays ${(chord / SEA).toFixed(1)} s`);
-    check(edge >= 8, `${i.id}: the ring starts ${edge} m from the lane, so it is never claimed by sailing straight`);
-    check(Math.abs(i.across) + i.ring <= R.half, `${i.id}: inside the corridor`);
+  console.log('\nDepth round the islands'); let wide = 0, thin = 9e9, dry = 0, seen = 0;
+  for (const r of routes.slice(0, 60)) for (const I of landOf(r)) {
+    seen++; const isl = r.islands.find(i => i.x === I.x && i.z === I.z); let last = 0; for (let k = 0; k < 40; k++) { const g = k / 40 * Math.PI * 2; for (let d = I.r * 1.5 + 30; d > 0; d -= 1) if (depth(I, I.x + Math.cos(g) * d, I.z + Math.sin(g) * d) < 2.3) { last = Math.max(last, d - deepOf(I.r)); if (isl && Math.abs(Math.cos(g) - -Math.sign(isl.across)) < .3) thin = Math.min(thin, isl.ring - d); break; } } wide = Math.max(wide, last);
+    if (depth(I, I.x, I.z) > 0) dry++;
   }
-
-  // A plain helmsman at a steady pace who cannot turn tighter than 12 m: steers for the next point and round tentacles.
-  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, turn = d => Math.atan2(Math.sin(d), Math.cos(d));
-  const voyage = (ids, early, s) => {
-    let [x, z] = place(0, s.a), h = R.start.h + s.h, t = 0; const dt = .05, stay = {}, todo = [], out = { ground: 0, close: 99, back: 0 };
-    for (const i of isl.filter(i => ids.includes(i.id))) { const aim = i.across - Math.sign(i.across) * (i.ring - 5), off = Math.abs(aim); if (!early) todo.push([i.along - off - 10, 0]); todo.push([i.along - 6, aim, i.id]); if (!early) todo.push([i.along + off + 10, 0]); }
-    todo.push([R.length + 60, 0]);
-    while (alongOf(x, z) < R.length && t < 600) {
-      const l = alongOf(x, z), a = acrossOf(x, z); while (todo.length > 1 && (todo[0][2] ? stay[todo[0][2]] >= STAY : l > todo[0][0] - 8)) todo.shift();
-      const [tl, ta, id] = todo[0]; let gl = tl, ga = ta; if (id && Math.hypot(tl - l, ta - a) < 14) gl = l + 25;                                    // inside: run on past the island
-      if (!id) gl = Math.min(tl, Math.max(l + 25, l + Math.abs(a - ta)));                                                                           // back to the lane at up to 45 degrees
-      let want = Math.atan2(-(gl - l), ga - a);
-      for (const k of R.tentacles) { const [kx, kz] = place(k.along, k.across), dx = kx - x, dz = kz - z, D = Math.hypot(dx, dz), e = turn(want - Math.atan2(dz, dx)), clear = Math.asin(Math.min(1, 11 / Math.max(D, 11))); if (D < 60 && Math.abs(e) < clear) want += (e < 0 ? -1 : 1) * (clear - Math.abs(e)); out.close = Math.min(out.close, D); }
-      h += Math.max(-1, Math.min(1, turn(want - h) / .2)) * SEA / 12 * dt; x += SEA * Math.cos(h) * dt; z += SEA * Math.sin(h) * dt; t += dt;
-      if (touches(x, z, h, .4)) out.ground++; for (const i of isl) if (Math.hypot(x - i.x, z - i.z) < i.ring) stay[i.id] = (stay[i.id] || 0) + dt;
-    }
-    return { ...out, t, stay, end: Math.abs(acrossOf(x, z)) };
-  };
-  const spare = (() => { let s = STORM.from, t = 0; for (; s < R.length; t += .01) s += stormSpeed(t, SEA) * .01; return t - R.length / SEA; })();
-  console.log(`\nDetours at ${SEA} m/s, 10 starts each; ${spare.toFixed(0)} s to spare before the storm reaches the finish`);
-  const starts = [...Array(10)].map(() => ({ a: rnd() * 16 - 8, h: rnd() * .8 - .4 })), base = starts.map(s => voyage([], true, s));
-  check(base.every(b => !b.ground && !b.stay.repair && !b.stay.spell && b.close > TENT + HULL), `straight on: no visit by accident, nothing touched, ${(base.reduce((s, b) => s + b.t, 0) / 10).toFixed(0)} s`);
-  for (const ids of [['repair'], ['spell'], ['repair', 'spell']]) for (const early of [true, false]) {
-    const v = starts.map(s => voyage(ids, early, s)), good = v.filter(o => !o.ground && o.end < 10 && ids.every(i => o.stay[i] >= STAY) && o.close > TENT + HULL), extra = v.map((o, i) => o.t - base[i].t);
-    check(good.length === 10, `${ids.join(' and ')}, ${early ? 'aimed for early' : 'turning off at 45 degrees'}: ${good.length} of 10 visit and return, ${Math.min(...extra).toFixed(1)} to ${Math.max(...extra).toFixed(1)} s extra`);
-  }
-
-  console.log('\nTentacles'); const K = R.tentacles;
-  check(K.length >= 6 && K.length <= 10 && K.every(k => k.along > 80 + TENT), `${K.length} spots, none in the first 80 m`);
-  const room = (k, side) => { let n = 0; for (let a = k.across + side * TENT; Math.abs(a) < R.half; a += side * .5) { if (depth(k.along, a) < DEEP || K.some(o => o !== k && Math.hypot(o.along - k.along, o.across - a) < TENT)) break; n += .5; } return n; };
-  for (const k of K) { const l = room(k, -1), r = room(k, 1); check(Math.max(l, r) >= FREE && depth(k.along, k.across) > DEEP, `${k.along} m along, ${k.across} across: ${l} m free on the left, ${r} on the right, ${depth(k.along, k.across).toFixed(1)} m deep`); }
-  // can a 14 m wide passage be followed all the way, without leaving what an upright phone shows (23 m each side of the lane)?
-  let open1 = new Set([...Array(47)].map((_, i) => i - 23)); const free = (l, a) => Math.abs(a) <= 23 && depth(l, a - 7) > DEEP && depth(l, a + 7) > DEEP && K.every(k => Math.hypot(k.along - l, k.across - a) > TENT + FREE / 2);
-  let shut = 0; for (let l = 0; l <= R.length && !shut; l += 2) { const n = new Set(); for (const a of open1) for (const d of [-1, 0, 1]) if (free(l, a + d)) n.add(a + d); open1 = n; if (!n.size) shut = l; }
-  check(!shut, shut ? `the lane closes at ${shut} m` : 'a 14 m wide way stays open along the lane, inside one upright phone screen');
-  let pair = 999; K.forEach((k, i) => K.slice(i + 1).forEach(o => { pair = Math.min(pair, Math.hypot(k.along - o.along, k.across - o.across)); })); check(pair >= 2 * TENT + 2 * FREE, `no two spots work as a pair: ${pair.toFixed(0)} m apart at least`);
-  process.exit(bad ? 1 : 0);
-})().catch(e => { console.error(e.message); process.exit(1); });
+  check(wide <= 1, `on ${seen} islands no shallows reach further than route.js expects (${wide.toFixed(1)} m past it at most)`); check(!dry, 'each has land in its middle');
+  const chord = 2 * Math.sqrt(40 ** 2 - (40 - thin / 2) ** 2); check(thin >= 4 && chord / V > RING.stay, `at least ${thin.toFixed(0)} m of deep water inside each ring on the side of the lane`);
+  void place; void special; void makeRoute; console.log(bad ? `\n${bad} checks failed` : '\nAll good'); process.exit(bad ? 1 : 0);
+})();

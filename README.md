@@ -48,13 +48,18 @@ If it runs slowly, pick a lower quality under Graphics.
 
 ## The voyage
 
-Sail to the goal before the storm behind you catches up. Longboats and tentacles stand in the way, and two islands off the straight line repair your ship or offer a new spell, if you dare to turn aside.
+A storm chases you along a route that is different every time, and a ghost ship waits at its end. A voyage lasts 10 to 15 minutes.
+
+- **Longboats, tentacles and ghost galleons** give experience when you sink them. Each level offers three cards: a new skill, or an improvement.
+- **Islands** lie off the straight line. Shard islands give shards to carry to the end, shipyards repair the hull, a merchant trades for shards, and the cursed island gives power at a price. Stay in the ring for two seconds.
+- **Crates, barrels and charms** float on the way: shards, a little hull, skills ready sooner.
+- **Red marks on the water** show where a blow will land. Get out of them, or dodge.
 
 | | Keyboard | Phone |
 |---|---|---|
 | Steer | A, D or the arrow keys | The helm |
 | Slow down | S | Pull the helm well back |
-| Spells | J, K | The two round buttons |
+| Skills | J, K | The two round buttons |
 | Dodge | Space | The large round button |
 | Pause menu | P or Esc | The pause button |
 

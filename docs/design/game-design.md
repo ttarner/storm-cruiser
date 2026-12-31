@@ -6,7 +6,7 @@ How a voyage plays, with starting numbers. Status words are explained in [concep
 
 1. Choose a ship and set sail.
 2. Advance at your own pace while enemies arrive in waves.
-3. Turn aside to islands for spells, repairs and power. Each detour costs time.
+3. Turn aside to islands for shards, repairs, trade and power. Each detour costs time.
 4. Fight the boss at the end of the route.
 5. **Proposed:** after a win, choose the next route from two or three.
 6. When the ship sinks, return to the harbour with your shards and go again.
@@ -36,14 +36,14 @@ Sail speeds come from `node tools/physics.js`.
 | Value | Start | Range | Too low | Too high |
 | --- | --- | --- | --- | --- |
 | Route length | 540 boat-seconds | 420 to 660 | No room for choices | Too long for a phone |
-| Storm start, behind the ship | 60 boat-seconds | 30 to 90 | Panic at once | No threat for minutes |
-| Storm speed at the start | 0.65 `Vref` | 0.5 to 0.8 | No pressure | Nobody visits islands |
-| Storm speed after 12 minutes | 0.95 `Vref`, rising evenly | 0.85 to 1.0 | The end is slack | Mistakes cannot be recovered |
+| Storm start, behind the ship | 18 boat-seconds (130 m) | 10 to 60 | Panic at once | No threat for minutes |
+| Storm speed at the start | 0.86 `Vref` | 0.7 to 0.95 | No pressure | Nobody visits islands |
+| Storm speed after 8 minutes | 0.97 `Vref`, rising evenly | 0.85 to 1.0 | The end is slack | Mistakes cannot be recovered |
 | Hull damage inside the storm | 4 a second | 2 to 8 | Ignored | Instant loss |
 
-With these values a ship at `Vref` reaches the goal in 9 minutes and the storm in 12 minutes 26 seconds. That leaves about **205 seconds to spend on detours**, or roughly five islands at 40 seconds each. A boss of 2 to 3 minutes keeps a voyage inside 10 to 15 minutes.
+With these values a ship at `Vref` reaches the end of the route in 9 minutes with the storm about 45 seconds behind. Automatic players who visit every island arrive with 10 to 20 seconds left. The fight with the boss takes about a minute and a half more. Check with `node tools/run.js`.
 
-**Proposed:** at the boss the storm stops and closes round the arena, so the fight is not lost to the clock.
+**Built, Proposed:** at the boss the storm stops and closes round the arena, so the fight is not lost to the clock.
 
 ## Moving and dodging
 
@@ -92,16 +92,18 @@ Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, ran
 
 ## Growing during a voyage (Agreed)
 
-1. Beaten enemies leave experience.
-2. Each level offers one of three upgrades **for spells and attacks you already have**.
-3. **New spells are found only on islands.**
-4. When the slots are full, the player chooses which spell to replace, and loses the upgrades on the old one. Keeping the old spell is always allowed.
+1. Beaten enemies give experience. A boat that breaks itself on the ship gives none.
+2. Each level offers three cards and the player takes one: a **new skill** or an improvement for what the ship already has.
+3. **Experience unlocks skills, islands do not.** Islands give **shards**, to be carried to the end of the voyage.
+4. A voyage starts with one skill, rogue wave, and an empty slot. When both slots are full, the player chooses which skill to replace, and loses its improvements. Keeping the old one is always allowed.
 
-Rule 3 is what makes a detour worth the risk. Do not add new spells to the level-up choices.
+**Proposed:** a level needs `8 + 7 × (level − 1)` experience. Aim for 8 to 10 levels in a voyage. The game pauses while the player chooses.
 
-**Proposed:** a level needs `8 + 6 × (level − 1)` experience, so level 8 takes 182 in total and level 10 takes 288. Aim for 8 to 10 levels in a voyage. The game pauses while the player chooses.
+Improvements should change what a skill does, not only its numbers. The list is `CARDS` in `game/growth.js`, its words are in `game/screen.js`.
 
-Upgrades should change what a spell does, not only its numbers. Examples: the rogue wave leaves a calm lane behind it; chain lightning also strikes the water and slows ships; the water shield bursts when it breaks.
+**Shards (Agreed: carried to the end of the voyage).** 12 on a shard island, 3 in a crate. Proposed: they count only when the ghost ship is sunk, and are lost with the ship. They can also be spent on the way: a merchant repairs 40 hull for 8 or sells three cards for 12. What they buy between voyages belongs to M3.
+
+**Curses (Proposed).** The cursed island offers two of three, for the whole voyage: 40% more damage for 25 hull; skills 30% sooner for blows 20% harder; shards twice for a storm 5% faster.
 
 ## Enemies
 
@@ -110,11 +112,13 @@ Upgrades should change what a spell does, not only its numbers. Examples: the ro
 | Enemy | Family | Behaviour | Hull | Damage | Speed | Experience |
 | --- | --- | --- | --- | --- | --- | --- |
 | Damned longboats | Ship | Come in groups of 4 to 6, straight at you | 15 | 10 on contact | 0.9 `Vref` | 1 |
-| Ghost galleon | Ship | Keeps its distance, fires broadsides | 90 | 5 a ball, 5 balls | 0.6 `Vref` | 8 |
+| Ghost galleon | Ship | Keeps its distance, fires broadsides | 100 | 4 a ball, 5 balls | 0.6 `Vref` | 8 |
 | Rammer | Ship | Takes aim for 1.2 s, then charges in a line | 50 | 20 | 1.8 `Vref` in a charge | 4 |
 | Predator pack | Monster | Circles, then bites the sides | 12 each, 5 in a pack | 5 a bite | 1.2 `Vref` | 1 each |
 | Tentacles | Monster | Rise from a shadow and block the way | 40 | 12 | Fixed | 3 |
 | Sea serpent | Monster | Dives and comes up ahead of you | 120 | 18 | 1.1 `Vref` | 10 |
+
+Hull grows along the route: `toughAt` in `game/route.js` multiplies it by 1 at the start and 3.8 at the end, because the player's damage grows too.
 
 Rules for fairness (Proposed):
 
@@ -134,13 +138,15 @@ Rules for fairness (Proposed):
 | 3 | Leviathan | Dives, surfaces, fills much of the screen | Position and spell timing |
 | 4 | The storm | Takes a face and strikes from every side | Everything learned so far |
 
+**The ghost ship as built (Proposed).** 4,600 hull, in an arena 190 m across. It circles the player and fires 7 balls. It braces and charges along a marked road. After a third of its hull is gone it also throws rings of shot with two ways out, and calls longboats; after two thirds everything comes faster. Every attack is shown on the water at least 1.1 s before. In the arena the wind is always behind the player, so that the ship can turn anywhere.
+
 The storm cannot be fought before the last route. Until then it can only be outrun.
 
 ## Between voyages (Agreed)
 
-Sinking loses the voyage's spells and levels. **Shards** recovered from wrecks are kept and spent at the harbour.
+Sinking loses the voyage's skills and levels. **Shards** brought to the end of a voyage are spent at the harbour. **Open:** whether some are kept when the ship sinks.
 
-- **Mostly unlocks:** ships, spells that can then appear on islands, new kinds of island.
+- **Mostly unlocks:** ships, skills that can then appear on the cards, new kinds of island.
 - **A few small permanent upgrades,** such as a little more hull. Players should win because they got better, not because they played longer.
 
 **Proposed:** all permanent upgrades together never add more than 20% hull or 10% damage. A first voyage earns enough for one unlock.

@@ -45,13 +45,13 @@ The CPU only knows the wave height at nine probe points, all used by the buoy, t
 
 ### 3. Run state
 
-One plain object holds the whole voyage, separate from `K` (the boat) and `S` (the weather):
+One plain object holds the whole voyage, separate from `K` (the boat) and `S` (the weather). In short (the full shape is in [voyage-code.md](voyage-code.md)):
 
 ```js
-run = { v: 1, seed, route, ship, t, along, storm, hull, xp, level, spells: [], upgrades: [], shards, phase }
+run = { v: 2, seed, ship, t, along, storm, hull, xp, level, spells: [], up: {}, shards, boss, phase }
 ```
 
-`phase` is one of `sailing`, `choosing`, `boss`, `sunk`, `won`. A pure `runStep(run, input, dt, rnd)` advances it. It must survive a pause, a hidden tab and a change of quality. Fixed steps of 1/60 s keep fights the same at any frame rate.
+`phase` is one of `sailing`, `choosing`, `sunk`, `won`. A pure `runStep(run, input, dt, rnd, route)` advances it. It must survive a pause, a hidden tab and a change of quality. Fixed steps of 1/60 s keep fights the same at any frame rate.
 
 ### 4. Saving
 

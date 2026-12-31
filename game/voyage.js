@@ -1,19 +1,21 @@
 // Joins the rules, the drawing, the screen and the boat of index.html into a playable voyage. Everything it changes in the page it gives back, and nothing is stored.
-import { ROUTE } from './route.js';
-import { newRun, runStep, makeRnd, STEP } from './run.js';
+import { ROUTE, place, landOf } from './route.js';
+import { newRun, runStep, makeRnd, routeOf, STEP } from './run.js';
+import { SPELLS } from './spells.js';
 import { createScene } from './scene.js';
 import { createScreen } from './screen.js';
 
 const TALL = 100, AHEAD = 28, EASE = .25, LEVEL = .5, SINK = 3;            // metres of view height; how far ahead of the ship the camera looks, which puts her a third from the bottom; seconds the camera takes to follow; its height; seconds to go down
+const SEEN = 460, DOCK = 12;                                               // metres at which an island gets its arrow; how near a floating market lets her come
 const WEATHER = 'Trade wind', GUST = 17, MOST = 12, SAILS = 4;             // a throw in metres, as in magic.gust; most steps in one frame; what the sails give through the water, in m/s: magic carries her the rest of the way to vref
 
 export function createVoyage(host, ui) {
   const { T, K, camera, magic, wind, aim } = host, QA = window.__qa || {}, root = document.documentElement;
   const scene = createScene(host), screen = createScreen(ui, { again: () => begin(), leave: () => leave(), pause: () => host.pause() });
-  const act = { x: 0, z: 0, h: 0, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null }, points = ROUTE.islands.map(i => ({ id: i.id, x: 0, y: 0, on: false, metres: 0 })), v = new T.Vector3();
+  const act = { x: 0, z: 0, h: 0, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null }, points = [], v = new T.Vector3();
   const slope = Math.asin(1 / Math.sqrt(3)), sin = Math.sin(slope), cos = Math.cos(slope);                                      // as in the isometric view, but looking along the lane
   const read = { knots: 0, wind: 0, from: '', turn: 0 };                      // speed over the ground and the wind where she is, as in free sailing
-  let on = false, run = null, rnd = null, acc = 0, over = 0, first = 0, last = 0, drawn = 0, took = 0, most = 0, told = '', cx = 0, cz = 0, saved = null;
+  let on = false, run = null, route = ROUTE, raising = 0, tries = 0, seaTo = 0, helm = 0, rnd = null, acc = 0, over = 0, first = 0, last = 0, drawn = 0, took = 0, most = 0, told = '', cx = 0, cz = 0, saved = null;
 
   // for the pause menu: true frames, and what the game's own work costs, over stretches of ten seconds without a pause
   function count(now, ms) {
@@ -24,8 +26,14 @@ export function createVoyage(host, ui) {
     told = `${Math.round((drawn - 1) * 1000 / (last - first))} frames a second, resolution ${Math.round(host.resolution * 100)}%\nGame rules and drawing ${(took / drawn).toFixed(1)} ms, up to ${most} enemies`;
   }
   function facts() { if (last - first > 3e3) tell(); drawn = took = most = 0; return told; }
+  // upright, a phone shows 23 m to each side: near a special island the view leans over to show what stands on it, and keeps the ship on the screen
+  function lean() {
+    if (!run || run.boss) return 0; const half = TALL / 2 * camera.aspect; let far = 75, to = 0;
+    for (const o of route.islands) { const dx = o.x - K.x, d = Math.hypot(dx, o.z - K.z); if (d < far) { far = d; to = Math.sign(dx) * Math.max(0, Math.min(Math.abs(dx) - half + 11, half - 8)); } }
+    return to * T.MathUtils.smoothstep(75 - far, 0, 25);
+  }
   function look(k) {
-    cx += (K.x - cx) * k; cz += (K.z - cz) * k; const d = TALL / (2 * Math.tan(camera.fov * Math.PI / 360));
+    cx += (K.x + lean() - cx) * k; cz += (K.z - cz) * k; const d = TALL / (2 * Math.tan(camera.fov * Math.PI / 360));
     aim.set(cx, LEVEL, cz - AHEAD); camera.position.set(cx, LEVEL + d * sin, cz - AHEAD + d * cos); camera.lookAt(aim); camera.updateMatrixWorld();
   }
   // the side to be thrown to, -1 port or 1 starboard: the way the helm is held, or else the side with more room
@@ -34,7 +42,7 @@ export function createVoyage(host, ui) {
     const room = s => {
       let r = -Math.abs(K.x + px * s * GUST - ROUTE.start.x) * .02;                                                         // all else equal, towards the lane
       for (const d of [6, 12, GUST, GUST + 6]) if (host.groundAt(K.x + px * s * d, K.z + pz * s * d) > -2.5) r -= 20;
-      for (const f of run.foes) { const dx = f.x - K.x, dz = f.z - K.z, out = (dx * px + dz * pz) * s, along = dx * pz - dz * px; if (out > 0 && Math.abs(along) < 22) r -= Math.max(0, 1 - out / 40) * (f.kind === 'tentacle' ? 6 : 2); }
+      for (const f of run.foes) { const dx = f.x - K.x, dz = f.z - K.z, out = (dx * px + dz * pz) * s, along = dx * pz - dz * px; if (out > 0 && Math.abs(along) < 22) r -= Math.max(0, 1 - out / 40) * (f.kind === 'longboat' ? 2 : 6); }
       return r;
     };
     return room(1) >= room(-1) ? 1 : -1;
@@ -42,48 +50,67 @@ export function createVoyage(host, ui) {
   function step() {
     const i = screen.input(), was = run.phase; if (was !== 'sailing' && was !== 'choosing') return;
     act.x = K.x; act.z = K.z; act.h = K.h; act.vx = K.vx * magic.boost; act.vz = K.vz * magic.boost; act.u = K.u * magic.boost; act.aground = !!K.aground; act.cast = i.cast; act.pick = i.pick; act.dodge = i.dodge ? side() : 0;
-    runStep(run, act, STEP, rnd);
-    for (const e of run.events) { if (e.type === 'dodge') magic.gust(e.side); scene.event(e); }
+    runStep(run, act, STEP, rnd, route);
+    for (const e of run.events) { if (e.type === 'dodge') magic.gust(e.side); scene.event(e); screen.event(e); if (e.type === 'boss') { seaTo = wind.sea; helm = K.h; } }
     if (run.phase === was) return;
     host.still = run.phase === 'choosing'; drawn = took = most = 0; if (run.phase === 'won' || run.phase === 'sunk') { over = 0; magic.idle = true; magic.pace = 0; }
   }
+  // what the magic does to her: the cursed wind drives her faster, and round the ghost ship the wind is always behind her, so that she can turn anywhere
+  function drive(dt) {
+    magic.boost = ROUTE.vref / SAILS * (run.wind.left > 0 ? SPELLS.wind.faster : 1);
+    if (run.boss && run.phase === 'sailing') { const d = Math.atan2(Math.sin(K.h - helm), Math.cos(K.h - helm)); helm += d * Math.min(1, dt * 4); magic.wind = helm; wind.sea = seaTo; }      // the waves keep their course: turning them round with her would cost a new sea each frame
+    for (const i of route.islands) if (i.kind === 'merchant') { const dx = K.x - i.x, dz = K.z - i.z, d = Math.hypot(dx, dz) || 1; if (d < DOCK) { K.x = i.x + dx / d * DOCK; K.z = i.z + dz / d * DOCK; } }
+  }
+  // arrows: the islands still ahead, and the ghost ship
+  function aims() {
+    const w = innerWidth, h = w / camera.aspect; let n = 0;
+    const put = (id, kind, x, z, ring) => {
+      const p = points[n] ||= { id: '', kind: '', x: 0, y: 0, on: false, metres: 0 }, d = Math.hypot(x - K.x, z - K.z) || 1, k = Math.min(1, ring / d); n++; p.id = id; p.kind = kind; p.metres = Math.max(0, d - ring);   // to the ring, which is where it counts
+      v.set(x + (K.x - x) * k, 0, z + (K.z - z) * k).project(camera); p.on = Math.abs(v.x) < .92 && Math.abs(v.y) < .8;                                   // the near side of the ring is in view, so no arrow is needed
+      v.set(x, 0, z).project(camera); p.x = (v.x + 1) / 2 * w; p.y = (1 - v.y) / 2 * h; if (Math.abs(v.x) < .92 && Math.abs(v.y) < .8) p.on = true;
+    };
+    const busy = run.islands.some(i => i.stay > 0 && !i.done);                                                                  // inside a ring the view leans over, and another arrow would lie on the ship
+    for (let i = 0; i < run.islands.length && !busy; i++) { const o = route.islands[i], ahead = K.z - o.z; if (!run.islands[i].done && !run.boss && ahead < SEEN && ahead > -o.ring) put(o.id, o.kind, o.x, o.z, o.ring); }
+    if (run.boss) for (const f of run.foes) if (f.kind === 'ghost') put('ghost', 'skull', f.x, f.z, 8);
+    points.length = n;
+  }
   function frame(dt, now) {
+    if (raising) return;
     try {
-      const t0 = performance.now();
+      const t0 = performance.now(); if (dt) drive(dt); host.land?.follow(K.z);
       if (run.phase === 'choosing') step();                                                                                   // the sea stands still, only the answer counts
       else for (acc = Math.min(acc + dt, MOST * STEP); acc >= STEP - 1e-6 && run.phase !== 'choosing'; acc -= STEP) step();
       if (dt && run.phase === 'sunk') { over = Math.min(SINK, over + dt); const d = over / SINK; host.boat.position.y -= d * d * 13; host.boat.rotation.z += d * .35; host.boat.updateMatrixWorld(true); }
       look(1 - Math.exp(-dt / EASE)); scene.draw(run, dt, cx);
-      const w = innerWidth, h = w / camera.aspect;
-      for (let i = 0; i < points.length; i++) {
-        const p = points[i], o = ROUTE.islands[i], d = Math.hypot(o.x - K.x, o.z - K.z), k = Math.min(1, o.ring / d); p.metres = Math.max(0, d - o.ring);   // to the ring, which is where it counts
-        v.set(o.x + (K.x - o.x) * k, 0, o.z + (K.z - o.z) * k).project(camera); p.on = Math.abs(v.x) < .92 && Math.abs(v.y) < .8;                                                    // the near side of the ring is in view, so no arrow is needed
-        v.set(o.x, 0, o.z).project(camera); p.x = (v.x + 1) / 2 * w; p.y = (1 - v.y) / 2 * h; if (Math.abs(v.x) < .92 && Math.abs(v.y) < .8) p.on = true;
-      }
+      aims();
       read.knots = Math.abs(K.u * magic.boost) * 1.944; read.wind = host.windAt(K.x, K.z) * 1.944; read.from = host.windFrom(); read.turn = wind.dir * 180 / Math.PI;
       screen.draw(run, dt || (host.playing ? STEP : 0), points, read); if (dt && run.phase === 'sailing') count(now, performance.now() - t0);
     } catch (e) { leave(); throw e; }                                                                                           // never leave the player in half a voyage
   }
-  function begin() {
-    const seed = QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start;
-    run = newRun(seed, QA.spells ? { spells: QA.spells } : {}); rnd = makeRnd(seed); acc = over = drawn = took = most = 0; told = '';                             // __qa.spells is for tests: it can start with 'lightning'
-    magic.gust(0); magic.idle = false; magic.pace = SAILS; magic.boost = ROUTE.vref / SAILS; magic.wind = s.h; host.still = false; if (!host.playing) host.pause();
-    Object.assign(K, { x: s.x, z: s.z, h: s.h, vx: 0, vz: -SAILS, u: SAILS, aground: false }); host.setCraft('yacht'); K.thr = 1;
-    screen.input(); scene.reset(); look(1);
+  // a new voyage: a new route each time. The land needs a moment, and the sea waits behind a curtain
+  async function begin() {
+    const seed = QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start, mine = ++tries; raising++; screen.wait(true); host.still = true;
+    try {
+      route = routeOf(seed); await host.land?.set(landOf(route)); if (!on || mine !== tries) return;
+      run = newRun(seed, route, QA.spells ? { spells: QA.spells } : {}); rnd = makeRnd(seed); acc = over = drawn = took = most = 0; told = '';                      // __qa.spells is for tests: which skills to start with
+      magic.gust(0); magic.idle = false; magic.pace = SAILS; magic.boost = ROUTE.vref / SAILS; magic.wind = s.h; host.still = false; if (!host.playing) host.pause();
+      Object.assign(K, { x: s.x, z: s.z, h: s.h, vx: 0, vz: -SAILS, u: SAILS, aground: false }); host.setCraft('yacht'); K.thr = 1; wind.dir = wind.sea = s.h;
+      screen.input(); scene.reset(route); host.land?.follow(K.z); look(1); screen.wait(false);
+    } catch (e) { leave(); throw e; } finally { raising--; }
   }
   function start() {
     if (on) return; on = true; saved = { craft: host.craft, playing: host.playing, S: { ...host.S }, K: { ...K }, wind: { ...wind }, view: host.borrowView('iso', TALL, true) };
     try {
       root.classList.add('voyage'); host.setWeather({ ...host.presets[WEATHER], speed: 1 }); wind.dir = wind.sea = ROUTE.start.h;
-      begin(); screen.show(); host.frame = frame;
+      screen.show(); host.frame = frame; return begin();
     } catch (e) { leave(); throw e; }
   }
   function leave() {
-    if (!on) return; on = false; host.frame = null; host.still = false; magic.gust(0); magic.idle = false; magic.pace = 0; magic.boost = 1; magic.wind = null;
+    if (!on) return; on = false; host.frame = null; host.still = false; magic.gust(0); magic.idle = false; magic.pace = 0; magic.boost = 1; magic.wind = null; host.land?.free();
     screen.hide(); scene.hide(); root.classList.remove('voyage');
     Object.assign(wind, saved.wind); host.setWeather(saved.S); Object.assign(K, saved.K); host.setCraft(saved.craft); Object.assign(K, saved.K); saved.view(); host.place();      // twice: changing craft clears the helm and slows the boat
     if (host.playing !== saved.playing) host.pause(); saved = null; host.home?.();
   }
-  document.addEventListener('visibilitychange', () => { if (on && document.hidden && host.playing && run.phase === 'sailing') host.pause(); });   // nobody should come back into the middle of a fight
-  return { start, leave, begin, frame, facts, scene, act, points, snap: () => look(1), get on() { return on; }, get run() { return run; } };
+  document.addEventListener('visibilitychange', () => { if (on && document.hidden && host.playing && run?.phase === 'sailing') host.pause(); });   // nobody should come back into the middle of a fight
+  return { start, leave, begin, frame, facts, scene, act, points, snap: () => look(1), get on() { return on; }, get run() { return raising ? null : run; }, get route() { return route; } };
 }

@@ -31,7 +31,7 @@ This is a plan to agree on. Create it on the board only after the user says yes,
 
 **Goal: a full 10 to 15 minute route, different each time, ending in the ghost ship.**
 
-Long generated route, experience and one-of-three upgrades, spell slots with replacement, the ghost galleon, special islands and pickups, the ghost ship boss, `tools/run.js` and `tools/route.js`.
+Long generated route, experience that unlocks skills, one of three cards a level, two slots with replacement, shard islands, the ghost galleon, special islands and pickups, the ghost ship boss, `tools/run.js` and `tools/route.js`.
 
 ## M3. A reason to return
 

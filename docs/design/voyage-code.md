@@ -1,12 +1,13 @@
 # How the voyage code fits together
 
-For milestone M1. Rules know nothing about drawing, drawing knows nothing about rules, and free sailing never loads more than it needs.
+Rules know nothing about drawing, drawing knows nothing about rules, and free sailing never loads more than it needs.
 
 | File | Holds | May use |
 | --- | --- | --- |
-| `game/route.js` | Lane, finish, islands and rings, where danger waits | nothing |
+| `game/route.js` | The lane, and `makeRoute`, which makes islands, rings, dangers and finds from a seed | nothing |
+| `game/shapes.js`, `models.js` | Bodies as plain geometry | three.js |
 | `game/run.js` | The voyage object and `runStep`; brings the rule files together | the rule files |
-| `game/storm.js`, `enemies.js`, `spells.js` | Pure rules, one subject each | `route.js` |
+| `game/storm.js`, `enemies.js`, `boss.js`, `spells.js`, `growth.js` | Pure rules, one subject each. `growth.js`: experience, cards, islands, shards, finds | `route.js`, each other |
 | `game/fleet.js` | Many things drawn on moving water with instancing | `host` |
 | `game/trial.js` | The ship trial | `fleet.js`, `host` |
 | `game/scene.js` | Draws the voyage: foes, bolts, spells, rings, finish, storm. Knows no rules | `fleet.js`, `host` |
@@ -16,9 +17,9 @@ For milestone M1. Rules know nothing about drawing, drawing knows nothing about 
 ## Directions and units
 
 - Metres and seconds. The boat's heading `h`: ahead is `(cos h, sin h)` in x, z.
-- The lane runs north along `x = 36`, from `z = 640` to `z = -760`. So `along = 640 - z` (0 to 1400) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`. Start and finish lie outside the 1024 m terrain, in open sea 30 m deep.
+- The lane runs north along `x = 36`, from `z = 640` to `z = -3140`, and the arena lies beyond. So `along = 640 - z` (0 to 3780) and `across = x - 36`, positive to the right on the screen. The boat starts at `h = -PI / 2`. The land is a window that follows the ship, see `host.land`.
 - The wind blows from the storm to the goal, so also at angle `-PI / 2`.
-- `Vref` is 7 m/s over the ground. The storm's front is a value of `along`, starting at -90.
+- `Vref` is 7 m/s over the ground. The storm's front is a value of `along`, starting at -130.
 
 ## The voyage object
 
@@ -26,22 +27,26 @@ Plain data, no functions, so it can be copied, compared and saved later.
 
 ```js
 run = {
-  v: 1, seed, t, phase,                 // 'sailing' | 'choosing' | 'sunk' | 'won'
+  v: 2, seed, t, phase,                 // 'sailing' | 'choosing' | 'sunk' | 'won'
   ship: { x, z, h, vx, vz, u }, along, storm,
-  hull: 100, hullMax: 100, inStorm: false, cause: '',        // cause: 'storm' | 'longboats' | 'tentacles' | 'rocks'
-  dodge: { cool, safe }, shield: { hp, left }, shot: { cool },
-  spells: [{ id: 'wave', cool }, { id: 'shield', cool }],    // the third is 'lightning'
-  foes:  [{ id, kind, x, z, h, hp, state, t }],              // kind: 'longboat' | 'tentacle'; a tentacle's state: 'shadow' | 'up'
-  shots: [{ x, z, vx, vz, left }], waves: [{ x, z, h, t }],
-  islands: [{ id, stay, done }], visited: [], offer: null,   // offer: 'lightning' while choosing
+  hull: 100, hullMax: 100, inStorm: false, cause: '',        // cause: 'storm' | 'longboats' | 'tentacles' | 'galleons' | 'ghost' | 'rocks'
+  dodge: { cool, safe }, shield: { hp, left }, fog: { left }, wind: { left }, shot: { cool },
+  spells: [{ id: 'wave', cool, max }, null],                 // two slots, null is empty: 'wave' | 'shield' | 'lightning' | 'fog' | 'wind'
+  xp, level, due, up: { twin: 1 }, shards, sunk: { longboat: 3 },   // due: levels whose cards are still to come; up: cards taken
+  foes:  [{ id, kind, x, z, h, hp, state, t }],              // 'longboat' | 'tentacle' | 'galleon' | 'ghost'
+  shots: [{ x, z, vx, vz, left }], waves: [{ x, z, h, t }], balls: [{ x, z, vx, vz, left, harm, by }],
+  loot: [{ id, kind, x, z }], islands: [{ id, kind, stay, done }], visited: [],
+  offer: null,                                               // { kind: 'level' | 'replace' | 'trade' | 'curse', cards: [...] } while choosing
+  boss: null,                                                // { t, wall, stage, hp, most } in the arena; wall: how far the storm stands from its middle
   events: [],                                                // what happened in this step, for effects: { type, ... }
 }
 ```
 
-- `newRun(seed, { limit = 40 })` makes one. `limit` is the most foes alive at once.
-- `runStep(run, input, dt, rnd)` moves it on by a fixed 1/60 s and clears `events` first. `rnd` is a seeded function returning 0 to 1; `makeRnd(seed)` is in `run.js`.
-- `input = { x, z, h, vx, vz, u, aground, dodge, cast, pick }`. The boat moves in `index.html`; the rules only read where it is. `dodge` is -1, 0 or 1, the side to go to (negative is to port, the boat's left). `cast` is -1 or the slot, 0 or 1. `pick` is null, 0 or 1 (the slot to replace), or `'keep'`.
-- Events: `dodge {side}`, `shot`, `hit {id, x, z}`, `sunk {id, kind, x, z}`, `hurt {by, amount}`, `wave`, `shield`, `shieldBroke`, `lightning {points: [[x, z], ...]}`, `shadow {id}`, `rise {id}`, `visit {id}`, `repair {amount}`, `offer`, `taken {id}`, `won`, `lost {cause}`.
+- `routeOf(seed)` makes the route, `newRun(seed, route, { limit = 40 })` the voyage. `limit` is the most foes alive at once.
+- `await host.land.set(landOf(route))` raises the islands, `host.land.follow(z)` keeps their map round the ship each frame, `host.land.free()` gives free sailing its own islands back. The buoy is away meanwhile.
+- `runStep(run, input, dt, rnd, route)` moves it on by a fixed 1/60 s and clears `events` first. `rnd` is a seeded function returning 0 to 1; `makeRnd(seed)` is in `run.js`.
+- `input = { x, z, h, vx, vz, u, aground, dodge, cast, pick }`. The boat moves in `index.html`; the rules only read where it is. `dodge` is -1, 0 or 1, the side to go to (negative is to port, the boat's left). `cast` is -1 or the slot, 0 or 1. `pick` is null, the number of a card, or `'keep'`.
+- Events: `dodge {side}`, `shot`, `hit {id, x, z}`, `sunk {id, kind, x, z}`, `hurt {by, amount}`, `wave`, `shield`, `shieldBroke`, `lightning {points: [[x, z], ...]}`, `shadow {id}`, `rise {id}`, `visit {id}`, `shards {amount}`, `loot {kind, amount, x, z}`, `repair {amount}`, `offer {kind}`, `taken {id}`, `aim {id}`, `broadside {x, z}`, `charge`, `galleon`, `boss`, `stage {stage}`, `blast {r}`, `fog`, `wind`, `won`, `lost {cause}`.
 
 ## What `index.html` offers
 
@@ -66,6 +71,8 @@ Also on `host`: `borrowView(view, tall, lead)` and `borrowQuality(level)` change
 ```js
 screen = createScreen(document.getElementById('ui'), { again(), leave(), pause() })   // the pause menu itself belongs to the page
 screen.show() / screen.hide()                 // hide removes every trace
+screen.event(e)                               // short news: shards, repairs, finds
+screen.wait(on)                               // the curtain while a new route rises
 screen.input()                                // { dodge: -1|0|1, cast: -1|0|1, pick }, presses since the last call; same object each time
 screen.draw(run, dt, points, read)            // each frame; read: { knots, wind, from, turn } for the instruments; points: [{ id, x, y, on, metres }], islands in screen pixels, on = in view
 ```

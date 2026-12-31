@@ -14,25 +14,15 @@ Today there is one fixed square of 1024 m with twelve islands. A straight route 
 
 So a route is a corridor, longer than the map in one direction. How to build it is in [technical design](technical-design.md). The first prototype can avoid the problem: with the sailing ship, crossing today's map and a stretch of open sea at each end takes a little over 3 minutes, enough to test whether the chase is fun.
 
-## M1 route
+## The generated route
 
-On today's map, in `game/route.js`. `node tools/route.js` checks it on the real sea bed. Numbers are Proposed; lengths in metres, at 7 m/s. The lane is 1,400 m long.
+`game/route.js` makes a route from a seed, `node tools/route.js` checks the rules over 1,000 seeds, and `node tools/route.js show SEED` lists one. All numbers are Proposed.
 
-| Place | Along | Across | Purpose |
-| --- | --- | --- | --- |
-| Tentacle | 220 | 11 | The first, beside the lane |
-| Tentacle | 350 | -9 | The same on the other side |
-| Tentacle | 485 | 18 | On the way in to the repair |
-| Repair island, ring 42 | 548 | 52 | 40 hull; about 1 s extra |
-| Tentacle | 635 | -22 | On an early way to the spell |
-| Tentacle | 745 | -70 | Before the spell ring |
-| Spell island, ring 38 | 805 | -124 | New spell; about 5 s extra aimed for early, 10 s turning off at 45 degrees |
-| Tentacle | 872 | -48 | On the way back |
-| Tentacle | 1010 | 7 | On the lane, shallows to the left |
-| Tentacle | 1140 | -12 | The last stretch, open sea |
-| Tentacle | 1265 | 8 | The same on the other side |
-
-The real boat makes about 7.0 m/s, so about 200 s straight and 8 to 10 s more for both islands. The storm (90 m or 13 s behind, at 0.96 rising to 0.98 `Vref`) reaches the goal at about 220 s. That is sailing time only, without fights or mistakes. **To test:** the time may not press at all. On an upright phone both islands are off the screen from the lane, so the arrows must show in time to turn.
+- 3,780 m, nine minutes at 7 m/s, then an arena 190 m across.
+- Special islands at about 9, 23, 37, 49, 65 and 81% of the way. At 49% there are two, left and right, one of them cursed.
+- 15 plain islands to steer round, 22 to 29 tentacles, 22 to 26 small finds, 7 galleons.
+- The straight way is always free and deep, at least 12 m to each side.
+- There are never more than 40 s without something to see, choose or avoid.
 
 ## Shape of a route
 
@@ -45,29 +35,29 @@ The real boat makes about 7.0 m/s, so about 200 s straight and 8 to 10 s more fo
 
 **Agreed:** two levels. Small pickups are found in passing and are not marked. Special islands are marked from afar, and each kind has its own silhouette so the player knows what it offers before arriving.
 
-Repairs and new spells on islands are Agreed. The set of kinds and their looks are Proposed.
+Repairs and shards on islands are Agreed. New skills come from experience, not from islands. The rest is Proposed.
 
 | Kind | Offers | Look | In each route |
 | --- | --- | --- | --- |
 | Shipyard | Repairs 40 hull | Wrecks used as piers, warm lanterns | 2 |
-| Sanctuary | A new spell, one of two | Drowned ruins, glowing runes | 2 to 3 |
-| Merchant | Trades for what you picked up | A floating market of tied boats | 0 to 1 |
-| Cursed island | Strong power with a lasting cost | Black rocks like bones, green mist | 1 |
+| Shard island | 12 shards | Pale crystals through a broken hull | 3 to 4 |
+| Merchant | Repairs or three cards, for shards | A floating market of tied boats | 0 to 1 |
+| Cursed island | Strong power with a lasting cost | Black thorns and giant ribs, a bile yellow glow (green is the player's magic) | 1 |
 
 **Visiting:** sail into a ring round the island and stay inside for 2 seconds (Proposed; it was 3 before the ship became faster). No docking, no menu to walk through. Enemies can still attack. The choice itself pauses the game.
 
-**Detour cost:** a special island sits 15 to 25 boat-seconds to one side, so a visit costs about 40 seconds. A route offers 6 to 7, and the time allows about five. Choosing which to skip is the point.
+**Detour cost:** 1 to 12 seconds each at an even pace, more in a fight. A route offers 7. A ship that visits all of them reaches the arena just ahead of the storm.
 
-**Small pickups:** wreckage with shards, a barrel that repairs 5 hull, a floating charm that halves one recharge. One every 20 to 30 boat-seconds, never on the straightest line.
+**Small pickups:** wreckage with shards, a barrel that repairs 5 hull, a floating charm that halves one recharge. One every 16 to 27 boat-seconds, never on the straightest line.
 
 ## Rhythm of a route
 
 | Part of the route | What happens |
 | --- | --- |
-| 0 to 10% | Calm water, one weak group, a shipyard or sanctuary in view |
-| 10 to 40% | Waves every 25 s; the route's first new enemy, met alone |
+| 0 to 10% | Calm water, one weak group, a shard island in view |
+| 10 to 40% | Waves every 15 to 16 s; the first galleon, met alone |
 | 40 to 50% | A quiet stretch with a choice between two islands |
-| 50 to 85% | Waves every 18 s, mixed enemies, the cursed island |
+| 50 to 85% | Waves every 12 to 14 s, mixed enemies |
 | 85 to 100% | Enemies thin out, the sea changes, the boss is seen ahead |
 
 Nobody should sail more than about 30 seconds with nothing to see, choose or avoid.
@@ -92,7 +82,7 @@ Each voyage is generated from a seed, so it can be repeated and tested. Reject a
 - an island cannot be reached because of depth or lack of room to turn;
 - two special islands are closer than 30 boat-seconds along the route, unless they form a choice between two;
 - there is no shipyard in the first half;
-- there is no sanctuary in the first third;
+- there is no shard island in the first third;
 - the straight line to the goal is blocked;
 - islands leave the sailing ship in a wind shadow for more than 8 seconds on the straight line.
 
