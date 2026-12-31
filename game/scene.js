@@ -156,12 +156,14 @@ const FX = {
   fork: `
     let y = p.y/16.0; let s = B.y*17.0; let x = p.x-((fxNoise(vec2f(p.y*0.35, s))-0.5)*5.0+(fxNoise(vec2f(p.y*1.2, s+4.0))-0.5)*2.0)*smoothstep(0.0, 0.25, y); let x2 = p.x-((fxNoise(vec2f(p.y*0.45, s+8.0))-0.5)*9.0)*smoothstep(0.75, 0.2, y)-((fxNoise(vec2f(p.y*0.35, s))-0.5)*5.0); let d = abs(x); let core = exp(-d*d*9.0); let side = exp(-x2*x2*24.0)*0.5*smoothstep(0.8, 0.6, y);
     let e = smoothstep(1.0, 0.75, y); return vec4f(vec3f(1.5,1.25,1.9)*(core+side)+vec3f(0.55,0.30,1.0)*exp(-d*0.8)*0.45, core*0.5)*e*B.z;`,
-  // the way out of the storm: a curtain of pale gold light on the water
-  dawn: `
-    let y = p.y/18.0; let n = fxNoise(vec2f(w.x*0.33+t*0.10, t*0.25)); let m = fxNoise(vec2f(w.x*1.1-t*0.2, 3.0+t*0.2)); let ray = 0.35+0.9*n*n+0.45*m*n; let a = pow(max(1.0-y, 0.0), 2.2)*ray; let foot = exp(-p.y*1.1);
-    return vec4f(vec3f(1.15,0.56,0.12)*a*0.85+vec3f(1.35,0.90,0.38)*foot*0.55, clamp(a*0.45, 0.0, 0.7));`,
-  gate: `
-    let n = fxCloud(vec2f(w.x*0.25, w.z*0.5-t*0.5)); let a = exp(-abs(p.x)*1.5); let b = exp(-abs(p.x-3.2)*2.6)*step(0.35, fract(w.x*0.25)); let sea = exp(-abs(p.x)*0.22)*n*0.35; return vec4f(vec3f(1.35,0.78,0.22)*(a+b*0.7+sea), a*0.6+b*0.4+sea*0.3);`,
+  // the light of one mooring buoy, and its chain to the next. seen is how far along x the next one lies, below zero where the lantern is dark; flash how far along z; tall falls to 0 as the chain goes under
+  mooring: `
+    let lit = step(0.0, B.z); let burn = 0.86+0.14*sin(t*5.3+A.x)*sin(t*3.1+A.x*1.7);
+    if (p.y > 0.5) { let u = vec2f(p.x-0.2, (p.y-4.10)/0.816); let q = dot(u, u); let edge = smoothstep(2.3, 1.2, length(u)); let core = exp(-q*7.5); let halo = exp(-length(u)*1.9)*0.75*edge; return vec4f(vec3f(1.55,1.02,0.42)*core+vec3f(1.20,0.62,0.15)*halo, core*0.75+halo*0.12)*lit*burn*B.y; }
+    let n = fxCloud(vec2f(w.x*0.17-t*0.10, w.z*0.30+t*0.06)); let rip = fxNoise(vec2f(w.x*0.8+t*0.5, w.z*2.1-t*1.1)); let wide = 0.45+0.13*max(p.z, 0.0); let x = (p.x-0.2+(rip-0.5)*0.9)/wide;
+    let glint = exp(-x*x)*smoothstep(0.6, 1.6, p.z)*smoothstep(8.6, 2.5, p.z)*smoothstep(0.34, 0.60, rip); let haze = exp(-p.x*p.x*0.055-p.z*p.z*0.10)*smoothstep(0.34, 0.68, n)*smoothstep(7.0, 5.0, max(abs(p.x), abs(p.z)-2.0)); let warm = vec3f(1.25,0.66,0.17)*(glint*0.75+haze*0.13)*lit*burn;
+    let L = abs(B.z); let k = p.x/L; let hang = 4.0*k*(1.0-k); let z = p.z-B.w*k-hang*2.0; let there = smoothstep(0.0, 0.05, k)*smoothstep(1.0, 0.95, k)*(1.0-smoothstep(0.65, 1.10, hang+(n-0.5)*0.8)); let link = smoothstep(0.34, 0.18, abs(z))*(0.55+0.45*smoothstep(-0.2, 0.5, sin(p.x*6.5)))*there;
+    return vec4f(warm+(vec3f(0.26,0.19,0.12)+vec3f(0.45,0.23,0.06)*lit*exp(-p.x*0.8))*link, clamp(link*0.9+glint*0.25*lit, 0.0, 1.0))*B.y;`,
   beam: `
     let y = p.y/44.0; let n = fxNoise(vec2f(p.x*1.4, p.y*0.22-t*1.6)); let x = p.x*(1.0+y*0.3); let c = exp(-x*x*0.9)+exp(-abs(x)*0.9)*0.35; let a = c*(0.45+0.75*n)*pow(max(1.0-y, 0.0), 1.3)*smoothstep(0.0, 0.04, y)*smoothstep(4.0, 2.6, abs(p.x)); return vec4f(ringColor(B.w)*a*0.85, a*0.06)*B.z;`,
   ...MORE,
@@ -183,9 +185,9 @@ export function createScene(host) {
   const fx = (k, faces, o) => add(k, faces, { fx: FX[k], ride: 'drape', ...o }), model = (k, max, o) => add(k, MODELS[k].make(T), { max, length: MODELS[k].size[0], width: MODELS[k].size[0] / 3, ...o }); let route = null, ground = [];
   add('boat', longboat(T), { max: 56, length: 7 });
   add('arms', tentacle(T), { max: 14, ride: 'up', sway: 1 });
-  model('galleon', 5); model('ghostship', 1); for (const k of Object.values(MARK)) model(k, 2, { ride: 'up' }); for (const k of ['crate', 'barrel', 'charm']) model(k, 5); const solid = Object.keys(F).length;
+  model('galleon', 5); model('ghostship', 1); model('buoy', 48); for (const k of Object.values(MARK)) model(k, 2, { ride: 'up' }); for (const k of ['crate', 'barrel', 'charm']) model(k, 5); const solid = Object.keys(F).length;
   // blended things, in the order they lie above the water
-  fx('gate', grid(-8, 8, 6, -WIDE, WIDE, 60), { max: 1, lift: .4 });
+  fx('mooring', [...grid(-7, 13, 5, -7, 9, 4), [W, [-2.1, 2.23, 2.39], [2.5, 2.23, 2.39], [2.5, 5.97, -.27], [-2.1, 5.97, -.27]]], { max: 48, lift: .3 });
   fx('storm', grid(-90, 9, 24, -WIDE, WIDE, 60), { max: 4, lift: .7 });                       // under every warning: no storm hides one
   fx('maw', disc(82, 178, 16, 120), { max: 1, lift: .7 });
   fx('ring', disc(HOOP - 16, HOOP + 2, 4, 120), { fx: RINGS, max: 4, lift: .45 });
@@ -199,7 +201,6 @@ export function createScene(host) {
   fx('wave', breaker(), { max: 4, smooth: true });
   fx('beam', wall(4, 44), { max: 4, ride: 'up' });
   fx('sweep', [...grid(-62, 62, 2, -8, 8, 1), [W, [-62, -4, 0], [62, -4, 0], [62, 4, 0], [-62, 4, 0]]], { max: 2, ride: 'up' });
-  fx('dawn', wall(WIDE, 18), { max: 1, ride: 'up' });
   add('phantom', MODELS.phantom.make(T), { fx: FX.phantom, max: 2, length: 11, width: 4 });
   fx('gustline', grid(-18, 18, 8, -9, 9, 6), { max: 2, lift: 1.2 });
   fx('ball', card(), { max: 48, ride: 'up', lift: 2 });
@@ -228,6 +229,15 @@ export function createScene(host) {
       const a = (i + row * .5) / n * TAU, k = i + row * 131, s = Math.sin(k * 5.1), X = cx + Math.cos(a) * (r + 2 * s), Z = cz + Math.sin(a) * (r + 2 * s); if (Math.abs(X - K.x) > side || Z - K.z > 72 || K.z - Z > 120) continue;
       const up = 1.5 + row * 3.2 + .5 * Math.sin(now * .6 + k), dx = X - K.x, dy = (Z - K.z) * .577 - (up - 3) * .816, clear = Math.min(1, Math.max(.10, (Math.hypot(dx, dy) - 9) / 9)); one(F.cloud, X, Z, 0, 8.6 + 2.2 * s + row * 2, up, row ? .3 : 1, clear, (k & 255) + .005 + .98 * Math.min(1, lit * .5));
     } }
+  }
+  // an old mooring chain across the lane: somebody counted how many got this far, in fives, four lanterns lit and the fifth dark. Nothing here stops a boat
+  const buoyX = i => Math.floor(i / 5) * 31 + (i - Math.floor(i / 5) * 5) * 4.9 + .8 * Math.sin(i * 2.4), buoyZ = i => 2.2 * Math.sin(i * .83 + 1) + 1.3 * Math.sin(i * 2.7) + .5 * Math.sin(now * .35 + i * 1.9), goalOf = r => ROUTE.start.z - r.length;
+  function mooring(x, z, up) {
+    const side = 55 * host.camera.aspect + 14, last = Math.floor((x + side) / 31) * 5 + 4; let n = 0;
+    for (let i = Math.floor((x - side) / 31) * 5; i <= last && n < 48; i++) {
+      const X = buoyX(i), Z = buoyZ(i); if (Math.abs(X - x) > side) continue; n++;
+      const dark = i - Math.floor(i / 5) * 5 === 4; one(F.buoy, X, z + Z, i * 2.1, .97 + .04 * Math.sin(i * 4.3), (up - 1) * 5); one(F.mooring, X, z + Z, 0, 1, 0, up, (buoyX(i + 1) - X) * (dark ? -1 : 1), buoyZ(i + 1) - Z);
+    }
   }
   // the phantom ship comes up out of the water beside the player, and goes under again where she ends
   let hp = 0;
@@ -299,8 +309,8 @@ export function createScene(host) {
       if (run.shield.left > 0) { const l = run.shield.left, a = Math.min(1, (SPELLS.shield.life - l) / .2, l / .25); one(F.shield, K.x, K.z, 0, 7 * (.6 + .4 * a), 0, 1, a * (.6 + .4 * run.shield.hp / SPELLS.shield.hp), Math.max(0, 1 - struck / .35) * (calm.matches ? .3 : 1)); }
       if (arc.t < .45) { const seen = (calm.matches ? .5 : 1) * Math.min(1, 1.6 * (1 - arc.t / .45)); arc.t += dt; for (let i = 0; i < arc.n; i++) one(F.chain, arc.x[i], arc.z[i], arc.h[i], arc.l[i], 0, i + 1, seen); }
       for (const b of bursts) { const life = b.kind === 2 || b.kind === 5 ? .9 : b.kind === 6 ? 1.2 : b.kind === 3 ? .6 : .45; if (b.t < life) { b.t += dt; const a = Math.min(.985, b.t / life); one(F.burst, b.x, b.z, 0, b.size, b.y, 1, 1 - a * a, b.kind + .005 + a * .985); } }
-      // the way in to the ghost ship
-      const goal = ROUTE.start.z - route.length; if (!run.boss) { one(F.gate, x, goal, N); one(F.dawn, x, goal, 0); }
+      // where the ghost ship's waters begin. The chain goes under once she has passed
+      const open = run.boss ? 1 - (run.boss.t - 1) / 2.5 : 1; if (open > 0 && K.z - goalOf(route) < 150) mooring(x, goalOf(route), Math.min(1, open));
       // the storm: burning water in front, and behind it rows of cloud that climb towards the eye. A bolt runs through it every two seconds or so, never faster
       if (run.boss) arena(run, dt); else {
       front = run.storm < front - .5 ? Math.max(run.storm, front - dt * 95) : run.storm; const z = ROUTE.start.z - front; for (let k = Math.max(0, Math.floor((K.z - z - 150) / 99)); k * 99 < K.z - z + 85 || k === 0; k++) one(F.storm, x, z + k * 99, N, 1, 0, 1, 1, k * 99);        // from the front, or the top of the screen, to well below its bottom

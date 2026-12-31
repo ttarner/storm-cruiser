@@ -312,6 +312,13 @@ export function crate(T) {
   return finish(T, f, [[0, 1.2, .2, .32, .24, .6, 2.4]]);
 }
 
+// mooring buoy, 4 m: a fat old cask of a float with weed at its waterline, a bent iron post, and a lantern in a cage. The glass is dull: scene.js lights it, or leaves it dark
+export function buoy(T) {
+  const f = []; tube(f, [[0, -.9, 0, .7], [0, -.1, 0, 1.18], [.02, .5, 0, 1.12], [.06, 1.05, 0, .62], [.08, 1.2, 0, .01]], 8, (i, k) => tone(i === 1 ? IRON : i === 0 || k % 2 ? ROT : WOOD, i * 9 + k, .3));
+  for (const a of [.4, 2.5, 4.6]) timber(f, [Math.cos(a) * .55, .95, Math.sin(a) * .55], [.13, 2.3, 0], .085, IRON, a); timber(f, [.1, 1.9, 0], [.2, 2.95, 0], .11, IRON, 3);
+  ball(f, [.2, 3.35, 0], .32, .42, [.10, .075, .045]); for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .8, c = Math.cos(a) * .42, d = Math.sin(a) * .42; timber(f, [.2 + c, 2.95, d], [.2 + c, 3.75, d], .05, IRON, k); f.push([BLACK, [.2 + c * 1.5, 3.72, d * 1.5], [.2 - d * 1.5, 3.72, c * 1.5], [.2, 4.2, 0]]); }
+  return finish(T, f, [], 1, -.2);
+}
 // repair barrel, 3 m: it lies on its side in the water, bands of gold, a lantern tied to it
 export function barrel(T) {
   const f = [], n = 9, R = [[-1.45, .72], [-.95, .95], [-.6, 1.02], [.6, 1.02], [.95, .95], [1.45, .72]], gold = [.95, .55, .14, .75], ring = ([x, r]) => Array.from({ length: n }, (_, k) => { const a = (k + .5) / n * TAU; return [x * .97, .45 + Math.sin(a) * r + x * .16, Math.cos(a) * r]; });
@@ -331,6 +338,6 @@ export function charm(T) {
 
 export const MODELS = {
   galleon: { make: galleon, size: [20, 15], most: 2500 }, ghostship: { make: ghostship, size: [34, 24], most: 5000 }, shipyard: { make: shipyard, size: [16, 12], most: 2500 }, crystals: { make: crystals, size: [18, 14], most: 2500 }, market: { make: market, size: [18, 10], most: 2500 },
-  lighthouse: { make: lighthouse, size: [18, 25], most: 2500 }, phantom: { make: phantom, size: [13.5, 11.5], most: 1000 },
+  buoy: { make: buoy, size: [2.6, 4], most: 400 }, lighthouse: { make: lighthouse, size: [18, 25], most: 2500 }, phantom: { make: phantom, size: [13.5, 11.5], most: 1000 },
   bones: { make: bones, size: [22, 14], most: 2500 }, crate: { make: crate, size: [4, 3], most: 400 }, barrel: { make: barrel, size: [3, 3], most: 400 }, charm: { make: charm, size: [3, 3], most: 400 },
 };
