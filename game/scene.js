@@ -121,17 +121,36 @@ const FX = {
       let col = smoothstep(0.0, 0.5, body+(jet-0.5)*1.9)*smoothstep(top, top-0.5, h+(jet-0.45)*1.1); let spray = smoothstep(0.78, 0.86, drop)*smoothstep(-0.9, 0.1, body)*smoothstep(1.25, 0.7, h); let base = length(vec2f(u.x, (u.y+0.60)*1.75)); let ring = smoothstep(0.16, 0.0, abs(base-0.85*sqrt(a)))*smoothstep(0.30, 0.55, n+0.1); let foot = smoothstep(0.42, 0.10, base)*fall; let m = clamp((col*fall+spray*0.8)*smoothstep(-0.10, 0.06, h)+ring*0.9+foot*0.8, 0.0, 1.0);
       return vec4f((mix(vec3f(0.02,0.40,0.27), vec3f(0.78,1.12,0.96), clamp(jet*1.25-0.12, 0.0, 1.0))+vec3f(0.02,0.55,0.28)*exp(-abs(u.x)*7.0)*fall)*m, m*0.88)*B.z*smoothstep(1.0, 0.85, max(abs(u.x), abs(u.y))); }
     let e = 0.25+0.70*sqrt(a); let k = g*9.0/6.28318; let gap = smoothstep(0.10, 0.25, abs(fract(k)*2.0-1.0)); let ring = smoothstep(0.14, 0.0, abs(r-e))*gap; return vec4f(vec3f(0.10,0.95,0.55)*ring*1.4+vec3f(0.6,1.1,0.9)*ring*ring, ring*0.6)*B.z*edge;`,
-  // storm water, in lengths of 99 m one behind the other, B.w how far back this one lies: black, veined with embers, with torn red points along its front, which is where the harm begins
+  // the foot of the storm on the water, in lengths of 99 m one behind the other, B.w how far back this one lies. d: metres ahead of the line where the harm begins.
+  // Cloud rolls out over that line, further here and less there; where it draws back, the line shows: torn foam, and now and then embers. Rain is flung out ahead of it, black water lies behind.
+  // All of it is painted flat, so whatever sails ahead of the storm stands in front of it. g: the cloud travels with the storm, only the black water stays where it is; g is slanted, or the noise would lie along the edge and draw it straight
   storm: `
-    let n = fxCloud(vec2f(w.x*0.09, w.z*0.09+t*0.12)); let k = w.x*0.105+fxNoise(vec2f(w.x*0.05, t*0.15))*1.4; let tri = 1.0-abs(fract(k)*2.0-1.0); let e = -2.5+4.0*(n-0.5)+pow(tri, 2.0)*(4.0+6.5*fxHash(vec2f(floor(k), 7.0))+2.5*sin(t*1.6+floor(k)*2.4)); let d = (p.x-B.w)-e;
-    let inside = smoothstep(0.35, -0.9, d); let vein = fxCloud(vec2f(w.x*0.23+n*2.0, w.z*0.23-t*0.25)); let crack = smoothstep(0.90, 0.99, 1.0-abs(vein*2.0-1.0))*smoothstep(-24.0, -3.0, p.x-B.w); let foul = fxCloud(vec2f(w.x*0.055+n*1.6+t*0.05, w.z*0.12-t*0.10)); let spume = smoothstep(0.88, 0.99, 1.0-abs(foul*2.0-1.0))*(0.35+vein);
-    let rim = exp(-abs(d+0.35)*2.2)*(0.65+0.7*vein); let out = exp(-max(d, 0.0)*0.55)*0.16*step(0.0, d); let c = vec3f(1.65,0.22,0.035)*(rim*1.15+crack*0.65*inside)+vec3f(0.9,0.09,0.01)*out+(vec3f(0.020,0.016,0.034)*(0.4+n)+vec3f(0.010,0.009,0.021)*smoothstep(0.45, 0.75, foul)+vec3f(0.030,0.036,0.060)*spume)*inside;
-    return vec4f(c, clamp(inside*0.95+rim*0.7, 0.0, 1.0));`,
-  // one cloud of the storm: a lump shaped by light, cold on top, embers below, lit from within when lightning runs through it. flash is its number + the lightning
+    let d = p.x-B.w; let g = vec2f(w.x+0.2*d, 0.45*w.x-d+47.0); if (d > 8.9) { return vec4f(0.0); }
+    let q = g+vec2f(2.2*sin(g.y*0.16+t*0.20), 1.8*sin(w.x*0.21-t*0.15)); let n = fxCloud(q*vec2f(0.14, 0.21)+vec2f(-t*0.03, t*0.07)); let foot = d-(n-0.5)*4.5-1.7*sin(w.x*0.17+g.y*0.12+1.4*sin(w.x*0.063+t*0.05)); let inside = smoothstep(0.45, -0.45, foot);
+    var c = vec3f(0.0); var a = 0.0;
+    if (d < 0.5) { let foul = fxCloud(vec2f(w.x*0.060+n*1.3+t*0.05, w.z*0.15-t*0.10)); let streak = smoothstep(0.86, 0.99, 1.0-abs(foul*2.0-1.0)); c = (vec3f(0.006,0.007,0.016)*(0.5+n)+vec3f(0.028,0.036,0.055)*streak*n)*inside; a = 0.96*inside; }
+    if (d > -16.0) {
+      let big = fxCloud(g*vec2f(0.075, 0.030)+vec2f(t*0.030, t*0.045)); let o = vec2f(t*0.05, t*0.09); let puff = abs(fxNoise(q*vec2f(0.10, 0.17)+o)*2.0-1.0); let bud = abs(fxNoise(q*vec2f(0.30, 0.50)+o*1.7+7.0)*2.0-1.0);
+      let e0 = -11.0+15.0*smoothstep(0.36, 0.64, big)+6.5*puff+3.0*bud+6.0*(n-0.5); let e = e0-0.60*max(e0-4.0, 0.0); let far = max(d-e, 0.0); let tear = fxNoise(vec2f(w.x*0.95+g.y*0.36+big*5.0, g.y*0.13+t*1.5)); let gust = fxNoise(vec2f(w.x*0.16-t*0.2, g.y*0.10+t*0.5));
+      let rain = smoothstep(0.48, 0.90, tear)*smoothstep(0.30, 0.70, gust)*smoothstep(1.0+9.0*gust*gust, 0.0, max(min(far, d), 0.0))*smoothstep(8.8, 6.0, d)*smoothstep(-5.0, -1.0, d); let shade = 0.80*exp(-max(min(far, d), 0.0)*0.42)*smoothstep(8.8, 5.0, d)*(1.0-inside);
+      c += vec3f(0.17,0.22,0.27)*rain*0.75; a = clamp(a+shade+rain*0.35, 0.0, 1.0);
+      let lip = exp(-pow(foot*1.25, 2.0)); let foam = lip*smoothstep(0.34, 0.62, tear*0.5+n*0.55); c = mix(c, vec3f(0.30,0.37,0.42), foam*0.75); a = max(a, foam*0.75);
+      let hot = smoothstep(0.54, 0.72, fxNoise(vec2f(w.x*0.24+t*0.05, g.y*0.24+4.0))); let slit = exp(-pow((foot+0.4+1.4*(bud-0.4))*1.1, 2.0))*smoothstep(0.32, 0.62, tear*0.6+n*0.4); let ember = vec3f(1.60,0.26,0.04)*slit*hot;
+      let m = fxCloud(q*vec2f(0.14, 0.21)+vec2f(-t*0.03-0.08, t*0.07-0.26)); let roll = smoothstep(0.7, -1.2, d-e+(tear-0.5)*1.6)*smoothstep(-15.0, -7.0, d); let lump = clamp(0.66+0.18*puff+(n-m)*1.1+(n-0.5)*0.9-0.080*(e-d), 0.0, 1.0); let top = exp(-abs(d-e+0.8)*0.9);
+      let cloud = mix(vec3f(0.007,0.007,0.017), vec3f(0.070,0.088,0.130), mix(lump*lump, floor(lump*4.0+0.5)/4.0, 0.15)*1.15)+vec3f(0.08,0.11,0.15)*top*lump+vec3f(0.070,0.090,0.110)*smoothstep(0.42, 0.90, tear)*smoothstep(0.30, 0.65, gust);
+      c = mix(c+ember, cloud+ember*0.50, roll); a = max(a, max(roll*0.97, slit*hot*0.6));
+    }
+    return vec4f(c, a);`,
+  // one cloud of the storm: a lump shaped by light, cold on top, black below. flash is its number + the lightning, and for that moment some of them show what is behind: the masts of ships it has taken
   cloud: `
-    let u = vec2f(p.x, p.y/0.816); let id = floor(B.w); let bolt = fract(B.w); let o = vec2f(id*3.7, id*1.9+t*0.07); let n = fxCloud(u*1.9+o); let r = length(u)+(n-0.5)*0.55; let a = smoothstep(0.86, 0.60, r);
-    let n2 = fxCloud(u*1.9+o+vec2f(-0.08, 0.22)); let lump = clamp(0.30+0.62*u.y-0.12*u.x+(n-n2)*1.3, 0.0, 1.0); let step3 = mix(lump, floor(lump*4.0+0.5)/4.0, 0.35); let rim = smoothstep(0.45, 0.80, r)*smoothstep(0.0, 0.7, u.y+u.x*-0.2);
-    var c = mix(vec3f(0.006,0.005,0.014), vec3f(0.085,0.078,0.135), step3*step3)+vec3f(0.13,0.17,0.25)*rim*0.8; c += vec3f(0.80,0.10,0.02)*smoothstep(0.15, -0.85, u.y)*(0.25+0.75*n)*B.y*0.95; c += vec3f(0.85,0.72,1.25)*bolt*smoothstep(0.95, 0.1, length(u-vec2f(0.15, -0.1)))*(0.4+1.1*n);
+    let u = vec2f(p.x, p.y/0.816); let id = floor(B.w); let bolt = fract(B.w); let o = vec2f(id*3.7, id*1.9+t*0.07); let n = fxCloud(u*vec2f(1.25, 2.0)+o); let r = length(u)+(n-0.5)*0.85; let a = smoothstep(0.88, 0.45, r)*smoothstep(1.0, 0.8, max(abs(u.x), abs(u.y)))*smoothstep(0.2, 2.4, w.y); if (a <= 0.0) { return vec4f(0.0); }
+    let n2 = fxCloud(u*vec2f(1.25, 2.0)+o+vec2f(-0.08, 0.26)); let lump = clamp(0.34+0.80*u.y-0.12*u.x+(n-n2)*0.9, 0.0, 1.0); let step3 = mix(lump, floor(lump*4.0+0.5)/4.0, 0.15); let rim = smoothstep(0.45, 0.80, r)*smoothstep(0.0, 0.7, u.y+u.x*-0.2);
+    var c = mix(vec3f(0.006,0.006,0.015), vec3f(0.068,0.081,0.122), step3*step3)+vec3f(0.12,0.16,0.23)*rim*0.7;
+    if (bolt > 0.03) {
+      var mast = 0.0; if (B.y > 0.9 && fract(id*0.2+0.85) < 0.1) { let v = vec2f(u.x-u.y*0.20, u.y-0.10); let pole = fxLine(v, vec2f(0.0, -0.7), vec2f(0.0, 0.52))-0.012+0.020*v.y; let yard = min(fxLine(v, vec2f(-0.19, 0.27), vec2f(0.17, 0.33)), fxLine(v, vec2f(-0.31, -0.06), vec2f(0.28, 0.02)));
+        let rag = smoothstep(0.02, -0.02, abs(v.x+0.03)-0.25+0.28*(v.y+0.02))*smoothstep(-0.36, -0.30, v.y-(n-0.5)*0.9)*smoothstep(0.31, 0.28, v.y-v.x*0.16)*smoothstep(0.34, 0.44, n); mast = max(smoothstep(0.022, 0.004, min(pole, yard-0.008)), rag*0.75); }
+      c += vec3f(0.62,0.70,1.05)*bolt*smoothstep(0.95, 0.1, length(u-vec2f(0.05, 0.0)))*(0.4+1.1*n)*(1.0-0.92*mast);
+    }
     return vec4f(c*a, a)*B.z;`,
   // lightning from the storm down to the water; tall is its number
   fork: `
@@ -157,8 +176,8 @@ const RINGS = `
     let rune = exp(-d*d*30.0)+exp(-d*2.6)*0.30; let mist = fxCloud(p.xz*0.16+vec2f(t*0.10, -t*0.07)); let haze = smoothstep(-15.0, -1.0, r)*smoothstep(1.4, 0.0, r)*mist*0.28; let near = smoothstep(1.8, 0.4, r);
     let much = (line+rune*0.95)*(0.62+0.38*mist+1.0*on)+haze*(1.0+2.0*on); return vec4f(ringColor(B.y)*much+vec3f(0.8,0.95,0.85)*pow(clamp(line+rune, 0.0, 1.0), 4.0)*(0.05+0.6*on), clamp(much*0.35, 0.0, 0.8))*B.z*near;`;
 
-// the same water, bent into a ring: px is how far inside the edge, and the points go round a whole number of times
-FX.maw = FX.storm.replace('let k = w.x*0.105', 'let px = 95.0-length(p.xz); let k = (atan2(p.z, p.x)+3.14159)*63.0/6.28318').replace('(p.x-B.w)-e', 'px*A.w-e').replace('p.x-B.w', 'px');
+// the same storm, bent into a ring with the calm inside it
+FX.maw = FX.storm.replace('p.x-B.w', '(95.0-length(p.xz))*A.w').replace('vec2f(w.x+0.2*d, 0.45*w.x-d+47.0)', 'w.xz');
 export function createScene(host) {
   const { T, K } = host, F = {}, calm = matchMedia('(prefers-reduced-motion:reduce)'), add = (k, geometry, o) => { F[k] = createFleet(host, { geometry: Array.isArray(geometry) ? facets(T, geometry, o.smooth) : geometry, length: 2, width: 2, ...o }); };
   const fx = (k, faces, o) => add(k, faces, { fx: FX[k], ride: 'drape', ...o }), model = (k, max, o) => add(k, MODELS[k].make(T), { max, length: MODELS[k].size[0], width: MODELS[k].size[0] / 3, ...o }); let route = null, ground = [];
@@ -167,6 +186,8 @@ export function createScene(host) {
   model('galleon', 5); model('ghostship', 1); for (const k of Object.values(MARK)) model(k, 2, { ride: 'up' }); for (const k of ['crate', 'barrel', 'charm']) model(k, 5); const solid = Object.keys(F).length;
   // blended things, in the order they lie above the water
   fx('gate', grid(-8, 8, 6, -WIDE, WIDE, 60), { max: 1, lift: .4 });
+  fx('storm', grid(-90, 9, 24, -WIDE, WIDE, 60), { max: 4, lift: .7 });                       // under every warning: no storm hides one
+  fx('maw', disc(82, 178, 16, 120), { max: 1, lift: .7 });
   fx('ring', disc(HOOP - 16, HOOP + 2, 4, 120), { fx: RINGS, max: 4, lift: .45 });
   fx('fog', disc(3, 34, 6, 40), { max: 1, lift: .5 });
   fx('wake', grid(-15, 5, 8, -5, 5, 5), { max: 60, lift: .22 });
@@ -175,8 +196,6 @@ export function createScene(host) {
   fx('haunt', grid(-15, 8, 8, -6, 6, 4), { max: 2, lift: .3 });
   fx('pit', disc(0, 10, 5, 30), { max: 12, lift: .35 });
   fx('froth', grid(-20, 5, 8, -13, 13, 10), { max: 4, lift: .3 });
-  fx('storm', grid(-90, 9, 24, -WIDE, WIDE, 60), { max: 4, lift: .7 });
-  fx('maw', disc(82, 178, 16, 120), { max: 1, lift: .7 });
   fx('wave', breaker(), { max: 4, smooth: true });
   fx('beam', wall(4, 44), { max: 4, ride: 'up' });
   fx('sweep', [...grid(-62, 62, 2, -8, 8, 1), [W, [-62, -4, 0], [62, -4, 0], [62, 4, 0], [-62, 4, 0]]], { max: 2, ride: 'up' });
@@ -207,7 +226,7 @@ export function createScene(host) {
     const lit = calm.matches ? 0 : Math.max(0, 1 - sky.t / .55); if (lit > .25) { const a = sky.n * 2.1; one(F.fork, cx + Math.cos(a) * (R + 9), cz + Math.sin(a) * (R + 9), 0, 1, -.5, sky.n, Math.min(1, lit * 1.4)); }
     for (let row = 0; row < 3; row++) { const r = R + 15 + row * 11, n = Math.round(r * TAU / 9.5); for (let i = 0; i < n; i++) {
       const a = (i + row * .5) / n * TAU, k = i + row * 131, s = Math.sin(k * 5.1), X = cx + Math.cos(a) * (r + 2 * s), Z = cz + Math.sin(a) * (r + 2 * s); if (Math.abs(X - K.x) > side || Z - K.z > 72 || K.z - Z > 120) continue;
-      const up = 1.5 + row * 3.2 + .5 * Math.sin(now * .6 + k), dx = X - K.x, dy = (Z - K.z) * .577 - (up - 3) * .816, clear = Math.min(1, Math.max(.10, (Math.hypot(dx, dy) - 9) / 9)); one(F.cloud, X, Z, 0, 8.6 + 2.2 * s + row * 2, up, row ? .25 : 1, clear, (k & 255) + .005 + .98 * Math.min(1, lit * .5));
+      const up = 1.5 + row * 3.2 + .5 * Math.sin(now * .6 + k), dx = X - K.x, dy = (Z - K.z) * .577 - (up - 3) * .816, clear = Math.min(1, Math.max(.10, (Math.hypot(dx, dy) - 9) / 9)); one(F.cloud, X, Z, 0, 8.6 + 2.2 * s + row * 2, up, row ? .3 : 1, clear, (k & 255) + .005 + .98 * Math.min(1, lit * .5));
     } }
   }
   // the phantom ship comes up out of the water beside the player, and goes under again where she ends
@@ -288,9 +307,9 @@ export function createScene(host) {
       if (now > sky.next) { sky.next = now + 1.7 + 1.6 * Math.abs(Math.sin(now * 7.7)); sky.t = 0; sky.n = (sky.n + 1) % 50; sky.x = x + 26 * Math.sin(now * 13.1); } sky.t += dt;
       const lit = calm.matches ? 0 : Math.max(0, 1 - sky.t / .55); if (lit > .25) one(F.fork, sky.x, z + 5, 0, 1, -.5, sky.n, Math.min(1, lit * 1.4));
       const wide = Math.min(24, Math.ceil(host.camera.aspect * 11) + 4), rows = Math.min(7, 72 / wide | 0), near = Math.round(x / 9) * 9; for (let i = 0; i < wide * rows; i++) {
-        const row = i / wide | 0, a = near + (i % wide - (wide - 1) / 2) * 9 + (row % 2) * 4.5, k = Math.round(a / 4.5) + row * 131, s = Math.sin(k * 5.1), glow = lit * Math.max(0, 1 - Math.abs(a - sky.x) / 17), up = 1.5 + Math.min(row, 2) * 3.2 + .5 * Math.sin(now * .6 + k), cz = z + 14 + row * 10 + 2 * s;
+        const row = i / wide | 0, a = near + (i % wide - (wide - 1) / 2) * 9 + (row % 2) * 4.5, k = Math.round(a / 4.5) + row * 131, s = Math.sin(k * 5.1), glow = lit * Math.max(0, 1 - Math.abs(a - sky.x) / 17), up = 1.5 + Math.min(row, 2) * 3.2 + .5 * Math.sin(now * .6 + k), cz = z + 15.5 + row * 10 + 2 * s + 2.5 * Math.sin(k * 2.3);
         const dx = a - K.x, dy = (cz - K.z) * .577 - (up - 3) * .816, open = Math.min(1, Math.max(.10, (Math.hypot(dx, dy) - 9) / 9));                          // clouds part round the ship, so she can be steered inside too
-        one(F.cloud, a + 1.2 * Math.sin(now * .35 + k), cz, 0, 8.6 + 2.2 * s + Math.min(row, 2) * 2, up, row ? .25 : 1, open, (k & 255) + .005 + .98 * Math.min(1, glow));
+        one(F.cloud, a + 1.2 * Math.sin(now * .35 + k), cz, 0, 8.6 + 2.2 * s + Math.min(row, 2) * 2, up, row ? .3 : 1, open, (k & 255) + .005 + .98 * Math.min(1, glow));
       }
       }
       for (const f of all) f.commit();
