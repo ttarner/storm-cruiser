@@ -1,6 +1,6 @@
 # Store page
 
-Texts, pictures and facts for a page on itch.io or elsewhere. Nothing has been posted and no account opened. The [name](name-check.md) is not settled yet.
+Texts, pictures and facts for a page on itch.io or elsewhere. Nothing has been posted and no account opened. The [name](name-check.md) stays; the search by hand in the registers comes before any store page opens.
 
 **Concept:** the notice of a missing ship, as it hangs in a harbour office: what she was, where she was last seen, how many before her. It can only be here because in this game the ships are lost, counted, and sent out again. It leaves out praise, lists of features and any promise of how it feels. Who counts and who the player is are open questions, so the page names neither.
 

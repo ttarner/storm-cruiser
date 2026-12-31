@@ -1,6 +1,6 @@
 # Check of the name
 
-Is **Storm Cruiser** free to use for a game? Looked up on 31 December 2026 by web search. **Open:** the owner decides. This is not legal advice.
+Is **Storm Cruiser** free to use for a game? Looked up on 31 December 2026 by web search. **Agreed:** the owner keeps the name. The search by hand below has not been done yet. This is not legal advice.
 
 ## In short
 
@@ -46,6 +46,8 @@ Search `storm cruiser`, `stormcruiser` and `storm*cruis*`, classes 9, 28 and 41,
 - The search boxes of Steam, itch.io, the App Store, Google Play and BoardGameGeek
 
 ## Options for the owner
+
+Chosen: the first.
 
 1. **Keep it.** Do the half hour above first. Never put the name on clothing or toys, and show it with the game's own letters and the sail with the count.
 2. **Keep it with a second line**, as in "Storm Cruiser: the counted sea". Easier to find and to tell apart from the jacket. It does little against a real trade mark, because the first two words stay. The line is only an example and has not been looked up.
