@@ -46,7 +46,7 @@ const horn = (f, P, r, steps, n, color) => { const Q = [], m = P.length - 1; for
 
 // A hull through stations [x, half beam, rail, deck, lean]; two stations at one x make a step. lean moves the foot along x. skip(i, j, s) leaves a plank out
 const swell = v => v < .45 ? mix(.62, 1, Math.sin(v / .45 * Math.PI / 2)) : mix(1, .84, ((v - .45) / .55) ** 1.4);
-function hull(f, st, { rows = 4, foot = -.8, wood = [BLACK, ROT], lip = ASH, deck = [.060, .042, .038], broken = 0, lipW = .16, skip = () => 0, noDeck = () => 0 }) {
+function hull(f, st, { rows = 4, foot = -.8, wood = [BLACK, ROT], lip = ASH, deck = [.060, .042, .038], broken = 0, lipW = .16, skip = () => 0, noDeck = () => 0, open = false }) {
   const at = ([x, b, r, , lean = 0], v, s, out = 0) => [x + (1 - v) * lean, mix(foot, r, v), (b * swell(v) + out) * s], top = (q, s, o, y = 0) => { const p = at(q, 1, s, o); p[1] += y; return p; };
   for (let i = 0; i < st.length - 1; i++) {
     const a = st[i], b = st[i + 1];
@@ -58,7 +58,7 @@ function hull(f, st, { rows = 4, foot = -.8, wood = [BLACK, ROT], lip = ASH, dec
       f.push([tone(deck, i * 5 + s, .3), [a[0], a[3], 0], [b[0], b[3], 0], [b[0], b[3], z(b)], [a[0], a[3], z(a)]]);
     }
   }
-  const e = st[0]; for (let j = 0; j < rows; j++) f.push([tone(wood[j % wood.length], j, .3), at(e, j / rows, -1), at(e, j / rows, 1), at(e, (j + 1) / rows, 1), at(e, (j + 1) / rows, -1)]);
+  const e = st[0]; if (!open) for (let j = 0; j < rows; j++) f.push([tone(wood[j % wood.length], j, .3), at(e, j / rows, -1), at(e, j / rows, 1), at(e, (j + 1) / rows, 1), at(e, (j + 1) / rows, -1)]);
   // a point on the skin at x and height y
   return (x, y, s, out = .06) => { let i = 0; while (i < st.length - 2 && st[i + 1][0] <= x) i++; const a = st[i], b = st[i + 1], t = clamp((x - a[0]) / (b[0] - a[0] || 1)), q = lerp(a, b, t), v = clamp((y - foot) / (q[2] - foot)); return [x + (1 - v) * (q[4] || 0), y, (q[1] * swell(v) + out) * s]; };
 }
@@ -291,14 +291,53 @@ export function lighthouse(T) {
   return finish(T, f, [[.9, 18.4, 0, .9, .52, .16, 7], [-6.2, 1.2, 4.4, .6, .29, .07, 4.5], [6.9, 3, 5.2, .5, .24, .06, 4]], 3, -1);
 }
 
-// the phantom ship, 13 m: a drowned two-master in rags. Shape only: scene.js paints it as light, so its colours count for nothing
+// What the player calls up is painted in scene.js, by its colours here: dark wood, CLOTH (red over .4) lets the sea through, RUN is water pouring off (red over 1.5; green is 1 where it starts, 0 where it ends),
+// and the fourth number is ghost light, kept for what is broken, the ribs and one lamp
+const DROWNED = [.05, .05, .05], CLOTH = [.5, .1, .1], RIB = [.1, .1, .1, .55], TORN = [.1, .1, .1, 1.15];
+const run = (f, a, b, l) => f.push([[2, 1, 0], a, b, add(b, [0, -l * .8, 0]), add(a, [0, -l, 0])]);
+const rag = (f, a, b, l, seed, n = 3) => { for (let i = 0; i < n; i++) { const p = lerp(a, b, i / n), q = lerp(a, b, (i + .9) / n), d = l * (.5 + .6 * rnd(seed + i)), e = [.3 * (rnd(seed + i * 3) - .5), -d, .3]; f.push([[...CLOTH, .22 + .16 * (i % 2)], p, q, add(q, e, .8), add(p, e)], [RIB, add(p, e), add(q, e, .8), add(lerp(p, q, .5), e, 1.35)]); } };
+
+// the phantom ship, 13 m: a drowned two-master. Her stern is torn open to the ribs, and a lamp still burns in the hold
 export function phantom(T) {
-  const f = [], st = [[-5.9, 1.2, 4.1, 3, 1], [-4.6, 1.7, 3.6, 2.9, .4], [-3, 1.95, 3.2, 2.8], [-3, 1.95, 2.3, 1.3], [-1, 2.05, 2, 1.2], [1.2, 1.9, 2.1, 1.2], [3, 1.4, 2.5, 1.5, -.3], [4.6, .7, 3.1, 2, -.8], [5.4, .1, 3.5, 2.3, -1.3]], pale = () => W;
-  hull(f, st, { rows: 3, foot: -.6, broken: .3, skip: (i, j, s) => rnd(i * 5 + j * 3 + s * 2) > .84 }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = -2.4 + i * 1.5; horn(f, [[x, -.4, 1.5 * s], [x, 1.6, 2.5 * s], [x + .2, 3.1 + .5 * rnd(i + s), 1.8 * s]], .13, 3, 3, W); }
-  mast(f, -1.6, 1, 11.4, .24, -.5, W); mast(f, 2.3, 1.3, 9, .2, .3, W); tube(f, [[4.8, 2.9, 0, .2], [6.4, 4, 0, .14], [7.6, 4.6, 0, 0]], 4, W); flag(f, [-2.1, 11.2, 0], 2.6, W);
-  sail(f, { x: -1.8, top: 8, foot: 3.2, w: 6, W: 6.8, belly: 1.2, tilt: -.3, yaw: .3, cols: 7, rows: 4, seed: 4, tear: .55, holes: .18, yard: .1, cloth: pale }); sail(f, { x: -2, top: 10.7, foot: 8.3, w: 3.8, W: 5.2, belly: .7, tilt: .4, yaw: .2, cols: 5, rows: 2, seed: 9, tear: .4, holes: .15, yard: .09, cloth: pale });
-  sail(f, { x: 2.5, top: 7, foot: 3.6, w: 4.4, W: 5, belly: .9, tilt: .3, yaw: .22, cols: 5, rows: 3, seed: 14, tear: .5, holes: .15, yard: .09, cloth: pale }); stay(f, [2.5, 8.4, 0], [7, 4.4, 0], [3.4, 4, .8], 23, pale, .4);
+  const f = [], st = [[-5.9, 1.3, 3.9, 1.5, 1], [-4.6, 1.8, 3.4, 1.5, .4], [-3.2, 2.05, 2.9, 1.5], [-1.6, 2.15, 2.4, 1.4], [.4, 2.05, 2.2, 1.3], [2.2, 1.6, 2.5, 1.5, -.3], [4, .85, 3, 2, -.8], [5.4, .1, 3.6, 2.4, -1.3]], ROWS = 5, wood = [DROWNED, [.09, .09, .09]];
+  const gone = (i, j, s) => j > 0 && (i < 1 || i < 2 && j > (s > 0 ? 2 : 1) || rnd(i * 5 + j * 3 + s * 2 + 1) < [1, .4, .55, .25, .16, .1, .1][i]);
+  const skin = hull(f, st, { rows: ROWS, foot: -.6, wood, lip: DROWNED, deck: DROWNED, broken: .5, skip: gone, noDeck: i => i < 3, open: true });
+  // splinters of light where a plank breaks off
+  for (const s of [-1, 1]) for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < ROWS; j++) {
+    if (gone(i, j, s)) continue; const h = (st[i][2] + .6) / ROWS, H = (st[i + 1][2] + .6) / ROWS, l = .35 + .5 * rnd(i * 7 + j + s);
+    if (!i || gone(i - 1, j, s)) { const x = st[i][0] + (i ? 0 : .3), y0 = -.6 + h * j; f.push([RIB, skin(x + .15, y0 + .04, s, .1), skin(x + .15, y0 + h * .96, s, .1), skin(x - l, y0 + h * (.2 + .6 * rnd(j + i)), s, .1)]); }
+    if (i < 6 && gone(i + 1, j, s)) { const x = st[i + 1][0], y0 = -.6 + H * j; f.push([RIB, skin(x - .1, y0 + .04, s, .1), skin(x - .1, y0 + H * .96, s, .1), skin(x + l, y0 + H * .5, s, .1)]); }
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { if (i === 1 && s < 0) continue; const x = -5.9 + i * 1.45, b = 1.35 + .75 * Math.sin((i + .5) / 4 * 1.6), top = [1.3, 5.5, 0, 5, 4.4, 1.5, 4, 3.6][i * 2 + (s > 0 ? 1 : 0)], out = (3 - i) * .5; horn(f, [[x + .3, -.4, .05 * s], [x + .1, -.3, b * 1.1 * s], [x - .2, top * .5, (b + out * .7) * 1.35 * s], [x - .3, top, (b * .75 + out * .5) * s]], .24, 5, 3, [.1, .1, .1, .95 - i * .12]); }         // the ribs stand apart like a hand
+  tube(f, [[-6.6, 3.2, 0, .1], [-6, 1.2, 0, .2], [-5.3, -.3, 0, .22], [-1, -.35, 0, .2]], 4, RIB); timber(f, [-6.1, 3.5, .4], [-6, 3.85, 1.5], .15, DROWNED); f.push([DROWNED, [-5.2, -.4, -1], [-5.2, -.4, 1.05], [-5.6, .35, 1.25], [-5.4, .1, -1.15]], [TORN, [-5.6, .35, 1.25], [-5.4, .1, -1.15], [-5.5, .45, .1]]);
+  for (let i = 0; i < 4; i++) { const z = -1.5 + i * .85, x = -2.6 + rnd(i * 3) * .9; f.push([DROWNED, [x, 1.5, z], [x, 1.5, z + .7], [-1.4, 1.45, z + .7], [-1.4, 1.45, z]], [TORN, [x, 1.5, z], [x, 1.5, z + .7], [x - .5, 1.45, z + .2 + .3 * rnd(i)]]); }          // the deck breaks off over the hold
+  for (let i = 0; i < 3; i++) f.push([DROWNED, [-1.5, -.4, -1.5 + i * 1.05], [-1.5, -.4, -.6 + i * 1.05], [-1.5, 1.4, -.6 + i * 1.05], [-1.5, 1.4, -1.5 + i * 1.05]]);
+  lantern(f, [-4.1, 1.35, .1], .36, [.1, .1, .1, 2.2]); rope(f, [-4.1, 1.9, .1], [-3.2, 3, .6], .1, 2, .07, DROWNED);
+  mast(f, -1.2, .8, 11.4, .24, -.6, DROWNED); mast(f, 2.3, 1.3, 7.4, .2, .3, DROWNED); splinters(f, [2.6, 7.3, 0], .16, 1.1, TORN); tube(f, [[4.8, 2.9, 0, .2], [6.4, 4, 0, .14], [7.6, 4.6, 0, 0]], 4, DROWNED);
+  const cloth = () => CLOTH, A = { cloth, wood: DROWNED }; sail(f, { ...A, x: -1.5, top: 7.9, foot: 4.2, w: 5.6, W: 6.2, belly: 1.1, tilt: -.35, yaw: .28, cols: 6, rows: 3, seed: 4, tear: .6, holes: .24, yard: .12 }); sail(f, { ...A, x: -1.7, top: 10.6, foot: 8.5, w: 3.6, W: 4.8, belly: .7, tilt: .45, yaw: .2, cols: 4, rows: 2, seed: 9, tear: .5, holes: .2, yard: .1 });
+  sail(f, { ...A, x: 2.5, top: 6.6, foot: 3.8, w: 4.2, W: 4.8, belly: .9, tilt: .3, yaw: .22, cols: 4, rows: 2, seed: 14, tear: .5, holes: .2, yard: .1 }); rag(f, [-1.7, 11.3, 0], [-1.7, 10.7, .1], 1.4, 5, 2);
+  for (const s of [-1, 1]) for (let i = 1; i < 6; i++) { const a = [st[i][0], st[i][2] * .97, (st[i][1] * .84 + .28) * s], b = [st[i + 1][0], st[i + 1][2] * .97, (st[i + 1][1] * .84 + .28) * s]; run(f, a, b, 2.8); }                    // off the rails, the yards and the feet of the sails
+  run(f, [-1.9, 4.6, -2.9], [-1.9, 4.6, 2.8], 3); run(f, [-2.1, 8.6, -2.1], [-2.1, 8.6, 2.1], 2.2); run(f, [2.4, 4, -2.2], [2.4, 4, 2.2], 2); run(f, [-6, 3.7, -1.1], [-6, 3.7, 1.2], 3.4);
+  // see-through and drawn without depth: what lies further from the camera of a voyage, astern and above, comes first
+  const far = q => { let d = 0; for (let i = 1; i < q.length; i++) d += q[i][1] * .577 - q[i][0] * .816; return d / (q.length - 1); }; f.sort((a, b) => far(a) - far(b));
+  return finish(T, f, [[-4.1, 1.3, .1, 0, 0, 0, 3.4]]);
+}
+
+// what stands in a whirlpool's hole, 13 m across: the mast tops of ships it took before, turning with the water
+export function lost(T) {
+  const f = []; for (const [a, r, top, lean, yard] of [[.5, 5.4, 9.6, 1.8, 1], [1.9, 3.4, 6.5, -1.3, 0], [3.3, 5.8, 8.2, 2.4, 1], [4.4, 2.4, 11.6, 1.3, 1], [5.5, 5.6, 6, -1.9, 0]]) {
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, X = x - Math.sin(a) * lean, Z = z + Math.cos(a) * lean, at = t => [mix(x, X, t), mix(-1, top, t), mix(z, Z, t)], w = 2.1 + rnd(a); tube(f, [[...at(0), .36], [...at(.5), .32], [...at(1), .26]], 4, (i, k) => [.1, .1, .1, (k % 2 ? .04 : .12) + .12 * i]); splinters(f, at(1), .2, 1.3, TORN);
+    if (yard) { const p = at(.8), d = [Math.cos(a * 2), .28, Math.sin(a * 2)], u = add(p, d, -w), v = add(p, d, w * .7); timber(f, u, v, .17, [.1, .1, .1]); f.push([TORN, add(v, [0, -.13, 0]), add(v, [0, .13, 0]), add(v, d, .6)]); rag(f, u, v, 3.6, a * 5, 4); } else rag(f, at(.95), at(.95).map((v, i) => i === 1 ? v - .5 : v + [Math.cos(a), 0, Math.sin(a)][i] * 2.4), 2.6, a * 3, 3);
+  }
   return finish(T, f);
+}
+
+// what a geyser throws up: a plank, half a plank, a broken spar with its rag; one of the three, see pick in fleet.js. They lie askew, so that turning them over with a negative height tumbles them
+export function flotsam(T) {
+  const f = [], WET = [.20, .24, .23, .1], on = (pick, g) => { for (const q of g) f.push([[...q[0].slice(0, 3), q[0][3] || 0, pick], ...q.slice(1)]); };
+  const board = (l, w, h) => { const a = [-l, -h, 0], b = [l, h, 0], z = [0, 0, w], up = [0, .16, 0], p = add(a, z, -1), q = add(b, z, -1), Q = add(add(b, z), [-.7, -h * .3, 0]), P = add(add(a, z), [.4, h * .2, 0]); return [[BLACK, p, q, Q, P], [[.055, .043, .042], add(p, up), add(q, up), add(Q, up), add(P, up)], [WET, P, Q, add(Q, up), add(P, up)], [WET, q, Q, add(Q, up), add(q, up)]]; };
+  on(1, board(2.3, .36, 1.2)); on(2, board(1.3, .42, .8)); const g = []; timber(g, [-2.9, -1.4, 0], [2.6, 1.3, 0], .2, BLACK); splinters(g, [2.6, 1.4, 0], .2, 1, PALE); g.push([[.16, .15, .13], [-1.6, -.8, 0], [.8, .4, 0], [.4, -1, .5], [-1.1, -1.9, .3]]); on(3, g);
+  return facets(T, f);
 }
 const W = [1, 1, 1];
 
@@ -331,6 +370,6 @@ export function charm(T) {
 
 export const MODELS = {
   galleon: { make: galleon, size: [20, 15], most: 2500 }, ghostship: { make: ghostship, size: [34, 24], most: 5000 }, shipyard: { make: shipyard, size: [16, 12], most: 2500 }, crystals: { make: crystals, size: [18, 14], most: 2500 }, market: { make: market, size: [18, 10], most: 2500 },
-  lighthouse: { make: lighthouse, size: [18, 25], most: 2500 }, phantom: { make: phantom, size: [13.5, 11.5], most: 1000 },
+  lighthouse: { make: lighthouse, size: [18, 25], most: 2500 }, phantom: { make: phantom, size: [13.5, 11.5], most: 1000 }, lost: { make: lost, size: [13, 12.5], most: 500 }, flotsam: { make: flotsam, size: [5.5, 2], most: 100 },
   bones: { make: bones, size: [22, 14], most: 2500 }, crate: { make: crate, size: [4, 3], most: 400 }, barrel: { make: barrel, size: [3, 3], most: 400 }, charm: { make: charm, size: [3, 3], most: 400 },
 };

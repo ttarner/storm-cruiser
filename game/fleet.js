@@ -70,14 +70,15 @@ let noise = null;
    max       the most at once                     opacity   below 1 it is drawn see-through
    ride      'tilt' leans with the waves (ships), 'up' only rises and falls (tentacles, shots), 'drape' lies on the water vertex by vertex (shadows, rings, the rogue wave)
    fx        WGSL that paints the shape itself instead of color and emissive, see NOISE   front  true draws only the side that faces the eye   sway  how much it writhes, more the higher up
+   tint      true hands fx the shape's own colour too, as C: red, green, blue, glow. A geometry with a 'pick' attribute draws each part marked 0, and of the others only those whose number is this one's seen
    length, width  how much water a tilting thing rests on   lift  metres added to every height */
-export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0 }) {
+export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0, tint = false }) {
   const { T, tsl, U, scene } = host, { attribute, wgslFn, wgsl, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
   const g = new T.InstancedBufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); if (geometry.index) g.setIndex(geometry.index);
   const data = new Float32Array(max * 8), buf = new T.InstancedInterleavedBuffer(data, 8); buf.setUsage(T.DynamicDrawUsage);
   g.setAttribute('iA', new T.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
   const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), p = attribute('position', 'vec3'), mode = float(['up', 'tilt', 'drape'].indexOf(ride));
-  const body = sway ? wgslFn(SWAY)({ p, A, t: U.W.y, much: float(sway) }).toVar() : p;
+  const body = sway ? wgslFn(SWAY)({ p, A, t: U.W.y, much: float(sway) }).toVar() : 'pick' in geometry.attributes ? p.mul(tsl.select(attribute('pick', 'float').mul(attribute('pick', 'float').sub(B.z)).abs().lessThan(.1), 1, 0)) : p;
   const seat = seatOf(host, A, p, vec2(length / 2, width / 2), mode).toVar();                                    // kept, so that the waves are read once per vertex
   const m = new T.MeshBasicNodeMaterial({ side: front ? T.FrontSide : T.DoubleSide, transparent: !!fx || opacity < 1, depthWrite: !fx && opacity === 1 }); m.fog = false;
   // a draped shape has its x and z in the seat already; the rest of it is the same
@@ -85,7 +86,7 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
   const alb = 'color' in geometry.attributes ? varying(attribute('color', 'vec3')).mul(vec3(...color)) : vec3(...color), b = varying(B);
   if (fx) {
     noise ??= wgsl(NOISE); m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor;
-    const f = wgslFn(`fn fleetFx(p: vec3f, A: vec4f, B: vec4f, w: vec3f, N: vec3f, V: vec3f, t: f32) -> vec4f {${fx}}`, [noise])({ p: varying(p), A: varying(A), B: b, w: positionWorld, N: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), V: cameraPosition.sub(positionWorld).normalize(), t: U.W.y }).toVar();
+    const f = wgslFn(`fn fleetFx(p: vec3f, A: vec4f, B: vec4f, w: vec3f, N: vec3f, V: vec3f, t: f32${tint ? ', C: vec4f' : ''}) -> vec4f {${fx}}`, [noise])({ p: varying(p), A: varying(A), B: b, w: positionWorld, N: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), V: cameraPosition.sub(positionWorld).normalize(), t: U.W.y, ...(tint ? { C: varying(tsl.vec4(attribute('color', 'vec3'), attribute('glow', 'float'))) } : {}) }).toVar();
     m.outputNode = tsl.vec4(f.xyz.mul(U.ink.y), f.w);
   } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(varying(attribute('glow', 'float')))) : vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
   if (!fx && opacity < 1) m.opacityNode = b.z.mul(opacity);

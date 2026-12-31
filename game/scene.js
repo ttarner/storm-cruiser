@@ -9,7 +9,7 @@ import { MODELS, LAMP } from './models.js';
 import { createFleet } from './fleet.js';
 import { facets, longboat, tentacle } from './shapes.js';
 
-const N = -Math.PI / 2, TAU = Math.PI * 2, W = [1, 1, 1], WIDE = 160, HOOP = 46;             // half the storm's width; the radius a ring is drawn for, scaled to its island
+const N = -Math.PI / 2, TAU = Math.PI * 2, W = [1, 1, 1], WIDE = 160, HOOP = 46, DIP = .30, TURN = 1.3;             // half the storm's width; the radius a ring is drawn for, scaled to its island; how fast a lighthouse's beam sinks; how long its one fast turn takes
 const KIND = { yard: 0, shards: 1, merchant: 2, cursed: 3, light: 4 }, MARK = { yard: 'shipyard', shards: 'crystals', merchant: 'market', cursed: 'bones', light: 'lighthouse' };
 // flat pieces: grid lies on the water, x ahead and z to the side; card faces the camera, 2 wide and 2 high; wall stands upright, facing the ship; disc is round
 const grid = (x, X, nx, z, Z, nz) => { const f = [], a = i => x + (X - x) * i / nx, b = j => z + (Z - z) * j / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) f.push([W, [a(i), 0, b(j)], [a(i), 0, b(j + 1)], [a(i + 1), 0, b(j + 1)], [a(i + 1), 0, b(j)]]); return f; };
@@ -25,8 +25,10 @@ function breaker() {
 
 // the later dangers and skills
 const MORE = {
-  // where a broadside will go: a road of embers from the ship outwards, filling as the moment comes. flash is how near it is, tall how wide
+  // where a broadside will go: a road of embers from the ship outwards, filling as the moment comes. flash is how near it is, tall how wide. With seen at 2 the same strip is the pale path of a lighthouse, flash how strong
   aim: `
+    if (B.z > 1.5) { let d = p.x/62.0; let q = p.z/B.y/(0.35+0.65*d); let m = fxCloud(vec2f(p.x*0.16+t*0.5, p.z*0.55)); let g = fxNoise(vec2f(p.x*0.45-t*0.7, p.z*1.7)); let a = exp(-q*q*3.2)*smoothstep(0.10, 0.34, d)*smoothstep(1.0, 0.72, d)*B.w; let chop = smoothstep(0.34, 0.66, m*0.65+g*0.35);
+      return vec4f(vec3f(1.30,1.02,0.58)*a*(0.16+0.62*chop), a*(0.10+0.32*chop)); }
     let u = p.x/62.0; let z = abs(p.z)/B.y; let n = fxCloud(vec2f(p.x*0.18-t*1.6, p.z*0.35)); let edge = exp(-pow((z-0.93)*13.0, 2.0)); let k = fract(p.x*0.11-t*1.3-z*0.55); let barb = smoothstep(0.62, 0.95, k)*smoothstep(1.0, 0.86, z); let full = smoothstep(B.w+0.03, B.w-0.03, u)*smoothstep(1.0, 0.92, z);
     let fade = smoothstep(0.0, 0.08, u)*smoothstep(1.0, 0.80, u); let c = vec3f(1.55,0.17,0.028)*(edge*1.1+barb*0.45+full*(0.22+0.35*n)); return vec4f(c, clamp(edge*0.6+barb*0.25+full*0.35, 0.0, 0.8))*fade*(0.6+0.4*B.w);`,
   // a ring of shot is coming: the two dark ways out are along x
@@ -45,27 +47,38 @@ const MORE = {
     return vec4f(mix(vec3f(0.16,0.24,0.23), vec3f(0.44,0.60,0.55), m)*a+vec3f(0.05,0.55,0.30)*rim*0.28, clamp(a, 0.0, 0.86))*B.z;`,
   // the cursed wind in her sails: long streaks that overtake the ship
   gustline: `
-    let z = p.z; let id = floor(z*0.9); let h = fxHash(vec2f(id, 3.0)); let y = abs(fract(z*0.9)-0.5+0.25*sin(p.x*0.25+h*6.0+t*3.0)); let x = fract(p.x*0.035-t*(1.5+h)+h*7.0); let s = smoothstep(0.16, 0.02, y)*smoothstep(0.0, 0.55, x)*smoothstep(1.0, 0.85, x)*step(0.35, h);
-    let fade = smoothstep(17.0, 8.0, abs(p.x))*smoothstep(8.5, 5.0, abs(z)); return vec4f(mix(vec3f(0.10,1.05,0.55), vec3f(0.55,0.30,1.3), h)*s*1.1, s*0.25)*fade*B.z;`,
-  // a whirlpool of the player's: dark water falling away in the middle, arms of foam and ghost light wound into it. tall is how open it is; seen fades it
+    let q = vec2f(p.x*0.16-t*2.6, p.z*0.62+0.5*sin(p.x*0.21-t*1.7)); let n = fxCloud(q); let m = fxCloud(q*2.3+vec2f(-t*1.9, 4.0)); let s = smoothstep(0.56, 0.74, n*0.72+m*0.34);
+    let fade = smoothstep(17.0, 7.0, abs(p.x))*smoothstep(8.5, 3.5, abs(p.z))*smoothstep(1.6, 3.4, length(p.xz*vec2f(0.45, 1.0))); return vec4f(mix(vec3f(0.05,0.42,0.26), vec3f(0.42,0.95,0.66), m)*s, s*0.55)*fade*B.z;`,
+  // a whirlpool of the player's: the sea open down to the ships it took before. One heavy arm and scraps of foam, a black hole, a thin broken lip of ghost light. tall is how open it is; seen fades it. With flash at 2 and more it is the torn ring a geyser leaves, flash - 2 its age
   whirl: `
-    let r = length(p.xz); let a = atan2(p.z, p.x); let R = 26.0; let s = a+5.2*log(r+3.0)-t*2.6-B.y*2.0; let q = vec2f(cos(s), sin(s))*(1.2+r*0.10); let n = fxCloud(q*1.7+vec2f(r*0.16+t*0.9, 0.0)); let m = fxCloud(p.xz*0.30+vec2f(t*0.7, -t*0.4)); let far = r/R;
-    let out = smoothstep(1.0, 0.66, far+(m-0.5)*0.45); let wave = 0.5+0.5*sin(s*3.0+(n-0.5)*4.5); let arm = smoothstep(0.55, 0.95, wave)*smoothstep(0.36, 0.60, n+0.10)*smoothstep(3.0, 6.5, r); let tear = smoothstep(0.60, 0.72, fxNoise(vec2f(s*4.0, r*0.55+t*1.5)))*smoothstep(4.0, 9.0, r)*smoothstep(1.0, 0.5, far)*0.55;
-    let hole = smoothstep(8.5, 2.5, r+(n-0.5)*4.0); let wall = smoothstep(0.95, 0.15, far); let lip = exp(-abs(r-7.6+(n-0.5)*4.0)*0.75);
-    var c = mix(vec3f(0.012,0.120,0.120), vec3f(0.002,0.020,0.028), wall)*(0.55+0.7*n); let foam = clamp(arm*(0.55+0.6*n)+tear, 0.0, 1.0); c = mix(c, vec3f(0.42,0.74,0.62)*(1.0-0.45*wall), foam*0.80); c += vec3f(0.03,0.95,0.48)*(wave*wave*wall*0.20+arm*(0.10+0.30*wall)+lip*0.45); c = mix(c, vec3f(0.001,0.006,0.009), hole);
-    let k = out*B.z; return vec4f(c*k, clamp(0.35+0.50*wall+foam*0.4+hole, 0.0, 0.97)*k);`,
-  // the phantom ship: only light, brightest along her edges, thinner towards the water, eaten by holes that drift upwards. flash: she has just fired
+    let r = length(p.xz); let a = atan2(p.z, p.x); let g = fxCloud(p.xz*0.34+A.xy*0.1);
+    if (B.w > 1.5) { let b = B.w-2.0; let e = 25.0*sqrt(b); let d = r-e+(g-0.5)*7.0; let n = fxCloud(vec2f(cos(a), sin(a))*7.0+vec2f(r*0.22-b*3.0, 0.0)); let torn = smoothstep(0.40, 0.58, n+0.16*(1.0-b)); let rim = smoothstep(2.6, 0.2, d)*smoothstep(-6.5*(1.1-b), 0.0, d)*torn; let trough = smoothstep(1.0, -4.0, d)*(1.0-b)*0.45;
+      return vec4f(vec3f(0.27,0.50,0.43)*rim*0.85+vec3f(0.01,0.42,0.20)*rim*rim*0.5+vec3f(0.0,0.03,0.03)*trough, clamp(rim*0.8+trough, 0.0, 0.9))*B.z*smoothstep(27.0, 25.0, r); }
+    let s = a+3.9*log(r+3.0)-t*1.5; let q = vec2f(cos(s), sin(s)); let n = fxCloud(q*4.2+vec2f(r*0.13, t*0.25)); let u = t*1.5; let v = vec2f(p.x*cos(u)+p.z*sin(u), p.z*cos(u)-p.x*sin(u)); let patch1 = fxCloud(v*0.42+n*1.6); let fine = fxCloud(q*6.0+vec2f(r*0.22, 7.0)+v*0.12); let far = r/26.0;
+    let hole = smoothstep(9.3, 8.1, r+(g-0.5)*3.4); let open = smoothstep(0.98, 0.42, far+(g-0.5)*0.30);
+    let off = abs(fract(s/6.28318)-0.5); let arm = smoothstep(0.03, -0.05, off-0.115+far*0.055+(n-0.5)*0.16+(patch1-0.5)*0.22)*smoothstep(0.97, 0.80, far+(g-0.5)*0.3)*(0.45+0.75*smoothstep(0.34, 0.60, fine));
+    let scrap = smoothstep(0.63, 0.70, patch1*0.7+fine*0.3)*smoothstep(0.92, 0.70, far)*0.8; let foam = clamp(arm+scrap, 0.0, 1.0)*(1.0-hole);
+    let lip = exp(-pow((r-9.0+(g-0.5)*3.4)*2.3, 2.0))*smoothstep(0.50, 0.60, fxCloud(q*2.1+vec2f(3.0, t*0.2)));
+    let fall = hole*smoothstep(4.2, 8.6, r)*smoothstep(1.5, -5.0, p.z)*smoothstep(0.42, 0.75, fxNoise(vec2f(a*9.0, r*0.5+t*2.2)));
+    let c = vec3f(0.002,0.022,0.028)*open*0.75*(1.0-hole)+vec3f(0.23,0.40,0.36)*foam*0.62+vec3f(0.01,0.62,0.28)*lip*0.80+vec3f(0.004,0.075,0.055)*fall;
+    let k = B.z; return vec4f(c*k, clamp(max(open*0.62*smoothstep(1.0, 0.35, far)+foam*0.5, hole*0.99), 0.0, 0.99)*k);`,
+  // all that is drowned and comes back for the player, see phantom in models.js: black wood and rags the sea shows through, ghost light only in C.w. flash: whole steps of eight are how much water pours off, the rest that she has just fired
   phantom: `
-    let f = pow(1.0-abs(dot(normalize(N), V)), 1.6); let n = fxCloud(vec2f(p.x*0.7+p.z*0.5, p.y*0.55-t*0.9)); let up = clamp(p.y/9.0, 0.0, 1.0); let holes = smoothstep(0.24, 0.46, n+0.10*up); let seam = 1.0-smoothstep(0.0, 0.14, abs(n-0.38)); let side = 0.5+0.5*clamp(N.x*0.35+N.y*0.55+N.z*0.65, -1.0, 1.0);
-    let c = mix(vec3f(0.02,0.30,0.20), vec3f(0.24,0.95,0.62), side*side)*(0.45+0.5*n)+vec3f(0.35,1.05,0.75)*(f*0.55+seam*0.35)+vec3f(0.6,1.1,0.9)*B.w*(0.3+f); let a = clamp(0.42+0.34*side+0.2*f, 0.0, 0.85)*holes*smoothstep(-0.5, 0.9, p.y); return vec4f(c*a*1.15, a*0.72)*B.z;`,
-  // her light on the water, and the track she leaves in it
+    let wet = floor(B.w)*0.125; let shot = fract(B.w); let x = p.x*1.4+p.z; if (C.x > 1.5) { let n = fxNoise(vec2f(x*3.4, p.y*0.55+t*7.0)); let a = smoothstep(0.50, 0.74, n)*C.y*wet*B.z; return vec4f(vec3f(0.22,0.52,0.42)*a, a*0.6); }
+    let n = fxCloud(vec2f(x*0.7, p.y*1.7)); let side = 0.5+0.5*clamp(N.x*0.35+N.y*0.55+N.z*0.65, -1.0, 1.0); let f = pow(1.0-abs(dot(normalize(N), V)), 2.0); let rag = step(0.4, C.x); let run = smoothstep(0.60, 0.80, fxNoise(vec2f(x*2.6, p.y*0.32+t*2.6)))*(0.10+0.90*wet); let g = C.w*(0.86+0.14*sin(t*2.3+p.x));
+    let c = mix(mix(vec3f(0.001,0.010,0.012), vec3f(0.008,0.052,0.044), side*side), mix(vec3f(0.005,0.050,0.042), vec3f(0.022,0.165,0.120), side), rag)*(0.55+0.9*n)+vec3f(0.02,0.30,0.16)*f*0.35+vec3f(0.20,0.46,0.38)*run*0.55+vec3f(0.05,1.0,0.46)*g*0.85+vec3f(0.65,0.85,0.70)*max(g-1.25, 0.0)+vec3f(0.3,1.0,0.6)*shot*(0.15+g*0.5);
+    let a = clamp(mix(0.90, 0.40+0.45*n, rag)+g*0.2, 0.0, 0.96)*smoothstep(-0.9, 0.7, p.y)*B.z; return vec4f(c*a, a);`,
+  // her light on the water, and the track she leaves in it. flash: she runs a foe down, and the sea stays torn open behind her
   haunt: `
-    let z = abs(p.z); let n = fxCloud(vec2f(p.x*0.35+t*2.2, p.z*0.6)); let hull = length(vec2f((p.x-0.5)/8.5, p.z/3.6)); let pool = exp(-hull*hull*1.6)*0.55; let arm = 1.6+max(5.0-p.x, 0.0)*0.17; let fade = smoothstep(-15.0, 0.0, p.x)*smoothstep(8.0, 5.0, p.x); let v = exp(-abs(z-arm)*2.0)*smoothstep(0.36, 0.62, n)*fade;
-    let edge = smoothstep(9.0, 6.0, abs(p.x+3.5)-5.5)*smoothstep(6.0, 4.0, z); return vec4f(vec3f(0.05,0.85,0.48)*pool*(0.6+0.6*n)+vec3f(0.35,0.85,0.65)*v*0.8, clamp(v*0.5+pool*0.25, 0.0, 1.0))*B.z*edge;`,
-  // the turning light of a lighthouse: two beams from the lamp, soft at the sides. flash: how strong
+    let z = abs(p.z); let n = fxCloud(vec2f(p.x*0.35+t*2.2, p.z*0.6)); let m = fxCloud(p.xz*0.75+vec2f(t*1.4, 0.0)); let edge = smoothstep(9.0, 6.0, abs(p.x+3.5)-5.5)*smoothstep(6.0, 4.6, z); let fade = smoothstep(-15.0, -3.0, p.x);
+    if (B.w > 0.5) { let gash = 0.7+max(3.0-p.x, 0.0)*0.16+(m-0.5)*2.4; let d = z-gash; let deep = smoothstep(0.35, -0.5, d)*smoothstep(4.5, 1.5, p.x)*fade; let lip = exp(-abs(d-0.2)*1.9)*smoothstep(0.36, 0.56, n)*smoothstep(6.0, 3.0, p.x)*fade; let glow = exp(-abs(d+0.3)*3.0)*deep;
+      return vec4f(vec3f(0.0,0.014,0.016)*deep+vec3f(0.24,0.46,0.38)*lip*0.8+vec3f(0.02,0.80,0.38)*glow*0.55, clamp(deep*0.94+lip*0.6, 0.0, 0.96))*B.z*edge; }
+    let hull = length(vec2f((p.x+0.2)/6.4, p.z/2.3)); let shade = smoothstep(1.12, 0.85, hull); let pool = exp(-abs(length(vec2f((p.x+4.2)/3.6, p.z/2.6))-0.95)*3.0)*0.26*(1.0-shade*0.8); let arm = 1.7+max(4.4-p.x, 0.0)*0.17; let v = exp(-abs(z-arm+(m-0.5)*0.9)*2.6)*smoothstep(0.46, 0.62, n)*fade*smoothstep(8.0, 4.0, p.x);
+    return vec4f(vec3f(0.03,0.80,0.40)*pool*(0.5+0.8*n)+vec3f(0.25,0.44,0.38)*v*0.75, clamp(shade*0.86+v*0.5, 0.0, 1.0))*B.z*edge;`,
+  // the turning light of a lighthouse: two beams from the lamp, sinking to the sea, soft at the sides. flash: how strong; the one behind goes out as it grows
   sweep: `
-    let d = abs(p.x); let wide = 0.9+d*0.105; let q = length(vec2f(p.z, p.y*1.6))/wide; let n = fxNoise(vec2f(d*0.16-t*1.3, p.z*0.35+A.x)); let core = exp(-q*q*2.4); let a = core*pow(clamp(1.0-d/62.0, 0.0, 1.0), 1.4)*smoothstep(1.2, 3.0, d)*(0.70+0.45*n);
-    return vec4f(vec3f(1.60,0.98,0.34)*a*(0.42+0.75*B.w)+vec3f(1.6,1.35,0.85)*a*a*0.35, a*0.10)*B.z;`,
+    let d = abs(p.x); let wide = 0.9+d*0.105; let q = length(vec2f(p.z, (p.y+d*DIP)*1.6))/wide; let n = fxNoise(vec2f(d*0.16-t*1.3, p.z*0.35+A.x)); let core = exp(-q*q*2.4); let a = core*pow(clamp(1.0-d/62.0, 0.0, 1.0), 1.4)*smoothstep(1.2, 3.0, d)*(0.70+0.45*n)*mix(1.0, step(0.0, p.x), B.w);
+    return vec4f(vec3f(1.60,0.98,0.34)*a*(0.42+0.75*B.w)+vec3f(1.6,1.35,0.85)*a*a*0.35, a*0.10)*B.z;`.replace('DIP', DIP.toFixed(2)),
 };
 
 const FX = {
@@ -108,18 +121,18 @@ const FX = {
     let path = ((fxNoise(vec2f(x*0.30, j))-0.5)*5.0+(fxNoise(vec2f(x*1.1, j+5.0))-0.5)*2.2+(fxNoise(vec2f(x*3.4, j+9.0))-0.5)*0.7)*min(pin*1.6, 1.0); let path2 = path+((fxNoise(vec2f(x*0.45, j+20.0))-0.5)*5.0+(fxNoise(vec2f(x*2.0, j+31.0))-0.5)*1.4)*pin;
     let d = abs(z-path); let d2 = abs(z-path2); let inside = step(abs(p.x), 0.5); let core = exp(-d*d*26.0); let thin = exp(-d2*d2*60.0)*0.6; let halo = exp(-d*1.15)*0.55+exp(-d2*2.2)*0.16;
     return vec4f(vec3f(0.95,1.35,1.15)*(core*1.5+thin)+vec3f(0.06,0.95,0.50)*halo, clamp(core*0.8+halo*0.25, 0.0, 1.0))*B.z*inside*smoothstep(0.5, 0.40, abs(p.z));`,
-  // short lights, by kind: 0 struck, red and pointed; 1 a hit of the player's; 2 something sinks; 3 the gust; 4 the shield breaks; 5 a geyser; 6 the lighthouse flares. seen fades it, flash is kind + age
+  // short lights, by kind: 0 struck, red and pointed; 1 a hit of the player's, a round blot that breaks into drops; 2 something sinks; 3 the gust; 4 the shield breaks; 5 a geyser. seen fades it, flash is kind + age
   burst: `
     let kind = floor(B.w); let a = fract(B.w); let u = vec2f(p.x, p.y/0.816); let r = length(u); let g = atan2(u.y, u.x); let edge = smoothstep(1.0, 0.8, r); let n = fxCloud(u*2.6+A.xy*0.3+vec2f(0.0, -a*1.5));
     if (kind < 0.5) { let k = g*11.0/6.28318+A.x; let tri = 1.0-abs(fract(k)*2.0-1.0); let e = sqrt(a)*(0.40+0.60*pow(tri, 1.5)*(0.6+0.4*fxHash(vec2f(floor(k), 1.0)))); let s = smoothstep(e, e-0.10, r)*smoothstep(a*0.75-0.05, a*0.75+0.20, r+(1.0-a)*0.2); return vec4f(mix(vec3f(1.7,0.16,0.03), vec3f(1.8,0.95,0.35), smoothstep(e*0.7, 0.0, r))*s, s*0.8)*B.z*edge; }
-    if (kind < 1.5) { let k = g*13.0/6.28318+A.x; let h = fxHash(vec2f(floor(k), 2.0)); let ray = pow(1.0-abs(fract(k)*2.0-1.0), 5.0)*smoothstep(0.30, 0.0, abs(r-sqrt(a)*(0.45+0.5*h))); let core = exp(-r*r*(9.0+50.0*a)); return vec4f(vec3f(0.12,1.10,0.52)*(ray*1.6+core*0.8)+vec3f(0.9,1.2,1.0)*(core*0.9+ray*0.5), core*0.5+ray*0.4)*B.z*edge; }
+    if (kind < 1.5) { let q = sqrt(a); var d = r-0.44*(1.0-0.9*a)*smoothstep(-0.12, 0.10, a)-(n-0.5)*0.16; for (var i = 0; i < 5; i++) { let h = fxHash(vec2f(f32(i), floor(A.x))); let w = f32(i)*1.2566+h*0.9+A.y; d = min(d, length(u-vec2f(cos(w), sin(w)*0.8+0.25-0.55*a)*q*(0.50+0.32*h))-(0.17-0.09*h)*(1.05-a)); }
+      let blot = smoothstep(0.03, -0.03, d); let deep = smoothstep(0.0, -0.22, d); return vec4f(mix(vec3f(0.01,0.24,0.10), vec3f(0.03,0.58,0.25), deep)*blot+vec3f(0.02,0.50,0.24)*exp(-max(d, 0.0)*9.0)*0.30, blot*0.85)*B.z*edge; }
     if (kind < 2.5) { let up = vec2f(u.x, u.y-a*0.35); let q = length(up); let smoke = smoothstep(0.35+0.55*a, 0.10+0.35*a, q+(n-0.5)*0.75)*0.85; let spit = smoothstep(0.80, 0.90, fxNoise(vec2f(g*7.0, r*7.0-a*9.0)))*smoothstep(0.95*sqrt(a)+0.05, 0.30, r); let w = length(vec2f(u.x, (u.y+0.12)*1.75)); let ring = smoothstep(0.16, 0.0, abs(w-0.25-0.60*sqrt(a)))*smoothstep(0.35, 0.62, n+0.12);
       let hot = exp(-q*q*16.0)*(1.0-a); return vec4f(vec3f(0.035,0.028,0.045)*smoke+vec3f(1.6,0.42,0.08)*(spit+hot*1.2)+vec3f(0.62,0.74,0.72)*ring*0.8, clamp(smoke+ring*0.7+spit*0.5, 0.0, 1.0))*B.z*edge; }
     if (kind < 3.5) { let s = g+r*4.5-a*7.0; let arc = pow(0.5+0.5*sin(s*2.0), 9.0)*smoothstep(0.05, 0.35, r)*smoothstep(0.25, 0.60, n+0.12); return vec4f(vec3f(0.42,1.05,0.78)*arc, arc*0.35)*B.z*edge; }
-    if (kind > 5.5) { let q = length(u); let halo = exp(-q*q*7.0)*(1.0-a)+exp(-abs(q-0.95*sqrt(a))*9.0)*0.7*smoothstep(1.0, 0.85, q); return vec4f(vec3f(1.5,1.05,0.48)*halo, halo*0.25)*B.z*edge; }
-    if (kind > 4.5) { let h = (u.y+0.62)/(0.30+1.30*sqrt(a)); let v = u.x/(0.55+0.75*max(h, 0.0)); let jet = fxCloud(vec2f(v*6.0+u.y*1.3+A.x, u.y*2.4-v*0.9-a*6.0)); let drop = fxNoise(vec2f(v*17.0+u.y*7.0, u.y*21.0-v*9.0-a*20.0+A.y)); let wide = 0.13+0.34*h*h+0.10*a; let body = 1.0-abs(u.x)/wide; let top = 1.0-0.55*abs(u.x)/0.6; let fall = 1.0-smoothstep(0.35, 1.0, a);
-      let col = smoothstep(0.0, 0.5, body+(jet-0.5)*1.9)*smoothstep(top, top-0.5, h+(jet-0.45)*1.1); let spray = smoothstep(0.78, 0.86, drop)*smoothstep(-0.9, 0.1, body)*smoothstep(1.25, 0.7, h); let base = length(vec2f(u.x, (u.y+0.60)*1.75)); let ring = smoothstep(0.16, 0.0, abs(base-0.85*sqrt(a)))*smoothstep(0.30, 0.55, n+0.1); let foot = smoothstep(0.42, 0.10, base)*fall; let m = clamp((col*fall+spray*0.8)*smoothstep(-0.10, 0.06, h)+ring*0.9+foot*0.8, 0.0, 1.0);
-      return vec4f((mix(vec3f(0.02,0.40,0.27), vec3f(0.78,1.12,0.96), clamp(jet*1.25-0.12, 0.0, 1.0))+vec3f(0.02,0.55,0.28)*exp(-abs(u.x)*7.0)*fall)*m, m*0.88)*B.z*smoothstep(1.0, 0.85, max(abs(u.x), abs(u.y))); }
+    if (kind > 4.5) { let h = (u.y+0.60)/(0.30+1.25*sqrt(a)); let jet = fxCloud(vec2f(u.x*(15.0-7.0*clamp(h, 0.0, 1.0))+A.x, u.y*2.2-a*7.0)); let wide = 0.085+0.20*h*h+0.05*a; let body = 1.0-abs(u.x+(jet-0.5)*0.05)/wide; let fall = 1.0-smoothstep(0.45, 1.0, a);
+      let col = smoothstep(0.0, 0.35, body+(jet-0.5)*1.5)*smoothstep(1.0, 0.80, h+0.45*u.x*u.x/(wide*wide)+(jet-0.5)*1.1)*smoothstep(-0.02, 0.05, h+(n-0.5)*0.08)*fall; let pale = clamp((jet-0.42)*2.6, 0.0, 1.0)*smoothstep(-0.05, 0.45, h);
+      return vec4f((mix(vec3f(0.003,0.110,0.075), vec3f(0.01,0.34,0.21), smoothstep(0.0, 0.9, h)*(0.4+0.9*jet))+vec3f(0.36,0.60,0.49)*pale)*col, col*0.92)*B.z*smoothstep(1.0, 0.85, max(abs(u.x), abs(u.y))); }
     let e = 0.25+0.70*sqrt(a); let k = g*9.0/6.28318; let gap = smoothstep(0.10, 0.25, abs(fract(k)*2.0-1.0)); let ring = smoothstep(0.14, 0.0, abs(r-e))*gap; return vec4f(vec3f(0.10,0.95,0.55)*ring*1.4+vec3f(0.6,1.1,0.9)*ring*ring, ring*0.6)*B.z*edge;`,
   // storm water, in lengths of 99 m one behind the other, B.w how far back this one lies: black, veined with embers, with torn red points along its front, which is where the harm begins
   storm: `
@@ -147,15 +160,16 @@ const FX = {
     let y = p.y/44.0; let n = fxNoise(vec2f(p.x*1.4, p.y*0.22-t*1.6)); let x = p.x*(1.0+y*0.3); let c = exp(-x*x*0.9)+exp(-abs(x)*0.9)*0.35; let a = c*(0.45+0.75*n)*pow(max(1.0-y, 0.0), 1.3)*smoothstep(0.0, 0.04, y)*smoothstep(4.0, 2.6, abs(p.x)); return vec4f(ringColor(B.w)*a*0.85, a*0.06)*B.z;`,
   ...MORE,
 };
-// a count kept in a circle on the water. flash is how much of it is claimed, 0 to 1: that part burns brighter. tall is the kind of island
+// a count kept in a circle on the water. flash is how much of it is claimed, 0 to 1: that part burns brighter. tall is the kind of island. From 2 on a beam goes round over it: flash - 2 is how far, each bundle flares as it passes and then goes out
 const RINGS = `
     let r = length(p.xz)-${HOOP.toFixed(1)}; let a = (atan2(p.z, p.x)+3.14159)/6.28318; let k = a*36.0; let id = floor(k); let c = vec2f((fract(k)-0.5)*${(TAU * (HOOP - 3.2) / 36).toFixed(3)}, r+3.2);
-    let on = select(0.0, 1.0, a < B.w); let line = exp(-pow(abs(r+0.35)*2.6, 2.0))+0.6*exp(-pow(abs(r+6.1)*3.4, 2.0))+0.35*exp(-pow(abs(r+6.9)*5.0, 2.0)); var d = 9.0; let q = abs(c);
+    let on = select(0.0, 1.0, a < B.w); let turn = B.w > 1.5; let gone = B.w-2.0-(id+0.5)/36.0; let beam = B.w-2.0-a; let lit = select(1.0, select(1.0+1.5*smoothstep(-0.04, 0.0, gone), 0.05+3.8*exp(-gone*12.0), gone > 0.0), turn); let rim = select(1.0, select(1.0, 0.05+0.95*exp(-beam*12.0), beam > 0.0), turn);
+    let line = exp(-pow(abs(r+0.35)*2.6, 2.0))+0.6*exp(-pow(abs(r+6.1)*3.4, 2.0))+0.35*exp(-pow(abs(r+6.9)*5.0, 2.0)); var d = 9.0; let q = abs(c);
     // strokes counted in fives: four, and one across. They burn in one after another while you stay
     for (var i = 0; i < 4; i++) { let h = fxHash(vec2f(id, f32(i)))-0.5; let x = (f32(i)-1.5)*0.72; d = min(d, fxLine(c, vec2f(x-0.10+h*0.2, -1.20+h*0.3), vec2f(x+0.12, 1.20-h*0.3))); }
     d = min(d, fxLine(c, vec2f(-1.55, -0.75), vec2f(1.55, 0.70))); d = max(d-0.10, 0.0);
-    let rune = exp(-d*d*30.0)+exp(-d*2.6)*0.30; let mist = fxCloud(p.xz*0.16+vec2f(t*0.10, -t*0.07)); let haze = smoothstep(-15.0, -1.0, r)*smoothstep(1.4, 0.0, r)*mist*0.28; let near = smoothstep(1.8, 0.4, r);
-    let much = (line+rune*0.95)*(0.62+0.38*mist+1.0*on)+haze*(1.0+2.0*on); return vec4f(ringColor(B.y)*much+vec3f(0.8,0.95,0.85)*pow(clamp(line+rune, 0.0, 1.0), 4.0)*(0.05+0.6*on), clamp(much*0.35, 0.0, 0.8))*B.z*near;`;
+    let rune = exp(-d*d*30.0)+exp(-d*2.6)*0.30/max(lit, 1.0); let mist = fxCloud(p.xz*0.16+vec2f(t*0.10, -t*0.07)); let haze = smoothstep(-15.0, -1.0, r)*smoothstep(1.4, 0.0, r)*mist*0.28; let near = smoothstep(1.8, 0.4, r);
+    let much = (line*rim+rune*0.95*lit)*(0.62+0.38*mist+1.0*on)+haze*(1.0+2.0*on)*rim; return vec4f(ringColor(B.y)*much+vec3f(0.8,0.95,0.85)*pow(clamp(line*rim+rune*lit, 0.0, 1.0), 4.0)*(0.05+0.6*on), clamp(much*0.35, 0.0, 0.8))*B.z*near;`;
 
 // the same water, bent into a ring: px is how far inside the edge, and the points go round a whole number of times
 FX.maw = FX.storm.replace('let k = w.x*0.105', 'let px = 95.0-length(p.xz); let k = (atan2(p.z, p.x)+3.14159)*63.0/6.28318').replace('(p.x-B.w)-e', 'px*A.w-e').replace('p.x-B.w', 'px');
@@ -164,14 +178,14 @@ export function createScene(host) {
   const fx = (k, faces, o) => add(k, faces, { fx: FX[k], ride: 'drape', ...o }), model = (k, max, o) => add(k, MODELS[k].make(T), { max, length: MODELS[k].size[0], width: MODELS[k].size[0] / 3, ...o }); let route = null, ground = [];
   add('boat', longboat(T), { max: 56, length: 7 });
   add('arms', tentacle(T), { max: 14, ride: 'up', sway: 1 });
-  model('galleon', 5); model('ghostship', 1); for (const k of Object.values(MARK)) model(k, 2, { ride: 'up' }); for (const k of ['crate', 'barrel', 'charm']) model(k, 5); const solid = Object.keys(F).length;
+  model('galleon', 5); model('ghostship', 1); model('flotsam', 16, { ride: 'up' }); for (const k of Object.values(MARK)) model(k, 2, { ride: 'up' }); for (const k of ['crate', 'barrel', 'charm']) model(k, 5); const solid = Object.keys(F).length;
   // blended things, in the order they lie above the water
   fx('gate', grid(-8, 8, 6, -WIDE, WIDE, 60), { max: 1, lift: .4 });
   fx('ring', disc(HOOP - 16, HOOP + 2, 4, 120), { fx: RINGS, max: 4, lift: .45 });
   fx('fog', disc(3, 34, 6, 40), { max: 1, lift: .5 });
   fx('wake', grid(-15, 5, 8, -5, 5, 5), { max: 60, lift: .22 });
   fx('aim', grid(0, 62, 16, -1, 1, 6).map(([w, ...q]) => [w, ...q.map(([x, y, z]) => [x, y, z * 12])]), { max: 4, lift: .5 }); fx('eye', disc(3, 46, 8, 60), { max: 1, lift: .5 });
-  fx('whirl', disc(0, 27, 9, 40), { max: 2, lift: .4 });
+  fx('whirl', disc(0, 27, 9, 40), { max: 5, lift: .4 });
   fx('haunt', grid(-15, 8, 8, -6, 6, 4), { max: 2, lift: .3 });
   fx('pit', disc(0, 10, 5, 30), { max: 12, lift: .35 });
   fx('froth', grid(-20, 5, 8, -13, 13, 10), { max: 4, lift: .3 });
@@ -179,9 +193,9 @@ export function createScene(host) {
   fx('maw', disc(82, 178, 16, 120), { max: 1, lift: .7 });
   fx('wave', breaker(), { max: 4, smooth: true });
   fx('beam', wall(4, 44), { max: 4, ride: 'up' });
-  fx('sweep', [...grid(-62, 62, 2, -8, 8, 1), [W, [-62, -4, 0], [62, -4, 0], [62, 4, 0], [-62, 4, 0]]], { max: 2, ride: 'up' });
+  fx('sweep', [...grid(-62, 62, 2, -8, 8, 1), ...[-62, 0].map(x => [W, [x, -4, 0], [x + 62, -4, 0], [x + 62, 4, 0], [x, 4, 0]])].map(([w, ...q]) => [w, ...q.map(([x, y, z]) => [x, y - Math.abs(x) * DIP, z])]), { max: 2, ride: 'up' });
   fx('dawn', wall(WIDE, 18), { max: 1, ride: 'up' });
-  add('phantom', MODELS.phantom.make(T), { fx: FX.phantom, max: 2, length: 11, width: 4 });
+  add('phantom', MODELS.phantom.make(T), { fx: FX.phantom, max: 2, length: 11, width: 4, tint: true }); add('lost', MODELS.lost.make(T), { fx: FX.phantom, max: 2, ride: 'up', tint: true });
   fx('gustline', grid(-18, 18, 8, -9, 9, 6), { max: 2, lift: 1.2 });
   fx('ball', card(), { max: 48, ride: 'up', lift: 2 });
   fx('spirit', grid(-7.5, 2, 1, -2, 2, 1), { max: 32, ride: 'up', lift: 2 });
@@ -192,9 +206,10 @@ export function createScene(host) {
   fx('burst', card(), { max: 24, ride: 'up', lift: 2 });
   const all = Object.values(F); all.forEach((f, i) => { f.mesh.renderOrder = i < solid ? 0 : 1 + i * .1; });
   const pool = n => Array.from({ length: n }, () => ({ t: 9, x: 0, y: 0, z: 0, h: 0, size: 1, kind: 0 }));
-  const sunk = pool(14), souls = pool(20), bursts = pool(24), arc = { t: 9, n: 0, x: new Float32Array(8), z: new Float32Array(8), h: new Float32Array(8), l: new Float32Array(8) }, sky = { t: 9, next: 1, x: 0, n: 0 }; let now = 0, nSunk = 0, nSoul = 0, nBurst = 0, struck = 9, warm = true, front = 0, fired = 9; const spook = { t: 9, up: 0, x: 0, z: 0, h: 0 }, flare = { t: 9, x: 0, z: 0 };               // front: where the storm is drawn, which takes a moment to fall back; spook: the phantom ship coming up and going under
+  const sunk = pool(14), souls = pool(20), bursts = pool(24), wreck = pool(16), arc = { t: 9, n: 0, x: new Float32Array(8), z: new Float32Array(8), h: new Float32Array(8), l: new Float32Array(8) }, sky = { t: 9, next: 1, x: 0, n: 0 }; let now = 0, nSunk = 0, nSoul = 0, nBurst = 0, nWreck = 0, struck = 9, warm = true, front = 0, fired = 9; const spook = { t: 9, up: 0, x: 0, z: 0, h: 0 }, flare = { t: 9, id: -1, from: 0, by: 0, ring: 0, off: 0 };               // front: where the storm is drawn, which takes a moment to fall back; spook: the phantom ship coming up and going under; flare: a lighthouse just woken, the angle its beam starts at and how far it goes, how its ring lies
   const burst = (x, z, size, kind) => { const b = bursts[nBurst++ % 24]; b.t = b.y = 0; b.x = x; b.z = z; b.size = size; b.kind = kind; };
-  const spout = (x, z, size) => { burst(x, z - size * .34, size, 5); bursts[(nBurst + 23) % 24].y = size * .5; };       // its foot is on the water, not its middle
+  const spout = (x, z, size) => { burst(x, z - size * .34, size, 5); bursts[(nBurst + 23) % 24].y = size * .5;       // its foot is on the water, not its middle
+    for (let i = 0; i < size / 3; i++) { const w = wreck[nWreck++ % 16], q = nWreck * 2.4, v = size * (.28 + .1 * Math.sin(nWreck * 5.3)); w.t = 0; w.x = x + Math.cos(q); w.z = z + Math.sin(q); w.y = q; w.h = v; w.size = size / 21; w.kind = nWreck % 7 === 3 ? 3 : 1 + nWreck % 2; } };        // y: the way it flies, h: how fast, both ways
   const zero = () => { for (const f of all) f.count = 0; };
   const one = (f, x, z, h, size, up, tall, seen, flash) => { if (f.count < f.max) f.set(f.count++, x, z, h, size, up, tall, seen, flash); };
   function bolt(points) {
@@ -215,22 +230,31 @@ export function createScene(host) {
   function haunt(run, dt) {
     const g = run.phantom; fired += dt; spook.up += dt; spook.t += dt;
     if (g.left > 0 || g.ram > 0) {
-      const k = Math.min(1, spook.up / .8), up = k * (2 - k), seen = up * (g.ram > 0 || run.up.ram ? 1 : Math.min(1, g.left / .5 + .35)); hp = g.h; one(F.phantom, g.x, g.z, g.h, 1, (up - 1) * 7, 1, seen, Math.max(0, 1 - fired / .25) * (calm.matches ? .3 : 1)); one(F.haunt, g.x, g.z, g.h, 1, 0, 1, seen);
-      if (g.ram > 0) one(F.gustline, g.x, g.z, g.h, .8, 1, 1, 1);
-    } else if (spook.t < .8) { const k = spook.t / .8; one(F.phantom, spook.x, spook.z, spook.h, 1, -7 * k * k, 1, 1 - k); one(F.haunt, spook.x, spook.z, spook.h, 1, 0, 1, 1 - k); }
+      const k = Math.min(1, spook.up / .8), up = k * (2 - k), seen = up * (g.ram > 0 || run.up.ram ? 1 : Math.min(1, g.left / .5 + .35)); hp = g.h; one(F.phantom, g.x, g.z, g.h, 1, (up - 1) * 7, 1, seen, Math.round(8 * Math.max(0, Math.min(1, 1.5 - spook.up * .5))) + .98 * Math.max(0, 1 - fired / .25) * (calm.matches ? .3 : 1)); one(F.haunt, g.x, g.z, g.h, g.ram > 0 ? 1.6 : 1, 0, 1, seen, g.ram > 0 ? 1 : 0);
+      if (g.ram > 0) one(F.wave, g.x + Math.cos(g.h) * 5, g.z + Math.sin(g.h) * 5, g.h, .42, 0, 1.25 + .1 * Math.sin(now * 11), 1);                      // the sea she pushes before her
+    } else if (spook.t < .8) { const k = spook.t / .8; one(F.phantom, spook.x, spook.z, spook.h, 1, -7 * k * k, 1, 1 - k, 0); one(F.haunt, spook.x, spook.z, spook.h, 1, 0, 1, 1 - k); }
   }
-  // the light of a lighthouse goes round. Once the ship has woken it, it turns on the storm for three seconds, then goes round again, fainter
+  // the light of a lighthouse goes round. Once the ship has woken it, it makes one fast turn that settles the count, stands on the storm for three seconds, then goes round again, fainter
+  const idle = r => now * .55 + r.x, still = TURN + 3;
   function lamp(r, i, s, dt) {
-    flare.t += dt; const on = flare.t < 3 && s.done, k = on ? Math.min(1, flare.t / .4, (3 - flare.t) / .6) : 0; one(F.sweep, r.x + LAMP[0], r.z + LAMP[2], on ? Math.PI / 2 + .25 * Math.sin(flare.t * 3) : now * .55 + r.x, 1 + .15 * k, ground[i] + LAMP[1], 1, s.done && !on ? .55 : 1, k);
+    const on = s.done && flare.id === i && flare.t < still; if (on) flare.t += dt; const f = Math.min(1, flare.t / TURN), k = on ? Math.min(1, flare.t / .15, (still - flare.t) / .6) : 0;
+    const h = !on ? idle(r) + (flare.id === i ? flare.off : 0) : f < 1 ? flare.from + flare.by * f * (1.5 - .5 * f) : Math.PI / 2 + .2 * Math.sin((flare.t - TURN) / 3 * TAU); one(F.sweep, r.x + LAMP[0], r.z + LAMP[2], h, 1 + .15 * k, ground[i] + LAMP[1], 1, s.done && !on ? .55 : 1, k);
+    if (on) one(F.aim, r.x + LAMP[0], r.z + LAMP[2], h, 1, 0, 9, 2, k);
+    return on ? 2 + flare.by * f * (1.5 - .5 * f) / TAU + Math.max(0, flare.t - TURN) * .6 : 0;
+  }
+  // the turn starts where the beam is, and the ring is laid so that its count starts there too: a whole number of bundles further, which nobody sees
+  function wake(i) {
+    const r = route.islands[i], step = TAU / 36, from = idle(r), at = now * .04; flare.t = 0; flare.id = i; flare.from = from; flare.by = TAU + ((Math.PI / 2 - from) % TAU + TAU) % TAU; if (flare.by > TAU * 1.5) { flare.from += Math.PI; flare.by -= Math.PI; }
+    flare.ring = at + Math.round((flare.from + Math.PI - at) / step) * step; flare.off = Math.PI / 2 - (now + still) * .55 - r.x;
   }
   return {
     fleets: F,
     get draws() { let n = 0; for (const f of all) if (f.mesh.visible) n++; return n; },
-    reset(r) { route = r; ground = r.islands.map(i => i.kind === 'merchant' ? 0 : Math.max(.4, host.groundAt(i.x, i.z))); for (const s of souls) s.t = 9; for (const s of sunk) s.t = 9; for (const b of bursts) b.t = 9; arc.t = sky.t = struck = 9; sky.next = 1; now = 0; warm = true; front = -1e9; fired = spook.t = flare.t = 9; spook.up = 9; },
+    reset(r) { route = r; ground = r.islands.map(i => i.kind === 'merchant' ? 0 : Math.max(.4, host.groundAt(i.x, i.z))); for (const s of souls) s.t = 9; for (const s of sunk) s.t = 9; for (const b of bursts) b.t = 9; for (const w of wreck) w.t = 9; flare.id = -1; arc.t = sky.t = struck = 9; sky.next = 1; now = 0; warm = true; front = -1e9; fired = spook.t = flare.t = 9; spook.up = 9; },
     hide() { zero(); for (const f of all) f.commit(); },
     event(e) {
       if (e.type === 'hit') burst(e.x, e.z, 4, 1);
-      else if (e.type === 'sunk') { const s = sunk[nSunk++ % 14]; s.t = 0; s.x = e.x; s.z = e.z; s.kind = e.kind; s.h = e.kind === 'longboat' ? Math.atan2(K.z - e.z, K.x - e.x) : e.h; const big = e.kind === 'ghost' ? 30 : e.kind === 'longboat' ? 8.5 : e.kind === 'galleon' ? 17 : 12; burst(e.x, e.z, big, 2); if (big > 13) for (const d of [-6, 6]) burst(e.x + Math.cos(e.h) * d, e.z + Math.sin(e.h) * d, big * .6, 2);
+      else if (e.type === 'sunk') { const s = sunk[nSunk++ % 14]; s.t = 0; s.x = e.x; s.z = e.z; s.kind = e.kind; s.size = 1 + e.id % 3; s.h = e.kind === 'longboat' ? Math.atan2(K.z - e.z, K.x - e.x) : e.h; const big = e.kind === 'ghost' ? 30 : e.kind === 'longboat' ? 8.5 : e.kind === 'galleon' ? 17 : 12; burst(e.x, e.z, big, 2); if (big > 13) for (const d of [-6, 6]) burst(e.x + Math.cos(e.h) * d, e.z + Math.sin(e.h) * d, big * .6, 2);
         for (let i = 0; i < (e.xp || 0) && i < 5; i++) { const q = souls[nSoul++ % 20]; q.t = -i * .09; q.x = e.x + Math.sin(i * 2.4) * 3; q.z = e.z + Math.cos(i * 2.4) * 3; } }
       else if (e.type === 'broadside') burst(e.x, e.z, 7, 0);
       else if (e.type === 'blast') burst(K.x, K.z, e.r, 4);
@@ -241,7 +265,7 @@ export function createScene(host) {
       else if (e.type === 'phantomGone') { spook.t = 0; spook.x = e.x; spook.z = e.z; spook.h = hp; }
       else if (e.type === 'guard') burst(e.x, e.z, 10, 4);
       else if (e.type === 'ram') { spout(e.x, e.z, 13); burst(e.x, e.z, 12, 4); }
-      else if (e.type === 'visit' && e.kind === 'light') { const i = route.islands.findIndex(i => i.id === e.id), o = route.islands[i]; flare.t = 0; burst(o.x + LAMP[0], o.z - 1, 26, 6); bursts[(nBurst + 23) % 24].y = ground[i] + LAMP[1] - 2; }
+      else if (e.type === 'visit' && e.kind === 'light') wake(route.islands.findIndex(i => i.id === e.id));
       else if (e.type === 'loot') burst(e.x, e.z, 6, 1);
       else if (e.type === 'stage') { const b = [K.x, ROUTE.start.z - route.arena.along]; burst(b[0], b[1], 40, 4); }
       else if (e.type === 'hurt' && e.x !== undefined) { if (e.amount) burst((e.x + K.x) / 2, (e.z + K.z) / 2, 8, 0); else struck = 0; }
@@ -255,7 +279,7 @@ export function createScene(host) {
       zero(); now += dt; struck += dt;
       if (warm) { warm = false; for (const f of all) one(f, K.x, K.z, 0, 0, 0, 1, 1, 0); }                     // one of everything at no size, so the graphics are ready before the first fight
       for (const f of run.foes) {
-        if (f.kind === 'longboat') { one(F.boat, f.x, f.z, f.h, 1.12); one(F.wake, f.x, f.z, f.h, 1.12); continue; }
+        if (f.kind === 'longboat') { one(F.boat, f.x, f.z, f.h, 1.12, 0, 1, 1 + f.id % 3); one(F.wake, f.x, f.z, f.h, 1.12); continue; }
         if (f.kind === 'galleon' || f.kind === 'ghost') {
           const big = f.kind === 'ghost', near = f.state === 'brace' ? BOSS.ram.aim : f.state === 'eye' ? BOSS.ring.aim : big ? BOSS.aim : GALLEON.aim, k = Math.min(1, f.t / near); one(big ? F.ghostship : F.galleon, f.x, f.z, f.h, 1); one(F.wake, f.x, f.z, f.h, big ? 3.6 : 2.2);
           if (f.state === 'aim' || f.state === 'brace') one(F.aim, f.x, f.z, f.dir, 1, 0, f.state === 'brace' ? 6 : big ? 11 : 8, 1, k); else if (f.state === 'eye') one(F.eye, f.x, f.z, f.dir, 1, 0, 1, 1, k); continue;
@@ -264,8 +288,8 @@ export function createScene(host) {
         one(F.pit, f.x, f.z, 0, up ? 1 : .35 + .65 * s, 0, up ? 1 : 0, up ? 1 : s);
         if (up) { const r = Math.min(1, f.t / .6), k = r * r * (3 - 2 * r); one(F.arms, f.x, f.z, f.id, .85 + .2 * k, (k - 1) * 11); }
       }
-      for (const s of sunk) if (s.t < 1.8) { s.t += dt; const d = s.t / 1.8; if (s.kind === 'tentacle') one(F.arms, s.x, s.z, s.x, 1 - .25 * d, -11 * d * d); else if (s.kind !== 'longboat') one(s.kind === 'ghost' ? F.ghostship : F.galleon, s.x, s.z, s.h + d * .3, 1, -(s.kind === 'ghost' ? 22 : 15) * d * d); else one(F.boat, s.x, s.z, s.h + d * .7, 1.12, -6.5 * d * d); }
-      for (const w of run.whirls) { const a = Math.min(1, w.t / .6), l = Math.min(1, (SPELLS.whirl.life - w.t) / .5); one(F.whirl, w.x, w.z, 0, SPELLS.whirl.r / 26 * (.35 + .65 * a * (2 - a)), 0, a, Math.max(0, Math.min(a * 1.6, l))); }
+      for (const s of sunk) if (s.t < 1.8) { s.t += dt; const d = s.t / 1.8; if (s.kind === 'tentacle') one(F.arms, s.x, s.z, s.x, 1 - .25 * d, -11 * d * d); else if (s.kind !== 'longboat') one(s.kind === 'ghost' ? F.ghostship : F.galleon, s.x, s.z, s.h + d * .3, 1, -(s.kind === 'ghost' ? 22 : 15) * d * d); else one(F.boat, s.x, s.z, s.h + d * .7, 1.12, -6.5 * d * d, 1, s.size); }
+      for (const w of run.whirls) { const a = Math.min(1, w.t / .6), l = Math.min(1, (SPELLS.whirl.life - w.t) / .5); one(F.whirl, w.x, w.z, 0, SPELLS.whirl.r / 26 * (.35 + .65 * a * (2 - a)), 0, a, Math.max(0, Math.min(a * 1.6, l))); one(F.lost, w.x, w.z, w.t * 1.5, 1, 7 * (Math.min(a, l) - 1), 1, l, 1); }
       haunt(run, dt);
       for (const b of run.shots) one(F.spirit, b.x, b.z, Math.atan2(b.vz, b.vx), b.by ? .85 : 1);
       for (const b of run.balls) one(F.ball, b.x, b.z, 0, 2.1, 0, 1, 1, Math.atan2(-b.vz * .577, b.vx));
@@ -275,11 +299,12 @@ export function createScene(host) {
       for (const w of run.waves) { const a = Math.min(1, w.t / .4), l = Math.max(0, Math.min(1, (SPELLS.wave.life - w.t) / .7)); one(F.froth, w.x, w.z, w.h, .55 + .45 * a, 0, 1, l * a); one(F.wave, w.x, w.z, w.h, .55 + .45 * a, 0, Math.max(.05, a * l) * (1 + .06 * Math.sin(now * 7)), l); }
       for (let i = 0; i < run.islands.length; i++) {
         const s = run.islands[i], r = route.islands[i], k = KIND[r.kind]; if (Math.abs(r.z - K.z) > 220) continue;
-        one(F[MARK[r.kind]], r.x, r.z, 0, 1, ground[i]); one(F.ring, r.x, r.z, s.done ? 0 : now * .04, r.ring / HOOP, 0, k, s.done ? .14 : 1, s.done ? 0 : s.stay / RING.stay); if (k === 4) { lamp(r, i, s, dt); continue; } if (!s.done) one(F.beam, r.x, r.z, 0, 1, 2, 1, 1, k);
+        one(F[MARK[r.kind]], r.x, r.z, 0, 1, ground[i]); const pass = k === 4 ? lamp(r, i, s, dt) : 0; one(F.ring, r.x, r.z, k === 4 && flare.id === i ? flare.ring : s.done ? 0 : now * .04, r.ring / HOOP, 0, k, s.done && !pass ? k === 4 ? .05 : .14 : 1, pass || (s.done ? 0 : s.stay / RING.stay)); if (k === 4) continue; if (!s.done) one(F.beam, r.x, r.z, 0, 1, 2, 1, 1, k);
       }
       if (run.shield.left > 0) { const l = run.shield.left, a = Math.min(1, (SPELLS.shield.life - l) / .2, l / .25); one(F.shield, K.x, K.z, 0, 7 * (.6 + .4 * a), 0, 1, a * (.6 + .4 * run.shield.hp / SPELLS.shield.hp), Math.max(0, 1 - struck / .35) * (calm.matches ? .3 : 1)); }
       if (arc.t < .45) { const seen = (calm.matches ? .5 : 1) * Math.min(1, 1.6 * (1 - arc.t / .45)); arc.t += dt; for (let i = 0; i < arc.n; i++) one(F.chain, arc.x[i], arc.z[i], arc.h[i], arc.l[i], 0, i + 1, seen); }
-      for (const b of bursts) { const life = b.kind === 2 || b.kind === 5 ? .9 : b.kind === 6 ? 1.2 : b.kind === 3 ? .6 : .45; if (b.t < life) { b.t += dt; const a = Math.min(.985, b.t / life); one(F.burst, b.x, b.z, 0, b.size, b.y, 1, 1 - a * a, b.kind + .005 + a * .985); } }
+      for (const b of bursts) { const life = b.kind === 2 || b.kind === 5 ? .9 : b.kind === 3 ? .6 : .45; if (b.t < life) { b.t += dt; const a = Math.min(.985, b.t / life); one(F.burst, b.x, b.z, 0, b.size, b.y, 1, 1 - a * a, b.kind + .005 + a * .985); if (b.kind === 5) one(F.whirl, b.x, b.z + b.size * .34, 0, b.size * .8 / 26, 0, 1, 1 - a * a, 2 + a); } }
+      for (const w of wreck) if (w.t < 2) { w.t += dt; const y = w.t * (w.h * 5 - 17 * w.t); if (y > -1.5) one(F.flotsam, w.x + Math.cos(w.y) * w.h * .8 * w.t, w.z + Math.sin(w.y) * w.h * .8 * w.t, w.y * 3 + w.t, w.size * 1.25, y, Math.cos(w.y + w.t * 7), w.kind); }
       // the way in to the ghost ship
       const goal = ROUTE.start.z - route.length; if (!run.boss) { one(F.gate, x, goal, N); one(F.dawn, x, goal, 0); }
       // the storm: burning water in front, and behind it rows of cloud that climb towards the eye. A bolt runs through it every two seconds or so, never faster

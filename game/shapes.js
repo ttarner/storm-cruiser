@@ -2,18 +2,19 @@
 const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, lerp = (p, q, t) => p.map((v, i) => mix(v, q[i], t));
 const rnd = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
+// A fifth number in a face's colour marks a part that only some of them have, see pick in fleet.js.
 // smooth: corners that touch share one normal, for flesh and water; without it every face stays flat, for wood
 export function facets(T, faces, smooth) {
-  const pos = [], nor = [], col = [], glow = [], at = new Map(), key = p => p.map(v => Math.round(v * 200)).join();
+  const pos = [], nor = [], col = [], glow = [], pick = [], at = new Map(), key = p => p.map(v => Math.round(v * 200)).join();
   for (const [c, ...v] of faces) {
     const [a, b, d] = v, u = b.map((k, i) => k - a[i]), w = d.map((k, i) => k - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1;
     for (let i = 1; i < v.length - 1; i++) for (const k of [a, v[i], v[i + 1]]) {
-      pos.push(...k); nor.push(n[0] / l, n[1] / l, n[2] / l); col.push(c[0], c[1], c[2]); glow.push(c[3] || 0);
+      pos.push(...k); nor.push(n[0] / l, n[1] / l, n[2] / l); col.push(c[0], c[1], c[2]); glow.push(c[3] || 0); pick.push(c[4] || 0);
       if (smooth) { const s = at.get(key(k)) || [0, 0, 0]; for (let j = 0; j < 3; j++) s[j] += n[j]; at.set(key(k), s); }
     }
   }
   if (smooth) for (let i = 0; i < pos.length; i += 3) { const s = at.get(key(pos.slice(i, i + 3))), l = Math.hypot(...s) || 1; for (let j = 0; j < 3; j++) nor[i + j] = s[j] / l; }
-  const g = new T.BufferGeometry(); for (const [k, v, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['glow', glow, 1]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), n)); return g;
+  const g = new T.BufferGeometry(); for (const [k, v, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['glow', glow, 1], ...(pick.some(k => k) ? [['pick', pick, 1]] : [])]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), n)); return g;
 }
 
 // a tube along points [x, y, z, radius], with a colour for every side and step
@@ -54,10 +55,11 @@ export function longboat(T) {
     if (rnd(c * 7 + r * 13) > .93 && r > 1 || r === rows - 1 && c % 3 === 1) continue;                                                                             // holes and missing strips
     const k = .75 + .35 * rnd(c + r * 11), red = Math.floor(c / 2) % 2 ? [.10 * k, .010 * k, .016 * k, .05] : [.36 * k, .014 * k, .014 * k, .16], q = [S(c, r), S(c + 1, r), S(c + 1, r + 1), S(c, r + 1)]; if (r === rows - 1) { const m = lerp(q[2], q[3], .3 + .4 * rnd(c)); m[1] -= .35; f.push([red, q[0], q[1], m]); } else f.push([red, ...q]);
   }
-  // on the sail a count, daubed in fives: the ships this one has helped to sink
-  const daub = pts => f.push([[.62, .54, .38, .14], ...pts.map(([z, y]) => { const t = (5.42 - y) / 3.6; return [.22 + 1.0 * Math.sin(t * 2.4) * Math.cos(z / 2.25 * 1.2), y, z]; })]);
-  for (const [z, top, low] of [[-1.35, 4.85, 3.35], [-.68, 4.95, 3.2], [0, 4.8, 3.3], [.68, 4.95, 3.25]]) daub([[z - .15, top], [z + .15, top - .1], [z + .19, low], [z - .1, low + .14]]);
-  daub([[-1.8, 3.6], [-1.72, 3.3], [1.35, 4.5], [1.25, 4.82]]);
+  // on the sail a count, daubed in fives: the ships this one has helped to sink. Three, five or seven, by the boat's number, see pick in fleet.js. Every stroke is short pieces laid on the cloth, a hand in front of it
+  const on = (z, y) => { const u = (z / 4.5 + .5) * cols, c = Math.min(cols - 1, Math.max(0, Math.floor(u))), e = r => lerp(S(c, r), S(c + 1, r), u - c), top = e(0)[1], v = (top - y) / (top - e(rows)[1]) * rows, r = Math.min(rows - 1, Math.max(0, Math.floor(v))), p = lerp(e(r), e(r + 1), v - r); return [p[0] + .15, y, z]; };
+  const daub = (pick, z, y, Z, Y, w, n = 5) => { const l = Math.hypot(Z - z, Y - y), a = (Y - y) / l, b = -(Z - z) / l, at = (i, s) => { const t = i / n, k = w * (1 - .3 * t + .22 * (rnd(z * 9 + i * 2 + s) - .5)) * s; return on(mix(z, Z, t) + a * k, mix(y, Y, t) + b * k); }; for (let i = 0; i < n; i++) f.push([[.72, .64, .47, .30, pick], at(i, -1), at(i, 1), at(i + 1, 1), at(i + 1, -1)]); };
+  for (const [pick, w, all] of [[1, .22, [-1.1, 0, 1.1]], [2, .19, [-1.25, -.42, .42, 1.25]], [3, .14, [1.75, 1.22, .69, .16, -.95, -1.6]]]) all.forEach((z, i) => daub(pick, z - .06, 4.95 + .12 * (i % 2), z + .08, 3.15 - .16 * rnd(i + pick), w));
+  daub(2, -2.05, 3.45, 2.05, 4.65, .19, 6); daub(3, 2.15, 3.5, -.3, 4.65, .14, 6);
   return facets(T, f);
 }
 
