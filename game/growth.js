@@ -1,7 +1,7 @@
 // What a voyage gives besides fights: experience and levels, cards to choose from, islands, shards and small finds. Pure rules, no drawing.
 import { driveBack } from './storm.js';
 // run.up holds what was taken, as { card: times }. The rules that a card changes look it up there.
-export const XP = { longboat: 1, tentacle: 3, galleon: 8 }, levelNeed = level => 8 + 7 * (level - 1);
+export const XP = { longboat: 1, tentacle: 3, galleon: 8, rammer: 4, pack: 1, serpent: 10 }, levelNeed = level => 8 + 7 * (level - 1);
 export const GAIN = { shards: 12, crate: 3, barrel: 5, repair: 40 }, REACH = 7;        // shards on an island and in a crate, hull in a barrel and at a shipyard; metres at which a find is picked up
 export const SKILLS = ['wave', 'shield', 'lightning', 'fog', 'wind'], RARE = ['whirl', 'phantom'];      // everyone's, and those the harbour teaches: on the cards only when run.know has them
 export const isSkill = id => SKILLS.includes(id) || RARE.includes(id);

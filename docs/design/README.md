@@ -4,7 +4,7 @@ What the game is, what has been decided, and what is still open. One page per sy
 
 ## The game today
 
-An open sea you can sail freely, in a browser or installed as an app. Three boats (cabin cruiser, windsurfer, sailing boat) with their own handling, wind that shifts and gusts, seven kinds of weather up to a 13 m swell, twelve islands, one painted style, sound. There is no goal, score, enemy, save or progress yet.
+An open sea you can sail freely, in a browser or installed as an app. Three boats (cabin cruiser, windsurfer, sailing boat) with their own handling, wind that shifts and gusts, seven kinds of weather up to a 13 m swell, twelve islands, one painted style, sound. Beside it the voyage: a storm behind, four routes, six kinds of enemies, four bosses, three ships, a harbour that keeps what you bring home, in six languages.
 
 ## What it becomes
 
@@ -27,6 +27,8 @@ A roguelite of ships and magic. You cross a cursed sea with a storm at your back
 | [technical-design](technical-design.md) | What exists, what must change, performance |
 | [art-and-ui](art-and-ui.md) | Style, colour, screens, controls |
 | [identity-review](identity-review.md) | How everything seen or read is kept ours: tests, gates, register |
+| [whole-sea](whole-sea.md) | The four routes, the later enemies and bosses, the galley: what rules, drawing and sound share |
+| [voyage-code](voyage-code.md) | How the voyage's files fit together |
 | [world-and-story](world-and-story.md) | Premise, places, tone, the log |
 | [audio](audio.md) | Storm, warnings, spells, music |
 | [production-plan](production-plan.md) | Milestones and first tickets |

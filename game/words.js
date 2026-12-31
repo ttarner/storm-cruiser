@@ -6,6 +6,7 @@ import { all } from './tongue.js';
 // what the harbour sells: [icon, name, what it does]
 export const GOODS = all({
   cruiser: ['cruiser', 'Motor ship', 'Needs no wind and carries more hull. Slow to turn. Dodges with a burst ahead.'],
+  galley: ['galley', 'Galley', 'Light hull, turns in her own length and fires faster. Dodges by swinging the bow hard round.'],
   whirl: ['whirl', 'Whirlpool', 'A new skill: it drags ships together and grinds them.'],
   phantom: ['phantom', 'Phantom ship', 'A new skill: a drowned ship fights beside you for a while.'],
   light: ['light', 'Lighthouse', 'A new island on every route. Its light drives the storm back.'],
@@ -15,9 +16,10 @@ export const GOODS = all({
 export const SHIPS = all({
   yacht: ['boat', 'Sailing ship', 'Quick to turn. A gust throws her sideways out of danger.'],
   cruiser: ['cruiser', 'Motor ship', 'Needs no wind and carries more hull. Slow to turn. Dodges with a burst ahead.'],
+  galley: ['galley', 'Galley', 'Light hull, turns in her own length and fires faster. Dodges by swinging the bow hard round.'],
 });
 // the same things in the middle of a sentence: 12 shards short of ...
-export const WISH = all({ cruiser: 'a motor ship', whirl: 'a whirlpool', phantom: 'a phantom ship', light: 'a lighthouse', planks: 'thicker planks', bolts: 'keener bolts' });
+export const WISH = all({ cruiser: 'a motor ship', galley: 'a galley', whirl: 'a whirlpool', phantom: 'a phantom ship', light: 'a lighthouse', planks: 'thicker planks', bolts: 'keener bolts' });
 // the places on the harbour's chart: [name, what it says when opened]
 export const PLACES = all({
   ships: ['Ships', 'Choose the one that sails next.'],
@@ -25,11 +27,26 @@ export const PLACES = all({
   isles: ['Islands', 'Marked here, found on every route after.'],
   refit: ['Refit', 'Work done here holds for every voyage.'],
   log: ['Log', 'One line for every voyage.'],
+  way: ['Way out', 'Four waters lie between the harbour and the way out. Choose where the next voyage goes.'],
+});
+// the four routes: [the icon of who waits at the end, name, what the water is like, how it opens]
+export const ROUTES = all({
+  shoals: ['skull', 'Lantern Shoals', 'Known water. Longboats and galleons, and the ghost ship at the end.', ''],
+  tides: ['witch', 'The Turning Tides', 'Currents run across the way, rammers wait in them. The tide witch is at the far end.', 'Opens when the ghost ship has been sunk.'],
+  deep: ['leviathan', 'The Deep', 'High swell, sea serpents under it, and the leviathan.', 'Opens when the ghost ship has been sunk.'],
+  eye: ['face', 'The Eye', 'Thunder, currents and everything from the other waters. The storm itself is at the end.', 'Opens when the tide witch and the leviathan have both been beaten.'],
+});
+// who waits at the end: [name at the start of a sentence, title when beaten, for the list in the harbour, how the last voyage went]
+export const BOSS = all({
+  ghost: ['The ghost ship', 'The ghost ship is sunk', 'The ghost ship sunk', 'The last one sank the ghost ship.'],
+  witch: ['The tide witch', 'The tide witch is silent', 'The tide witch beaten', 'The last one beat the tide witch.'],
+  leviathan: ['The leviathan', 'The leviathan has gone down', 'The leviathan beaten', 'The last one beat the leviathan.'],
+  face: ['The storm', 'The storm has blown out', 'The storm beaten', 'The last one beat the storm.'],
 });
 
 // how a voyage ended, for the list in the harbour
 export const ENDED = all({
-  won: 'The ghost ship sunk', storm: 'Lost to the storm', longboats: 'Lost to longboats', tentacles: 'Lost to tentacles', galleons: 'Lost to a galleon', ghost: 'Lost to the ghost ship', rocks: 'Lost on the rocks', any: 'Lost at sea',
+  storm: 'Lost to the storm', longboats: 'Lost to longboats', tentacles: 'Lost to tentacles', galleons: 'Lost to a galleon', ghost: 'Lost to the ghost ship', rocks: 'Lost on the rocks', rammers: 'Lost to a rammer', pack: 'Lost to a pack', serpents: 'Lost to a sea serpent', witch: 'Lost to the tide witch', leviathan: 'Lost to the leviathan', face: 'Lost in the eye of the storm', any: 'Lost at sea',
 });
 
 // The log records: a time, a bearing, a depth, a count or a thing, and one fact in it is wrong. It never comments, never says "as if", never gives the sea a mood.
@@ -82,6 +99,44 @@ export const LOG = all({
     'The keel is on the shoal, upright, beside four others.',
     'The gulls on the rocks moved over just before the ship struck.',
   ],
+  rammers: [
+    'Iron on the bow of the rammer, polished, with a dent the shape of this keel.',
+    'She came straight on for a mile and passed clean through. The hole is on the far side.',
+    'Rammer astern at ten knots, no sail set and her anchor down.',
+    'The rammer struck at noon. The blow was heard at breakfast.',
+    'Nine keels chalked on her beak, this one already crossed out.',
+  ],
+  pack: [
+    'Five fins to starboard, evenly spaced. Later five to port, and five still to starboard.',
+    'Teeth marks in the rudder, all of the same tooth.',
+    'They left the bait and took the hook, the line and the rail.',
+    'Fins in the harbour water this morning, pointing the way out.',
+  ],
+  serpents: [
+    'Three arches ahead, high enough to sail under. The fourth one closed.',
+    'Measured with the log line: ninety metres going ahead, sixty coming back.',
+    'Scales on the deck in the morning, dry, each the size of a hatch.',
+    'It rose ahead, looked, and went down again without making a ring.',
+  ],
+  witch: [
+    'High water at four, at five and at ten past five.',
+    'The tide went out sideways. By noon the lead showed four metres to port and forty to starboard.',
+    'Bells under the keel struck eight, nine and eight.',
+    'Anchor down all night, and the same harbour passed to port twice.',
+    'Kelp on her steps, combed.',
+  ],
+  leviathan: [
+    'Land sighted where no chart has any. It breathed out.',
+    'The lead found bottom at eleven metres, then at nine, then at the rail.',
+    'Harpoons in its side, the oldest of bone, the newest dated next spring.',
+    'One eye, level with the masthead. The ship was in it, already sinking.',
+  ],
+  face: [
+    'The eye of the storm was blue. It blinked at a quarter to three.',
+    'Four thousand and ten lamps in the cloud at dusk, four thousand and eleven at dawn.',
+    'Roll call from the cloud, ship by ship, and an answer to every name.',
+    'No wind at all in the middle. The flag flew straight out.',
+  ],
   won: [
     'The ghost ship went down upright, lamps lit, at six in the evening.',
     'One hour of ordinary waves, all going the same way.',
@@ -90,6 +145,24 @@ export const LOG = all({
     'Warm bread on the wind, from no harbour on any chart.',
     'Held north for the way out. Harbour sighted ahead at dawn.',
     'Every lantern in the harbour lit. Wet matches on the quay.',
+  ],
+  wonwitch: [
+    'Low water at six, to the minute, by a tide table printed for a lake.',
+    'The fortress is dry to the cellar. Every door in it opens outward, to the sea.',
+    'Slack water for one whole hour. The gulls sat down on it.',
+    'Her bells still ring for the turn of the tide, now eleven minutes early.',
+  ],
+  wonleviathan: [
+    'It went down slowly, and the sea level fell by a hand.',
+    'Forty harpoons floated up afterwards, clean and sorted by length.',
+    'Flat water by evening, and the ship still rose and fell every nine seconds.',
+    'A lane of flat water leads north: fourteen miles sailed, eleven on the chart.',
+  ],
+  wonface: [
+    'Clear sky at noon, the first in the log. The page before says the same.',
+    'Rain until six. Fresh water in one barrel only, the one with the lid on.',
+    'Lamps on the water counted: four thousand and eleven, this ship\'s own twice.',
+    'Flat calm by evening. The barometer reads fair, and hangs on the wrong wall.',
   ],
   any: [
     'The mooring was free, and a line was already on the bollard.',
@@ -105,5 +178,8 @@ export const LOG = all({
 });
 // a page for the first time a boss goes down
 export const FIRST = all({
-  ghost: 'She was the first ship the storm brought here, and the first to try for the way out. She reached it. The storm left her there to turn the others back. She lies upright now, in forty metres. The way out is open. South of it, the storm has stopped moving.',
+  ghost: 'She was the first ship the storm brought here, and the first to try for the way out. She reached it. The storm left her there to turn the others back. She lies upright now, in forty metres. Behind her there is no land yet, only more water, and it parts in two. South of her, the storm has stopped moving.',
+  witch: 'She asked the sea for one calm night, so that a ship could come in. It came in. Since then every tide has waited for her word, and she has gone no further than the lowest step. At six this evening the water was gone from there. Footprints lead out across the sand. The ship she asked for is tied up behind the tower.',
+  leviathan: 'It was here when there was only deep water. Then the storm closed the sea, and it went on growing inside, until it could not turn round without breaking ships. Tonight it dived where the chart says ninety metres. Four hundred metres of line went down after it and touched nothing.',
+  face: 'The storm was ships. Four thousand and eleven of them, by this count, wound together with their lamps lit and all pulling south. At noon it let go. They came down on the water one after another, the right way up, and some have set sail. North of here the chart is blank paper.',
 });

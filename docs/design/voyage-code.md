@@ -4,13 +4,15 @@ Rules know nothing about drawing, drawing knows nothing about rules, and free sa
 
 | File | Holds | May use |
 | --- | --- | --- |
-| `game/route.js` | The lane, and `makeRoute`, which makes islands, rings, dangers and finds from a seed | nothing |
+| `game/route.js` | The lane, and `makeRoute`, which makes islands, rings, dangers, currents and finds from a seed. `ROUTES`: the four routes | nothing |
 | `game/shapes.js`, `models.js` | Bodies as plain geometry | three.js |
 | `game/run.js` | The voyage object and `runStep`; brings the rule files together | the rule files |
-| `game/storm.js`, `enemies.js`, `boss.js`, `spells.js`, `growth.js` | Pure rules, one subject each. `growth.js`: experience, cards, islands, shards, finds | `route.js`, each other |
+| `game/storm.js`, `enemies.js`, `hunters.js`, `boss.js`, `bosses.js`, `sea.js`, `spells.js`, `growth.js` | Pure rules, one subject each. `hunters.js`: rammer, pack, serpent. `boss.js`: the arena and the ghost ship; `bosses.js`: the other three. `sea.js`: marked blows, walls of water, currents. `growth.js`: experience, cards, islands, shards, finds | `route.js`, each other |
 | `game/fleet.js` | Many things drawn on moving water with instancing | `host` |
 | `game/trial.js` | The ship trial | `fleet.js`, `host` |
 | `game/scene.js` | Draws the voyage: foes, bolts, spells, rings, finish, storm. Knows no rules | `fleet.js`, `host` |
+| `game/beasts.js`, `giants.js`, `giant-shapes.js` | Bodies and movements of the later enemies and of the three later bosses, used by the scene | `fleet.js`, `host` |
+| `game/sky.js` | The weather of each route, first and later, eased in along the way | `host` |
 | `game/harbour.js`, `words.js` | What stays between voyages: prices, buying, the log, saving. Pure rules and the texts | nothing |
 | `game/port.js` | Draws the harbour from `chart.js`, `icons.js` and `words.js` | `harbour.js` |
 | `game/synth.js`, `sound.js`, `music.js` | Everything heard, see [audio](audio.md). Knows events, not rules | nothing |
@@ -30,35 +32,36 @@ Plain data, no functions, so it can be copied, compared and saved later.
 
 ```js
 run = {
-  v: 3, seed, t, phase,                 // 'sailing' | 'choosing' | 'sunk' | 'won'
+  v: 4, seed, route: 'shoals', t, phase,                 // 'sailing' | 'choosing' | 'sunk' | 'won'
   ship: { x, z, h, vx, vz, u }, along, storm,
-  hull: 100, hullMax: 100, inStorm: false, cause: '',        // cause: 'storm' | 'longboats' | 'tentacles' | 'galleons' | 'ghost' | 'rocks'
+  hull: 100, hullMax: 100, inStorm: false, cause: '',        // cause: 'storm' | 'longboats' | 'tentacles' | 'galleons' | 'ghost' | 'rocks' | 'rammers' | 'pack' | 'serpents' | 'witch' | 'leviathan' | 'face'
   craft: 'yacht', planks: 0, bolts: 0, know: [],              // what the harbour gave; know: bought skills that may come up on the cards
   dodge: { cool, safe }, shield: { hp, left }, fog: { left }, wind: { left }, shot: { cool },
   spells: [{ id: 'wave', cool, max }, null],                 // two slots, null is empty: 'wave' | 'shield' | 'lightning' | 'fog' | 'wind' | 'whirl' | 'phantom'
   xp, level, due, up: { twin: 1 }, shards, sunk: { longboat: 3 },   // due: levels whose cards are still to come; up: cards taken
-  foes:  [{ id, kind, x, z, h, hp, state, t }],              // 'longboat' | 'tentacle' | 'galleon' | 'ghost'
+  foes:  [{ id, kind, x, z, h, hp, state, t }],              // also 'galleon', 'ghost', 'rammer', 'pack', 'serpent', 'witch', 'leviathan', 'face'
   shots: [{ x, z, vx, vz, left }], waves: [{ x, z, h, t }], balls: [{ x, z, vx, vz, left, harm, by }],
   loot: [{ id, kind, x, z }], islands: [{ id, kind, stay, done }], visited: [],
   whirls: [{ x, z, t }], phantom: { left, ram, x, z, h, side, cool, guard },
+  marks: [{ kind, x, z, h, r, long, half, t, aim, harm, by }], tides: [{ x, z, h, t, half, speed, life, harm, by }], current: { x, z },   // see whole-sea.md
   offer: null,                                               // { kind: 'level' | 'replace' | 'trade' | 'curse', cards: [...] } while choosing
-  boss: null,                                                // { t, wall, stage, hp, most } in the arena; wall: how far the storm stands from its middle
+  boss: null,                                                // { kind, t, wall, stage, hp, most, flow, at, ... } in the arena; wall: how far the storm stands from its middle
   events: [],                                                // what happened in this step, for effects: { type, ... }
 }
 ```
 
-- `routeOf(seed, { light })` makes the route, `newRun(seed, route, { limit = 40, craft, planks, bolts, know })` the voyage. `limit` is the most foes alive at once.
+- `routeOf(seed, { light, id })` makes the route, `id` one of `ROUTES`, `newRun(seed, route, { limit = 40, craft, planks, bolts, know })` the voyage. `limit` is the most foes alive at once.
 - `await host.land.set(landOf(route))` raises the islands, `host.land.follow(z)` keeps their map round the ship each frame, `host.land.free()` gives free sailing its own islands back. The buoy is away meanwhile.
 - `runStep(run, input, dt, rnd, route)` moves it on by a fixed 1/60 s and clears `events` first. `rnd` is a seeded function returning 0 to 1; `makeRnd(seed)` is in `run.js`.
 - `input = { x, z, h, vx, vz, u, aground, dodge, cast, pick }`. The boat moves in `index.html`; the rules only read where it is. `dodge` is -1, 0 or 1, the side to go to (negative is to port, the boat's left). `cast` is -1 or the slot, 0 or 1. `pick` is null, the number of a card, or `'keep'`.
-- Events: `dodge {side}`, `shot`, `hit {id, x, z}`, `sunk {id, kind, x, z}`, `hurt {by, amount}`, `wave`, `shield`, `shieldBroke`, `lightning {points: [[x, z], ...]}`, `shadow {id}`, `rise {id}`, `visit {id}`, `shards {amount}`, `loot {kind, amount, x, z}`, `repair {amount}`, `offer {kind}`, `taken {id}`, `aim {id}`, `broadside {x, z}`, `charge`, `galleon`, `boss`, `stage {stage}`, `blast {r}`, `fog`, `wind`, `whirl`, `geyser`, `phantom`, `phantomShot`, `phantomGone`, `guard`, `ram` (these seven with x, z), `light {amount}`, `won`, `lost {cause}`.
+- Events: `dodge {side}`, `shot`, `hit {id, x, z}`, `sunk {id, kind, x, z}`, `hurt {by, amount}`, `wave`, `shield`, `shieldBroke`, `lightning {points: [[x, z], ...]}`, `shadow {id}`, `rise {id}`, `visit {id}`, `shards {amount}`, `loot {kind, amount, x, z}`, `repair {amount}`, `offer {kind}`, `taken {id}`, `aim {id}`, `broadside {x, z}`, `charge`, `galleon`, `boss`, `stage {stage}`, `blast {r}`, `fog`, `wind`, `whirl`, `geyser`, `phantom`, `phantomShot`, `phantomGone`, `guard`, `ram` (these seven with x, z), `light {amount}`, `won`, `lost {cause}`. Those of the later routes are in [the whole sea](whole-sea.md).
 
 ## What `index.html` offers
 
 `host` holds what the game files need and nothing more: three.js (`T`, `tsl`), `scene`, `camera`, the boat `K`, the sea textures and uniforms used by `fleet.js`, `groundAt`, and small functions to change craft, weather, view, quality and frame hook. For the boat in a voyage:
 
 ```js
-magic = { pace: 0, boost: 1, wind: null, idle: false, gust(side), burst() }
+magic = { pace: 0, boost: 1, wind: null, drift: null, idle: false, gust(side), burst(), spin(side) }
 ```
 
 - `pace`: 0 in free sailing, which leaves every speed exactly as it is. In a voyage it is 4, and the sails are driven so the boat makes 4 m/s through the water straight downwind. The motor ship (craft `cruiser`) needs no wind: her engine gives 4 m/s on every course.
@@ -66,13 +69,15 @@ magic = { pace: 0, boost: 1, wind: null, idle: false, gust(side), burst() }
 - `wind`: null, or the angle the wind must blow towards. Set to null, the wind goes back to its own ways.
 - `gust(side)`: throws the boat sideways once. The recharge is a rule, so it is not checked here. `gust(0)` ends a throw or a burst at once. Only for the sailing boat.
 - `burst()`: the motor ship's dodge, only for her: throws her ahead once, where the bow points, 17 m on top of her own way, in 0.35 s. Like `gust` it stops short of land, shoals and the buoy, leaves her speed as it was, and returns false if it could not start.
+- `spin(side)`: the galley's dodge, only for her: swings the bow 100 degrees to that side on the spot, and she goes on at full pace along the new course.
+- `drift`: null, or `{ x, z }`, the metres a second the water itself carries her over the ground. It stops at land like everything else.
 - `idle`: true lets go of the helm, once the voyage has ended. With a `pace`, the power is full unless the helm is pulled well back.
 
 Also on `host`: `borrowView(view, tall, lead)` and `borrowQuality(level)` change the view or graphics for a while and return the function that gives the player's own back; with `lead` the game file places the camera itself, through `aim` and `camera`, and no gesture or key moves it. `still` stops everything but the drawing, `pause()` is the page's own pause, `place()` puts the boat where `K` says. `K.side` is the helm, `K.aground` whether the boat touches the ground.
 
 ## Before and after a voyage
 
-`harbour = createHarbour(localStorage)` is made once by the page. `harbour.fleet()` is what `newRun` and `routeOf` start from: `{ craft, planks, bolts, know, light }`; a test can put `__qa.fleet` in its place. `harbour.bank(run)` takes a voyage that has ended, once. `harbour.aside({ run, light, K, left })` keeps one that has not; `harbour.kept()` gives it back or null, and `voyage.start(kept)` goes on with it.
+`harbour = createHarbour(localStorage)` is made once by the page. `harbour.fleet()` is what `newRun` and `routeOf` start from: `{ craft, planks, bolts, know, light, route }`; a test can put `__qa.fleet` in its place. `harbour.bank(run)` takes a voyage that has ended, once. `harbour.aside({ run, light, K, left })` keeps one that has not; `harbour.kept()` gives it back or null, and `voyage.start(kept)` goes on with it. One kept by an older game is brought up to date by `mend(run)` in `route.js`. `harbour.ways` lists the routes with `open`, `on` and how often each was won; `harbour.pickRoute(id)` chooses.
 
 ## Languages
 

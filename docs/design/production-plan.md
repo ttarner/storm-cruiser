@@ -55,7 +55,7 @@ English, German, Spanish, French, Italian and Portuguese (Brazil), chosen on the
 
 **Goal: all four routes, all six enemies, all four bosses.**
 
-Rammer, predator pack and sea serpent; tide witch, leviathan and the storm; the galley; the choice between routes.
+Rammer, predator pack and sea serpent; tide witch, leviathan and the storm; the galley; the choice between routes. Built, see [the whole sea](whole-sea.md); to be confirmed by playing, on a phone and by ear.
 
 ## M6. Open to everyone
 

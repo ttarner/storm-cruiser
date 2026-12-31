@@ -8,7 +8,7 @@ How a voyage plays, with starting numbers. Status words are explained in [concep
 2. Advance at your own pace while enemies arrive in waves.
 3. Turn aside to islands for shards, repairs, trade and power. Each detour costs time.
 4. Fight the boss at the end of the route.
-5. **Proposed:** after a win, choose the next route from two or three.
+5. **Proposed:** a win can open new routes, and the next voyage may take any route that is open.
 6. When the ship sinks, return to the harbour with your shards and go again.
 
 A voyage is one route. The four routes, in order, are in [level design](level-design.md).
@@ -52,7 +52,7 @@ With these values a ship at `Vref` reaches the end of the route in 9 minutes wit
 | Ship | Dodge (Agreed) | Character (Proposed) | In the game today |
 | --- | --- | --- | --- |
 | Sailing ship | A gust throws it sideways | Balanced, the first ship | Yes, the sailing boat |
-| Oared galley | A hard turn on the spot | Nimble, light hull | No |
+| Oared galley | A hard turn on the spot | Nimble, light hull, fires faster | Yes, in voyages only |
 | Motor ship | A burst of throttle ahead | Armoured, slow to turn | Yes, the cabin cruiser |
 
 The windsurfer also exists in the game. **Open:** whether it becomes a playable ship.
@@ -70,7 +70,7 @@ The biggest risk in the design is a ship that feels slow and helpless. A dodge m
 
 Hull is the ship's health. Hits, the storm and running aground lower it; islands repair it. There is no mana: spells have recharge times only.
 
-Starting hull, Proposed: 100 for the sailing ship, 80 for the galley, 130 for the motor ship. Passive upgrades and barriers can absorb or reduce damage.
+Starting hull, Proposed: 100 for the sailing ship, 90 for the galley, 130 for the motor ship. Passive upgrades and barriers can absorb or reduce damage.
 
 ## Attacks and spells
 
@@ -120,6 +120,8 @@ Improvements should change what a skill does, not only its numbers. The list is 
 | Tentacles | Monster | Rise from a shadow and block the way | 40 | 12 | Fixed | 3 |
 | Sea serpent | Monster | Dives and comes up ahead of you | 120 | 18 | 1.1 `Vref` | 10 |
 
+**The later three as built (Proposed).** A rammer aims along a marked road, and is easy to sink while it lies spent. A pack bites one animal at a time, each 0.7 s after it turns in, and gives up after half a minute. A serpent comes up five times, a second after its place is shown. They steer round islands, and fog blinds them.
+
 Hull grows along the route: `toughAt` in `game/route.js` multiplies it by 1 at the start and 3.8 at the end, because the player's damage grows too.
 
 Rules for fairness (Proposed):
@@ -142,6 +144,14 @@ Rules for fairness (Proposed):
 
 **The ghost ship as built (Proposed).** 4,600 hull, in an arena 190 m across. It circles the player and fires 7 balls. It braces and charges along a marked road. After a third of its hull is gone it also throws rings of shot with two ways out, and calls longboats; after two thirds everything comes faster. Every attack is shown on the water at least 1.1 s before. In the arena the wind is always behind the player, so that the ship can turn anywhere.
 
+**The tide witch as built (Proposed).** 4,300 hull, on a rock in the middle of the arena. The water runs round her at 2.2 to 3.2 m/s and turns every 9 to 14 s, which she shows 1.6 s before. She sends walls of water across the arena, balls and, close to her rock, something from below.
+
+**The leviathan as built (Proposed).** 4,900 hull. It rises through the water, brings its tail down along a marked road, and draws the ship towards its open jaws for 2.4 s before it bites. It can be hurt only while it is up, for about 11 s at a time.
+
+**The storm as built (Proposed).** 1,800 hull, because it stands far off in the wall of cloud and most bolts have a long way to go. It leaves and comes back on another side. Marked lightning, fans of balls, walls of water and gusts, and the arena grows smaller by a third and two thirds of its hull.
+
+All three change at one third and two thirds, like the ghost ship, and show every blow at least 1.1 s before it lands. `node tools/whole.js` checks this.
+
 The storm cannot be fought before the last route. Until then it can only be outrun.
 
 ## Between voyages (Agreed)
@@ -153,16 +163,17 @@ Sinking loses the voyage's skills and levels. **Shards** brought to the end of a
 
 **Proposed:** all permanent upgrades together never add more than 20% hull or 10% damage. The first win earns enough for one unlock.
 
-**The harbour as built (Proposed prices, in shards).** A sea chart with five places, from the main menu and from the end of a voyage. What is bought is inked in, the rest is a faint sketch. Every price and effect is shown before paying, and the chart always names the next aim.
+**The harbour as built (Proposed prices, in shards).** A sea chart with six places, from the main menu and from the end of a voyage. What is bought is inked in, the rest is a faint sketch. Every price and effect is shown before paying, and the chart always names the next aim.
 
 | Place | What it sells | Price |
 | --- | --- | --- |
-| Ships | Motor ship | 60 |
+| Ships | Galley, motor ship | 45, 60 |
 | Skills | Whirlpool, phantom ship: from then on they can appear on the cards | 20, 35 |
 | Islands | Lighthouse: one on every route, drives the storm back | 30 |
 | Refit | Thicker planks, 5 hull each, three times | 15, 25, 40 |
 | Refit | Keener bolts, 5% each, twice | 20, 35 |
 | Log | One line for each voyage | |
+| Way out | The route of the next voyage. Nothing is sold | |
 
 Everything together costs 280. Prices are `GOODS` in `game/harbour.js`, words are in `game/words.js`.
 

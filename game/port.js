@@ -1,13 +1,13 @@
 // The harbour as the player sees it: a chart with five places, and a page for each. It knows the rules only through `harbour` (game/harbour.js).
-import { GOODS, SHIPS, owned, priceOf, lineOf } from './harbour.js';
+import { GOODS, SHIPS, owned, priceOf, lineOf, opened } from './harbour.js';
 import * as W from './words.js';
 import { ICON } from './icons.js';
 import { CHART } from './chart.js';
-import { ROUTE } from './route.js';
+import { ROUTE, ROUTES } from './route.js';
 import { tr, nr, many } from './tongue.js';
 
 // each place: what is always drawn, then what stays a faint sketch until it is bought
-const DRAWN = { ships: ['ships', 'yacht', '?cruiser'], skills: ['skills', '?whirl', '?phantom'], isles: ['isles', '?light'], refit: ['refit', '?planks', '?bolts'], log: ['log'] };
+const DRAWN = { ships: ['ships', 'yacht', '?galley', '?cruiser'], skills: ['skills', '?whirl', '?phantom'], isles: ['isles', '?light'], refit: ['refit', '?planks', '?bolts'], log: ['log'] };
 const CSS = `
 .port #title{visibility:hidden}
 #port{inset:0;bottom:calc(0px - var(--gap));z-index:7;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(12px + env(safe-area-inset-bottom,0px)) calc(10px + var(--sl));background:#03090d99;color:var(--ink);--focus:#2a1e17;--shard:#5b3494;outline:none}#port[hidden]{display:none}
@@ -21,21 +21,21 @@ const CSS = `
 #port .place>svg{width:100%;height:100%;overflow:visible}#port .faint{opacity:.28}
 #port .place b{font:400 var(--t-l)/1 var(--old);margin-top:3px}#port .place small{font-size:var(--t-note);font-weight:400;color:var(--soft);min-height:18px}
 #port .can small{color:var(--shard);font-weight:700}
-#port .way{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:4px 0 6px;line-height:1.1}#port .way svg{width:100%;height:100%;overflow:visible;fill:none!important}#port .way .line{stroke:var(--ink);stroke-width:2.200}#port .way .lost{stroke:#8c2f1a;stroke-width:1.800}#port .way b{font:400 var(--t-l)/1 var(--old);margin-top:3px}#port .way small{font-size:var(--t-note);color:var(--soft);min-height:18px}
+#port .way{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:4px 0 6px;line-height:1.1}#port .way svg{width:100%;height:100%;overflow:visible;fill:none!important}#port .way .line{stroke:var(--ink);stroke-width:2.200}#port .way .dim{opacity:.4}#port .been{white-space:nowrap;color:var(--soft)}#port .way .lost{stroke:#8c2f1a;stroke-width:1.800}#port .way b{font:400 var(--t-l)/1 var(--old);margin-top:3px}#port .way small{font-size:var(--t-note);color:var(--soft);min-height:18px}
 #port .over{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#120a04a6;padding:calc(10px + var(--st)) 12px 12px}
 #port .leaf{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;transform:rotate(-.4deg)}#port .under p{margin:0 0 8px;min-height:2.3em;color:var(--soft)}
 #port .goods{min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px;-webkit-overflow-scrolling:touch}
-#port .good{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}#port .good>svg{width:44px;height:44px}#port .good b{font:400 var(--t-m)/1 var(--old)}#port .good p{grid-column:2/-1;margin:2px 0 0;font-size:var(--t-text);line-height:1.22}#port .good.far>svg{opacity:.35}#port .good>svg{grid-row:1/3;align-self:start}
+#port .good{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}#port .good>svg{width:44px;height:44px}#port .good b{font:400 var(--t-m)/1 var(--old)}#port .good p{grid-column:2/-1;margin:2px 0 0;font-size:var(--t-text);line-height:1.22}#port .good.far>svg{opacity:.35}#port .fork{position:relative;padding-top:34px}#port .fork .good:first-child{border-top:0;padding-top:0}#port .fork .good{padding-left:28px}#port .fork .good.far p{color:var(--soft)}#port .fork .ink{position:absolute;left:4px;top:0;width:70px;pointer-events:none}#port .ink .line{fill:none;stroke:var(--ink);stroke-width:2.6}#port .ink .dim{opacity:.36}#port .ink .lost{fill:none;stroke:#a32a1b;stroke-width:2}#port .fork .good button{padding:0 11px}#port .good>svg{grid-row:1/3;align-self:start}
 #port .good button{min-width:92px;min-height:46px;font:400 var(--t-m)/1 var(--old);padding:0 4px}#port .good .price{display:inline-flex;align-items:center;gap:4px;justify-content:center}#port .good .price svg{width:22px;height:22px}
 #port .good .have{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:46px;font-size:var(--t-note);font-weight:700;color:var(--soft)}#port .good .have b{display:flex;align-items:center;gap:4px;color:var(--shard)}#port .good .have svg{width:22px;height:22px}#port .good .have.yes{color:var(--ink)}
 #port .pick{border:3px solid var(--ink)}
 #port .pips{white-space:nowrap;margin-left:8px;color:var(--shard)}
 #port :is(li,p){text-wrap:pretty}#port ol{list-style:none;margin:0;padding:0}#port li{padding:10px 0;border-top:2px solid var(--line);font-size:var(--t-text);line-height:1.28;font-style:italic}#port li small{display:block;font-size:var(--t-note);font-style:normal;color:var(--soft)}#port li.first{font-style:normal}
-@media(hover:hover){#port .place:hover{background:radial-gradient(closest-side,var(--hover),transparent)}#port .pick:hover,#port .done:hover{background:var(--hover)}}
+@media(hover:hover){#port :is(.place,.way):hover{background:radial-gradient(closest-side,var(--hover),transparent)}#port .pick:hover,#port .done:hover{background:var(--hover)}}
 @media(min-width:620px) and (min-height:481px){#port .places{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
 @media(max-height:620px){#port h2{font-size:var(--t-xl)}#port :is(.place,.way) b{font-size:var(--t-m)}#port :is(.place,.way) small{font-size:var(--t-note);min-height:16px}}
 @media(max-width:350px){#port h2{font-size:var(--t-m)}#port header{gap:7px}#port .purse{font-size:var(--t-l)}#port .purse svg{width:22px;height:22px}#port .done{padding:0 10px}#port .good{grid-template-columns:1fr auto;gap:0 8px}#port .good p{grid-column:1/-1!important}#port .good>svg{display:none}#port .good button{min-width:74px}#port .good b{font-size:var(--t-m)}#port .good p{font-size:var(--t-note)}}
-@media(max-height:480px){#port .places{grid-template-columns:repeat(5,1fr);grid-template-rows:minmax(0,1fr)}#port .way{display:none}#port .good{padding:6px 0}#port .leaf{max-width:680px}#port .under p{margin-bottom:4px}}
+@media(max-height:480px){#port .places{grid-template-columns:repeat(6,1fr);grid-template-rows:minmax(0,1fr)}#port .good{padding:6px 0}#port .leaf{max-width:680px}#port .under p{margin-bottom:4px}}
 `;
 const NS = 'http://www.w3.org/2000/svg', el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; into?.append(e); return e; };
 const sv = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; }, pic = (d, into) => sv('path', { d }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, into));
@@ -43,7 +43,7 @@ const button = (cls, into, text, f) => { const b = el('button', cls, into, text)
 
 export function createPort(ui, harbour, { closed }) {
   const root = document.documentElement, sheet = el('style', '', document.head, CSS), box = el('section', '', null); void sheet; box.id = 'port'; box.hidden = true; box.setAttribute('role', 'dialog'); box.ariaModal = 'true'; box.ariaLabel = tr('Harbour'); box.tabIndex = -1; ui.append(box);
-  let seen = null, place = '', at = '';                                                    // the place whose page is open; what was just bought
+  let seen = null, seen2 = null, place = '', at = '';                                                    // the place whose page is open; what was just bought
   const has = id => id === 'yacht' || owned(harbour.save, id) > 0;
 
   const sells = p => Object.keys(GOODS).filter(id => GOODS[id].place === p);
@@ -63,12 +63,23 @@ export function createPort(ui, harbour, { closed }) {
     out(map, s); shape(map, coast); seen?.disconnect(); seen = new ResizeObserver(() => shape(map, coast)); seen.observe(map);
     chart.inert = !!place; if (place) leaf(); (box.querySelector(`[data-key="${place ? at || 'back' : was || 'done'}"]`) || box.querySelector('.over [data-key]') || box).focus({ preventScroll: true });
   }
-  // the way out: from the quay up to the flag, with a cross where each voyage was lost
+  // the way out: a line from the quay for each open route, as far as a flag, with a cross where each voyage was lost. The one that will be sailed is inked firmly
   function out(map, s) {
-    const e = el('div', 'way', map), g = sv('svg', { viewBox: '-4 0 128 94', 'aria-hidden': 'true' }, e), y = at => 84 - Math.min(1, at / ROUTE.length) * 72; let d = '';
-    sv('path', { class: 'line', d: 'M60 84C54 66 67 52 60 38 56 28 61 20 60 12' }, g); sv('path', { class: 'line', d: 'M46 88H74M60 12V-2L73 3 60 8' }, g);
-    s.log.filter(e => e.how !== 'won').slice(-24).forEach((e, i) => { const x = 60 + ((e.n * 37 + i * 11) % 46 - 23), v = y(e.at); d += `M${x - 3} ${(v - 3).toFixed(1)}l6 6m0-6l-6 6`; }); if (d) sv('path', { class: 'lost', d }, g);
-    el('b', '', e, tr('Way out')); el('small', '', e, s.best ? tr('{0} m so far', nr(Math.min(s.best, ROUTE.length))) : '');
+    const e = button('way', map, undefined, () => open('way')), g = sv('svg', { viewBox: '-4 0 128 94', 'aria-hidden': 'true' }, e), ids = Object.keys(ROUTES).filter(id => opened(s, id)), n = ids.length; e.dataset.key = 'way';
+    // how far apart they end, and the bend each takes on the way
+    const X = id => 60 + (ids.indexOf(id) - (n - 1) / 2) * 34, at = (id, t) => [60 + (X(id) - 60) * t ** .8 + 5 * Math.sin(t * 5.5 + ids.indexOf(id)) * Math.sin(t * Math.PI), 84 - t * 72]; let d = '';
+    for (const id of ids) { const mine = id === s.route, [x, y] = at(id, 1); let l = 'M60 84'; for (let k = 1; k <= 12; k++) l += `L${at(id, k / 12).map(v => v.toFixed(1)).join(' ')}`; sv('path', { class: 'line' + (mine ? '' : ' dim'), d: l }, g); sv('path', { class: 'line' + (mine ? '' : ' dim'), d: s.beat[id] ? `M${x} ${y}V${y - 14}L${x + 13} ${y - 9} ${x} ${y - 4}` : `M${x - 5} ${y - 9}l5 5 5-5M${x} ${y}v-4` }, g); }
+    s.log.filter(q => q.how !== 'won' && opened(s, q.route || 'shoals')).slice(-24).forEach((q, i) => { const p = at(q.route || 'shoals', Math.min(1, q.at / ROUTE.length)), x = p[0] + (q.n * 37 + i * 11) % (n > 1 ? 15 : 46) - (n > 1 ? 7 : 23); d += `M${(x - 3).toFixed(1)} ${(p[1] - 3).toFixed(1)}l6 6m0-6l-6 6`; }); sv('path', { class: 'line', d: 'M46 88H74' }, g); if (d) sv('path', { class: 'lost', d }, g);
+    el('b', '', e, tr('Way out')); const far = s.far[s.route]; el('small', '', e, n > 1 ? W.ROUTES[s.route][1] : far ? tr('{0} m so far', nr(Math.min(far, ROUTE.length))) : '');
+  }
+  // the same lines on the page behind it: down from the quay, one to each route. Firm to the one that is chosen, faint to the others that are open, broken off short of a closed one
+  function fork(list, g, s) {
+    const R = list.getBoundingClientRect(), all = [...list.querySelectorAll('.good')]; if (!R.width || !all.length) return; g.textContent = ''; g.setAttribute('viewBox', `0 0 70 ${list.scrollHeight}`); g.style.height = list.scrollHeight + 'px'; sv('path', { class: 'line', d: 'M2 3H22' }, g); let lost = '';
+    all.forEach((row, i) => {
+      const id = row.dataset.id, r = row.querySelector('svg').getBoundingClientRect(), y = r.y - R.y + list.scrollTop + r.height / 2, can = opened(s, id), x = 5 + i * 4.5, n = Math.max(3, Math.round(y / 26)), P = t => [x + Math.sin(t * 9 + i * 2) * 1.8, 4 + t * (y - 26)]; let d = 'M' + [x, 3].join(' ');
+      for (let k = 1; k <= n; k++) d += 'L' + P(k / n).map(v => v.toFixed(1)).join(' '); if (can) d += `Q${x + 1} ${y - 2} 26 ${y}`; sv('path', { class: 'line' + (id === s.route ? '' : ' dim'), d }, g);
+      s.log.filter(q => q.how !== 'won' && (q.route || 'shoals') === id).slice(-6).forEach(q => { const [a, b] = P(.1 + .85 * Math.min(1, q.at / ROUTE.length)); lost += `M${(a - 3).toFixed(1)} ${(b - 3).toFixed(1)}l6 6m0-6l-6 6`; });
+    }); if (lost) sv('path', { class: 'lost', d: lost }, g);
   }
   // one coast under the places, whatever the shape of the screen: a headland where something stands, a narrow spit between. Its shore is inked firmly where something is yours.
   // The names stay on water or paper, and the log lies beside the coast
@@ -97,12 +108,20 @@ export function createPort(ui, harbour, { closed }) {
   }
   function leaf() {
     const s = harbour.save, over = el('div', 'over', box), page = el('div', 'leaf page', over), head = el('header', '', page); over.addEventListener('click', e => { if (e.target === over) open(''); }); page.setAttribute('role', 'dialog'); page.ariaLabel = W.PLACES[place][0];
-    el('h2', '', head, W.PLACES[place][0]); button('done', head, tr('Back'), () => open('')).dataset.key = 'back'; const under = el('div', 'under', page); el('p', '', under, W.PLACES[place][1]); if (place !== 'log') { const purse = el('span', 'purse', under); pic(ICON.shards, purse); el('span', '', purse, s.shards); }
+    el('h2', '', head, W.PLACES[place][0]); button('done', head, tr('Back'), () => open('')).dataset.key = 'back'; const under = el('div', 'under', page); el('p', '', under, W.PLACES[place][1]); if (place !== 'log' && place !== 'way') { const purse = el('span', 'purse', under); pic(ICON.shards, purse); el('span', '', purse, s.shards); }
     const list = el(place === 'log' ? 'ol' : 'div', 'goods', page);
     if (place === 'log') {
       if (!s.log.length) el('li', '', list, tr('No voyages yet.'));
-      for (const e of [...s.log].reverse()) { const li = el('li', '', list); el('small', '', li, `${tr('Voyage {0}', e.n)}. ${W.ENDED[e.how] || W.ENDED.any}, ${e.how === 'won' ? many(e.shards, '{0} shard', '{0} shards') : tr('{0} m out', nr(e.at))}`); li.append(lineOf(e.id)); }
+      for (const e of [...s.log].reverse()) { const li = el('li', '', list); el('small', '', li, `${tr('Voyage {0}', e.n)}${s.beat.shoals ? `, ${W.ROUTES[e.route || 'shoals'][1]}` : ''}. ${e.how === 'won' ? W.BOSS[ROUTES[e.route || 'shoals'].boss][2] : W.ENDED[e.how] || W.ENDED.any}, ${e.how === 'won' ? many(e.shards, '{0} shard', '{0} shards') : tr('{0} m out', nr(e.at))}`); li.append(lineOf(e.id)); }
       return;
+    }
+    if (place === 'way') {
+      for (const id in ROUTES) {
+        const [icon, name, text, how] = W.ROUTES[id], can = opened(s, id), row = el('div', 'good' + (can ? '' : ' far'), list), far = Math.min(s.far[id] || 0, ROUTE.length); pic(ICON[icon] || ICON.skull, row); const t = el('div', '', row); el('b', '', t, name);
+        row.dataset.id = id; if (can && s.route === id) { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(tr('Next voyage')); } else if (can) { const c = button('pick', row, tr('This way'), () => { harbour.pickRoute(id); at = 'back'; draw(); }); c.dataset.key = id; c.ariaLabel = `${tr('This way')}: ${name}`; }
+        const say = el('p', '', row, can ? text : how), note = s.beat[id] ? many(s.beat[id], 'Won once.', 'Won {0} times.') : far ? tr('{0} m so far', nr(far)) + '.' : ''; if (can && note) { say.append(' '); el('span', 'been', say, note); }
+      }
+      list.classList.add('fork'); const g = sv('svg', { class: 'ink', 'aria-hidden': 'true' }, list); fork(list, g, s); seen2?.disconnect(); seen2 = new ResizeObserver(() => fork(list, g, s)); seen2.observe(list); return;
     }
     for (const id of place === 'ships' ? SHIPS : sells(place)) {
       const [icon, name, text] = W.GOODS[id] || W.SHIPS[id], n = owned(s, id), price = id === 'yacht' ? null : priceOf(s, id), row = el('div', 'good' + (has(id) || price <= s.shards ? '' : ' far'), list); pic(ICON[icon], row);
@@ -115,7 +134,7 @@ export function createPort(ui, harbour, { closed }) {
     }
   }
   function open(p) { const from = place; place = p; at = ''; draw(); if (!p && from) box.querySelector(`[data-key="${from}"]`)?.focus({ preventScroll: true }); }
-  function close() { if (box.hidden) return; box.hidden = true; box.textContent = ''; seen?.disconnect(); place = ''; root.classList.remove('port'); closed(); }
+  function close() { if (box.hidden) return; box.hidden = true; box.textContent = ''; seen?.disconnect(); seen2?.disconnect(); place = ''; root.classList.remove('port'); closed(); }
   addEventListener('keydown', e => { if (box.hidden || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); if (place) open(''); else close(); } }, true);
   return { open() { harbour.again(); place = at = ''; box.hidden = false; root.classList.add('port'); draw(); }, close, get on() { return !box.hidden; } };
 }

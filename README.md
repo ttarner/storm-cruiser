@@ -51,15 +51,18 @@ If it runs slowly, pick a lower quality under Graphics.
 
 ## The harbour
 
-Shards you bring home buy a motor ship, two new skills, a lighthouse and small lasting repairs. They come home only if you sink the ghost ship. You can leave a voyage at any time and carry on later, on the same device.
+Shards you bring home buy a galley, a motor ship, two new skills, a lighthouse and small lasting repairs. They come home only if you beat what waits at the end. You can leave a voyage at any time and carry on later, on the same device.
 
 ## The voyage
 
-A storm chases you along a route that is different every time, and a ghost ship waits at its end. A voyage lasts 10 to 15 minutes.
+A storm chases you along a route that is different every time, and something waits at its end. A voyage lasts 10 to 15 minutes.
+
+There are four routes: Lantern Shoals, The Turning Tides, The Deep and The Eye. The first is open. Sinking the ghost ship opens the next two, and winning both of those opens the last. Choose at the way out on the harbour's chart.
 
 - **Longboats, tentacles and ghost galleons** give experience when you sink them. Each level offers three cards: a new skill, or an improvement.
 - **Islands** lie off the straight line. Shard islands give shards to carry to the end, shipyards repair the hull, a merchant trades for shards, and the cursed island gives power at a price. Stay in the ring for two seconds.
 - **Crates, barrels and charms** float on the way: shards, a little hull, skills ready sooner.
+- **Rammers, packs and sea serpents** join on the later routes, and currents push the ship sideways.
 - **Red marks on the water** show where a blow will land. Get out of them, or dodge.
 
 | | Keyboard | Phone |

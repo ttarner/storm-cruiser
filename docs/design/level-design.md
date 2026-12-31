@@ -69,10 +69,18 @@ Nobody should sail more than about 30 seconds with nothing to see, choose or avo
 
 | Route | Enemies | Boss | Weather |
 | --- | --- | --- | --- |
-| 1. Lantern Shoals | Longboats, tentacles, ghost galleon | Ghost ship | Golden hour, turning to Rain shower |
+| 1. Lantern Shoals | Longboats, tentacles, ghost galleon | Ghost ship | Trade wind, turning to Rain shower |
 | 2. The Turning Tides | Adds rammer and predator pack | Tide witch | Trade wind, turning to Gale |
-| 3. The Deep | Adds sea serpent | Leviathan | Giant waves |
+| 3. The Deep | Adds sea serpent | Leviathan | Giant waves, with a lower swell that rises on the way |
 | 4. The Eye | All of them | The storm | Thunderstorm |
+
+**As built (Proposed).** Sinking the ghost ship opens the second and the third route together, so there is a choice at once. Winning both opens the fourth. The route is chosen at the way out on the harbour's chart, or on the last page of the voyage that opened it. Later routes pay 15, 25 and 40 shards on top when won.
+
+- **Currents** cross the way in bands: five in The Turning Tides, three in The Eye. They push sideways at under half the ship's pace, always the same way within a band, and end well before the arena.
+- **The storm behind** follows a little more slowly on the later routes, where there is more to steer round, and shows more of a face on each.
+- **The numbers** for each route are in `ROUTES` in `game/route.js`. Lantern Shoals has not changed, seed for seed; `node tools/whole.js` guards that.
+
+`node tools/whole.js ROUTE 60` sends automatic players along one route. With a usual hand the first three are won about half the time or more, and The Eye about one time in four; quick hands win it about half the time. People decide in the end.
 
 A tall swell hides low things in the isometric view. On route 3, check that shadows and shots stay readable, and lower the swell before adding interface.
 

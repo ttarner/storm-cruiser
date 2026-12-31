@@ -100,6 +100,8 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Level up, trade, curse | Today's entry, not yet decided | Sweep 2 | ours |
 | End of a voyage | The last page, with her real track, wet if the ship sank | Sweep 2 | ours |
 | Pause | The same page of the log | Sweep 2 | ours |
+| Way out | The fork drawn on the chart, seen close: one inked line down from the quay to each route, crosses where ships were lost | Milestone 5 | ours |
+| Last page that opens routes | Her real track, and two faint lines running on from the flag | Milestone 5 | ours |
 | Settings | A page of the log | Sweep 2 | ours |
 | Instruments in a voyage | Brass at the helm; the hull in section takes in water | Sweep 2 | ours |
 | Helm, skills, dodge | A ship's wheel with a king spoke, and brass buttons | Sweep 2 | ours |
@@ -109,6 +111,7 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Type | Storm Log for names, Alegreya Sans for sentences, seven sizes | Sweep 1 | ours |
 | Sea, storm, sky | Oil painting, dark; the storm's front is weather with embers under it | Sweep 2 | ours |
 | Ships, enemies, islands | Ships the storm has taken, and one it has not; each sail carries its own count | Sweep 2 | ours |
+| Later enemies and bosses | Ships and beasts grown together with what the sea took: a bell for a head, masts for teeth, wrecks on a back | Milestone 5 | ours |
 | Skill effects and warnings | Green and round is ours, red and pointed is theirs; the whirlpool opens on ships already lost | Sweep 2 | ours |
 | Words in the game | The log's plain hand | Sweep 1 | ours |
 | Log lines | The ship's log: it records, and one fact is wrong | Sweep 1 | ours |
@@ -129,6 +132,10 @@ Each thing the player meets, what it is in this world, and its last look review.
 ## History
 
 What each sweep found and what was done about it, newest first.
+
+**Milestone 5, what is drawn.** The tide witch, the leviathan, the serpent, the galley and the currents passed at once. Changed before going live: a wall of water that read as lava, the storm's ring ending in a clean edge with calm sea behind it, a leviathan's tail lying apart from its animal, the storm's face lit up like a carved pumpkin when it strikes, and a galley's icon that was a bird. New tells: ember where nothing burns; any curl at one end of a small icon makes it an animal.
+
+**Milestone 5, pages and words.** The three new story pages were one page written three times, about twenty of the new log lines ended on the same small twist, and one free berth turned up five times. All were rewritten; the storm is now made of counted ships. The rams were named after their beaks in four languages, and the Portuguese was half European: put right. Three icons were changed: a skull for the storm became a cloud with eyes and rain, an occult sign for the witch became her tower with its bell, and a galley like a scorpion got a deck and five oars. The page of the routes was the shop's list and is now the drawn fork. New tells: a past, a "Now", and a last sentence that leaves something open; one more place left free.
 
 **Sweep 2, end of Milestone 4.** Two rounds on the skill effects and the storm's front. Round 1 found five: a whirlpool like a galaxy symbol, a geyser's ring cut off, a glowing hoop round the lighthouse, a phantom ship like frosted glass, a count on the sails that read as letters. All were remade. The sweep then found four small ones: a settings tab called General that held only sound, a tornado as the whirlpool's icon, a count of seven that ran together on wide screens, edge markers lying over ships. All changed. New tells: an evenly spaced spiral as a spell, an upright glowing ring for "something good happened", a ghost as one flat tint of see-through mint, speed lines, a tab called General.
 

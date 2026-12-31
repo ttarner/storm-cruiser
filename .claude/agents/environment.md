@@ -13,7 +13,7 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 - Metres, seconds, radians. World: +x east, +y up, +z south. Mean sea level is y = 0.
 - Boat space: +x bow, +y up, +z starboard, y = 0 at the waterline.
-- `K` is the boat: x, z, h (heading), vx, vz, u (speed ahead), y, pit, rol, thr, rud, wl (water level under it), and rates r, vy, wp, wr. `craft` is `cruiser`, `sail` (windsurfer) or `yacht` (sailing boat).
+- `K` is the boat: x, z, h (heading), vx, vz, u (speed ahead), y, pit, rol, thr, rud, wl (water level under it), and rates r, vy, wp, wr. `craft` is `cruiser`, `sail` (windsurfer), `yacht` (sailing boat) or, in a voyage only, `galley`. `sails()` is true for the two that sail.
 - `S` holds the weather settings (wind m/s, from in degrees, swell m, chop, foam, sun, az, cloud, rain, bolt, speed). `presets` are the named weathers and `dials` the sliders. A new preset also needs a picture in `skyArt`, and the weather strip has a fixed column count in `#strip #sets`.
 - `U` holds the shader uniforms, `Q` the resolved graphics quality, `QA` (`window.__qa`) the test hooks.
 
@@ -35,12 +35,18 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 **Boats.** Models are built in code: the cruiser section, the windsurfer section (`poseSurfer`) and the sailing boat section (`poseYacht`). Nobody is on board, at the user's request: do not add people. `drive()` moves the cruiser and hands both sailing craft to `sail()`, whose handling constants are in `FEEL`. Sail forces are the pure functions `sailStep`, `sailSet`, `boardSpec`, `yachtSpec`, `boardDrag` and `hullDrag`. `recraft()` resets things when the boat changes.
 
-**Magic.** `magic` (also `QA.magic`), next to `sail()`, is what a voyage may do to the sailing boat. With `pace` 0 and `wind` null, free sailing must come out exactly as if it were not there.
+**The galley** is not in `CRAFTS`, so free sailing never offers her. `buildGalley` makes her model the first time she is wanted and gives back `poseGalley`. `motor()` moves her too, with her own numbers behind `gal`. `oars` holds the stroke of each side: it runs at the speed that side passes through the water, so one side slows or backs in a turn, and `oars.n` counts strokes (`stroke` for the sound). `brush` carries the pull of each side to `wgsl-ripple`, which leaves a whirl of foam at each blade.
+
+**Magic.** `magic` (also `QA.magic`), next to `sail()`, is what a voyage may do to the sailing boat. With `pace` 0, `wind` null and `drift` null, free sailing must come out exactly as if it were not there.
 - `pace`: the sails feel a stronger wind (`tw` in `sail()`), tuned at pace 4 for that speed straight downwind, and the helm answers 1.5 times faster. `rig.tw` stays the real wind.
 - `wind`: `vane()` holds `wind.dir` at this angle; the sea follows over some seconds.
 - `idle`: lets go of the helm. With a `pace`, `drive()` holds full power unless the helm is pulled well back, and the sails always set themselves.
 - `burst()`: the motor ship's dodge, 17 m ahead on top of her own way, in 0.35 s, with the same care for land and the buoy. In a voyage `motor()` moves her instead of the helm's power, and `tools/physics.js` runs it too.
+- `spin(side)`: the galley's dodge, 100 degrees in 0.35 s by `swing()`, her way turning with her. The helm does nothing meanwhile. Near a shore she moves off it a little to have room (`ROOM`); if there is none, the turn stops short.
+- `drift`: metres a second `{ x, z }` that carry any craft over the ground (`carry()`), along a shore but not onto it. `K.vx`, `K.vz` do not hold it. `touch()` tells whether a craft would meet the ground at a place, from `HULLS`, `BEAM` and `DRAFT`.
 - `gust(side)`: `slide()` moves the boat 17 m (two hulls) in 0.35 s without touching `K.vx`, `K.vz`, so course, pace and wake carry on. It looks ahead for ground and the buoy each small step. Returns false if it could not start. `gust(0)` ends a throw.
+
+**A voyage's weather.** `game/sky.js` holds the first and later sky of each route and moves from one to the other in 72 small steps through `host.easeWeather`, which costs one new sea spectrum and one small sky pass, and lets the strips that redraw the sky anyway pick up the change. `host.setWeather` throws the sky map away and draws all island shadows again: only for a cut. `easeWeather` leaves the sun alone for that reason.
 
 **Game files.** `host` is all that the files under `game/` may use of this page; `borrowView` and `borrowQuality` change view or graphics for a while and return the function that gives the player's back. `game/fleet.js` draws many things on the water in one draw each: its `WATER` and `SEAT` repeat how `wgsl-vert` and `lull` place the sea, so change them together and run `node tools/fleet.js water`.
 
@@ -48,13 +54,13 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 - **Free sailing's islands** (`ISL`): the map reaches 512 m from the centre along x and along z, so keep each island and its shallows inside that, and clear of the start (-22, 9) and the buoy (0, 0).
 - **The land map's edge** is tested in `wgsl-vert`, `wgsl-frag` (depth, shadow and the walk for reflections), `wgsl-drift`, `solid` in `wgsl-vis`, and `fleetSeat` in `game/fleet.js`. Each takes `lz`. A new shader that reads the map needs the same.
-- **Hull shapes exist twice:** cruiser `HL` with `hullHalf`, sailing boat `YL` with `yachtHalf`. The WGSL side keeps the sea out of the hull, shapes the foam along it, and is what reflections hit. `boatSolid` adds the cabins.
+- **Hull shapes exist twice:** cruiser `HL` with `hullHalf`, sailing boat `YL` with `yachtHalf`, galley `GL` with `galleyHalf`. The WGSL side keeps the sea out of the hull, shapes the foam along it, and is what reflections hit. `boatSolid` adds the cabins.
 - **Shallow water calms the waves** by the same curve in `lull` and `wgsl-vert`, scaled by `shelf`, which grows with `Hs` so that a trough never uncovers the sea bed.
-- **`tools/physics.js` runs the page's own `sail()`** by cutting it out between `const FEEL =` and `const drive = dt`, with stand-ins for `K`, `rig`, the wind, `groundAt`, `QA` and `T.MathUtils`. That stretch also holds `magic`. If `sail()` starts using something new, add it there.
+- **`tools/physics.js` runs the page's own `sail()`** by cutting it out between `const FEEL =` and `const drive = dt`, with stand-ins for `K`, `rig`, the wind, `groundAt`, `QA` and `T.MathUtils`. That stretch also holds `magic`, `carry`, `touch` and `swing`. If `sail()` starts using something new, add it there.
 - **Uniform layouts:** `dSea`, `brush` and `skyData` are filled by index and must match the structs in WGSL.
 - **One art style, painted**, by the WGSL in `wgsl-paint`: `mood()` gives every colour for day, dusk, dawn, gale and thunderstorm, `paintSky` the sky, haze and reflections, `paintLit` the light on solid things. The uniform `ink` feeds it: `ink.x` 2 to 2.5 as the sun nears the horizon, light level, low sun, storm. Sea, sky, land, plants, haze, boats and `fleetColor` in `game/fleet.js` all use it, and `wgsl-brush` turns the finished picture into dabs. Check any change to colour or light in all five moods. When a shader function that `game/fleet.js` calls changes its arguments, raise the version in `sw.js`, so that offline copies match.
 - **Sound** is made in `game/sound.js`, see `docs/design/audio.md`. It reads wind, wave height, rain, speed, throttle and sail luffing in `listen()`. If you change what those mean, change it too.
-- **A new craft** touches: `CRAFTS`, `#crafts`, `recraft`, `boatPts`, `FEEL` or `drive`, grounding depths and the buoy collision, `U.cr` and its branches in `wgsl-frag`, camera distances, the wake `brush`, spray, and sound.
+- **A new craft** touches: `CRAFTS`, `#crafts`, `recraft`, `boatPts`, `FEEL` or `drive`, `HULLS`, `BEAM` and `DRAFT`, grounding depths and the buoy collision, `U.cr` and its branches in `wgsl-frag`, camera distances, the wake `brush`, spray, and sound.
 
 ## Traps already met
 
@@ -76,11 +82,11 @@ node tools/shoot.js '{"name":"a","weather":"Gale","boat":"yacht","speed":4,"warm
 node tools/sail.js tack yacht
 ```
 
-- `physics.js`: speed at each angle to the wind with automatic and hand trim, the no-sail wedge, tacking and turning out of it, the wind over time, then the pace and the dodge in a voyage. Run it after any change to sails, drag or wind. Its limits describe today's intended behaviour, so change one only when the task changes that behaviour, and say so.
+- `physics.js`: speed at each angle to the wind with automatic and hand trim, the no-sail wedge, tacking and turning out of it, the wind over time, then the pace and the dodge of each craft in a voyage, the galley's circle and the current. Run it after any change to sails, drag or wind. Its limits describe today's intended behaviour, so change one only when the task changes that behaviour, and say so.
 - `shoot.js`: writes `tools/out/<name>.png`. Always open the picture with Read. The options are at the top of the file. `"orbit":3.14` looks from ahead, `1.57` from the side, but a long `warm` lets the camera swing back behind the boat. Start speed is capped at 5 m/s for the windsurfer and 4 for the sailing boat. `PAGE=/path/copy.html` renders an experiment without touching `index.html`.
-- `voyage.js`: the real boat in a voyage, a test a run, listed at its top. `shoot.js` takes `"voyage":"fight"` and other moments.
+- `voyage.js`: the real boat in a voyage, a test a run, listed at its top. `shoot.js` takes `"voyage":"fight"` and other moments, with `"craft":"galley"`, `"route":"deep"` and `"sky":"later"`. With a start `speed`, `orbit` and `zoom` do nothing: leave it out and use `warm`.
 - `land.js`: `check` (heights, sliding map, `free`), `grow` (repeated `set` leaves nothing behind), `pictures` of a voyage's islands far north. `check` and `grow` take up to two minutes. Run them after any change to the land, its shaders or `host.land`.
-- `sail.js`: `tack` and `gybe` for the two sailing craft, `drive` for any of the three, `gust` for the sailing boat's dodge in Gale (over a minute), with the page really running. Run it after any change to handling or waves, for each craft affected. It uses the Golden hour sea unless you add settings, such as `'{"swell":13,"wind":24}'`, so test rough water too.
+- `sail.js`: `tack` and `gybe` for the two sailing craft, `drive` for any craft, `gust` for the sailing boat's dodge and `spin` for the galley's, in Gale (over a minute), with the page really running. Run it after any change to handling or waves, for each craft affected. It uses the Golden hour sea unless you add settings, such as `'{"swell":13,"wind":24}'`, so test rough water too.
 
 For a visual change, look at the case you changed, one calm and one rough weather. For the boats, look from ahead and from the side as well as from behind, because reflections and waterlines fail there first. To judge a fix, render the case that showed the fault before and after.
 

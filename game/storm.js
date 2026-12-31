@@ -11,9 +11,9 @@ export function driveBack(run) { const to = Math.max(STORM.from, run.storm - STO
 export function stormStep(run, dt, route, hurt) {
   if (run.boss) {
     const a = route.arena, d = Math.hypot(run.along - a.along, acrossOf(run.ship.x, run.ship.z) - a.across); run.boss.t += dt;
-    run.boss.wall = Math.max(a.r, a.r + 60 - run.boss.t * 15); run.inStorm = d > run.boss.wall;              // it closes in over four seconds
+    run.boss.wall = run.boss.t < 5 ? Math.max(a.r, a.r + 60 - run.boss.t * 15) : Math.max(a.r - (run.boss.tight || 0), run.boss.wall - 2.5 * dt); run.inStorm = d > run.boss.wall;              // it closes in over four seconds
   } else {
-    run.storm += stormSpeed(run.t - dt / 2, route.vref) * dt * (run.up.greed ? 1.05 : 1);
+    run.storm += stormSpeed(run.t - dt / 2, route.vref) * (route.pace || 1) * dt * (run.up.greed ? 1.05 : 1);
     run.inStorm = run.along < run.storm;
   }
   if (run.inStorm) hurt(run, 'storm', STORM.drain * dt);

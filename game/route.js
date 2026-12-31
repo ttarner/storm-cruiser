@@ -12,11 +12,19 @@ export const ROUTE = {
     { to: .72, every: 14, size: [8, 11] }, { to: .87, every: 12, size: [9, 12] }, { to: .94, every: 17, size: [5, 7] }, { to: 1, every: 0, size: [0, 0] },
   ],
 };
+// The four routes. boss: who waits at the end; sky: the weather it starts with and turns to; face: how much of a face the storm behind shows; bounty: shards on top for winning; foes: how much the hull of enemies grows
+// boats: how many of the longboats come; pace: how fast the storm follows, slower where there is more to steer round. The first route is the one of old, number for number
+export const ROUTES = {
+  shoals: { id: 'shoals', boss: 'ghost', face: 0, bounty: 0, foes: 2.8, boats: 1, after: [] },
+  tides: { id: 'tides', boss: 'witch', face: 1, bounty: 15, foes: 2.8, boats: .85, after: ['shoals'], galleons: [0, 2, 4, 6], rammers: [.13, .21, .33, .42, .59, .66, .74, .82, .90], packs: [.17, .39, .61, .79], currents: 5, pace: .93 },
+  deep: { id: 'deep', boss: 'leviathan', face: 2, bounty: 25, foes: 2.8, boats: .7, after: ['shoals'], galleons: [1, 3, 5], rammers: [.28, .43, .64, .82], packs: [.12, .32, .57, .70, .86], serpents: [.18, .37, .60, .75, .90], pace: .97 },
+  eye: { id: 'eye', boss: 'face', face: 3, bounty: 40, foes: 2.8, boats: .8, after: ['tides', 'deep'], galleons: [0, 2, 4, 5], rammers: [.12, .22, .34, .58, .68, .80, .90], packs: [.18, .39, .62, .77], serpents: [.28, .43, .73, .86], currents: 3, pace: .93 },
+};
 export const alongOf = (x, z) => ROUTE.start.z - z;
 export const acrossOf = (x, z) => x - ROUTE.start.x;
 export const place = (along, across) => [ROUTE.start.x + across, ROUTE.start.z - along];
 // later enemies stand more: their hull is multiplied by this
-export const toughAt = (route, along) => 1 + 2.8 * Math.min(1, Math.max(0, along / route.length));
+export const toughAt = (route, along) => 1 + (route.foes ?? 2.8) * Math.min(1, Math.max(0, along / route.length));
 export const partAt = (route, along) => { const p = route.parts, s = along / route.length; let i = 0; while (i < p.length - 1 && s >= p[i].to) i++; return p[i]; };
 
 // What lies round an island of size r in the terrain: no land beyond r * 1.375, and depth for the keel 20 m further out
@@ -27,7 +35,7 @@ const SLOTS = [.09, .23, .37, .49, .65, .81];                                // 
 const LANE = 14;                                                             // half the width of the straight way that is always free and deep
 
 // light: one of the islands is a lighthouse. Everything else about the route stays as the seed made it
-export function makeRoute(rnd, { light = false } = {}) {
+export function makeRoute(rnd, { light = false, id = 'shoals' } = {}) {
   const L = ROUTE.length, between = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)], islands = [], obstacles = [], tentacles = [], loot = [];
   const put = (list, o) => { const [x, z] = place(o.along, o.across); list.push({ ...o, x, z }); return o; };
 
@@ -65,7 +73,22 @@ export function makeRoute(rnd, { light = false } = {}) {
   const galleons = [.26, .36, .56, .63, .70, .77, .84].map(s => Math.round(L * s + between(-35, 35)));
   islands.sort((a, b) => a.along - b.along);
   if (light) { const i = pick(islands.filter((i, n) => n && i.along > L / 4 && i.along < L * 3 / 4 && (i.kind === 'shards' || i.kind === 'merchant'))); i.kind = 'light'; i.id = 'light1'; i.h ||= 2.5; }      // one is always there: the shards of the choice in the middle
-  return { ...ROUTE, islands, obstacles, tentacles, loot, galleons };
+  // what the later routes add comes last, so that the first one stays as each seed always made it
+  const R = ROUTES[id] || ROUTES.shoals, spread = (list = []) => list.map(s => Math.round(L * s + between(-45, 45))), currents = [];
+  const rammers = spread(R.rammers), packs = spread(R.packs), serpents = spread(R.serpents); let push = rnd() < .5 ? -1 : 1;
+  // bands of current: across the way, never in the first stretch, and turning about each time or nearly
+  for (let i = 0; i < (R.currents || 0); i++) { const from = Math.round(L * (.12 + .78 * (i + between(.05, .4)) / R.currents)); currents.push({ from, to: from + Math.round(between(150, 230)), push: +(push * between(1.7, 2.7)).toFixed(2) }); push = rnd() < .8 ? -push : push; }
+  const { after, ...rest } = R; void after;
+  const out = { ...ROUTE, ...rest, islands, obstacles, tentacles, loot, galleons: R.galleons ? R.galleons.map(i => galleons[i]) : galleons, rammers, packs, serpents, currents };
+  if (R.boats < 1) out.parts = ROUTE.parts.map(p => ({ ...p, size: p.size.map(n => Math.round(n * R.boats)) }));
+  if (R.boss === 'witch') { const [x, z] = place(ROUTE.arena.along, 0); out.rock = { x, z, ...ROCK }; }
+  return out;
 }
+// the witch's island, in the middle of the arena
+export const ROCK = { along: ROUTE.arena.along, across: 0, r: 13, h: 5, seed: 77.7 };
 // everything that is land, for the terrain. A merchant floats
-export const landOf = route => [...route.islands.filter(i => i.kind !== 'merchant'), ...route.obstacles].map(({ x, z, r, h, seed }) => ({ x, z, r, h, seed }));
+export const landOf = route => [...route.islands.filter(i => i.kind !== 'merchant'), ...route.obstacles, ...(route.rock ? [route.rock] : [])].map(({ x, z, r, h, seed }) => ({ x, z, r, h, seed }));
+// a voyage put aside by an older version of the game, brought up to date
+export function mend(run) {
+  if (run?.v !== 3) return run; Object.assign(run, { v: 4, route: 'shoals', marks: [], tides: [], current: { x: 0, z: 0 }, band: 0 }); Object.assign(run.next ||= {}, { rammer: 0, pack: 0, serpent: 0 }); if (run.boss) run.boss.kind = 'ghost'; return run;
+}

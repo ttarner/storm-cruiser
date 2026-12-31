@@ -1,5 +1,6 @@
 // The ghost ship at the end of the route. It moves as the player does, fires broadsides, and grows wilder at two thirds and one third of its hull. Pure rules, no drawing.
 import { place } from './route.js';
+import { giantStart } from './bosses.js';
 import { foe, fire, lead, toKeel, LONGBOAT, SHIP, BALL } from './enemies.js';
 
 export const BOSS = { hp: 4600, harm: 4, speed: .9, turn: .5, r: 5.5, keep: 42, gun: [5, 4.4, 3.8], aim: 1.1, balls: [7, 7, 9], special: 11, ram: { aim: 1.4, speed: 2.7, time: 1.9, harm: 15 }, ring: { aim: 1.2, balls: 24, gap: 4, harm: 5 }, crew: 4 };
@@ -8,9 +9,9 @@ const len = (a, b) => Math.sqrt(a * a + b * b), turned = a => Math.atan2(Math.si
 // The ship has crossed into the arena: what is left of the crowd stays behind, the storm stops
 export function bossStart(run, route) {
   const a = route.arena, [x, z] = place(a.along + 48, a.across);
-  run.foes.length = run.balls.length = 0;
-  run.boss = { t: 0, wall: a.r + 60, sunk: false, stage: 0, hp: BOSS.hp, most: BOSS.hp };
-  run.foes.push(foe(run, 'ghost', x, z, 0, BOSS.hp, 'sail', { v: BOSS.speed, r: BOSS.r, gun: 3.5, special: 9, dir: 0, side: 1, turnSide: 1, harm: BOSS.harm, by: 'ghost', n: 0 })); run.events.push({ type: 'boss' });
+  run.foes.length = run.balls.length = run.marks.length = run.tides.length = 0; if ((route.boss || 'ghost') !== 'ghost') return giantStart(run, route);
+  run.boss = { kind: 'ghost', t: 0, wall: a.r + 60, sunk: false, stage: 0, hp: BOSS.hp, most: BOSS.hp };
+  run.foes.push(foe(run, 'ghost', x, z, 0, BOSS.hp, 'sail', { v: BOSS.speed, r: BOSS.r, gun: 3.5, special: 9, dir: 0, side: 1, turnSide: 1, harm: BOSS.harm, by: 'ghost', n: 0 })); run.events.push({ type: 'boss', kind: 'ghost' });
 }
 
 // states: sail; aim (a broadside is coming, along f.dir); eye (a ring is coming); brace (it will charge along f.dir); ram

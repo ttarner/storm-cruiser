@@ -33,7 +33,7 @@ for (const [name, S, most] of [['calm', { wind: 2.6, rain: 0, from: 300 }, 12], 
 }
 
 console.log('\nMagic in a voyage, sailing boat at pace 4: m/s at 20, 30, 35, 50, 90, 130, 180 degrees, then straight downwind with the helm let go');
-const step = (sec, rud = 0, thr = 1, dt = 1 / 60, sea, done = () => false) => { let t = 0; for (; t < sec && !done(); t += dt) { const [avg, hb, hs, sp, sr] = sea ? sea() : [0, 0, 0, 0, 0], dw = dt && sea ? MU.clamp((avg - (K.wl ?? avg)) / dt, -6, 6) : 0; K.wl = avg; if (craft === 'cruiser') motor(dt, thr, rud, hb, avg, sp, sr, dw); else sail(dt, thr, rud, hb, hs, avg, sp, sr, dw); } return t; };
+const step = (sec, rud = 0, thr = 1, dt = 1 / 60, sea, done = () => false) => { let t = 0; for (; t < sec && !done(); t += dt) { const [avg, hb, hs, sp, sr] = sea ? sea() : [0, 0, 0, 0, 0], dw = dt && sea ? MU.clamp((avg - (K.wl ?? avg)) / dt, -6, 6) : 0; K.wl = avg; if (craft === 'cruiser' || craft === 'galley') motor(dt, thr, rud, hb, avg, sp, sr, dw); else sail(dt, thr, rud, hb, hs, avg, sp, sr, dw); } return t; };
 const pace = (w, a, thr = 1, p = 4) => { magic.pace = p; start('yacht', w, a); step(60, 0, thr, .1); magic.pace = 0; return K.u; }, ANG = [20, 30, 35, 50, 90, 130, 180], fast = {};
 for (const w of [3, 7.5, 11, 17]) { fast[w] = ANG.map(a => pace(w, a)); console.log(`  ${w} m/s`.padEnd(12), fast[w].map(v => v.toFixed(2)).join(' '), ' |', pace(w, 180, 0).toFixed(2)); }
 check(fast[11][6] >= 3.8 && fast[11][6] <= 4.2, 'keeps its pace straight downwind'); check([7.5, 17].every(w => fast[w][6] >= 3.6 && fast[w][6] <= 4.4), 'and in less or more wind'); check(pace(7.5 * .28, 180) > 3.4 && fast[3][6] > 3.4, 'and in the calm patch behind an island');
@@ -89,4 +89,34 @@ check(dash(200, x => x > 210 ? -.6 : -30) < 208.5, 'nor a shoal'); check(dash(20
 start('cruiser', 11, 180, 4); step(5); const h2 = K.h; magic.burst(); step(.35, 1); const turned = K.h - h2; step(.5, 1); check(turned > .02 && K.h - h2 > .2, `steers through it and after: ${(turned * 57.3).toFixed(0)} degrees at its end, ${((K.h - h2) * 57.3).toFixed(0)} half a second later`);
 start('cruiser', 11, 180, 4); check(magic.burst() && !magic.burst(), 'one burst at a time'); const x1 = K.x; magic.gust(0); step(.2); check(Math.abs(K.x - x1) < 2, 'gust(0) ends it'); step(.2); check(magic.burst(), 'and she can go again');
 for (const c of ['yacht', 'sail']) { start(c, 11, 180); magic.gust(0); check(!magic.burst(), `no burst for the ${c === 'yacht' ? 'sailing boat' : 'windsurfer'}`); } magic.pace = 0; magic.boost = 1;
+
+console.log('\nThe galley: m/s through the water at 0, 45, 90, 180 degrees to the wind in a voyage, in 3 and 17 m/s of wind');
+Object.assign(magic, { pace: 4, boost: 1.75 }); const row = (w, a) => { start('galley', w, a); step(20); return K.u; }, rows = [3, 17].map(w => [0, 45, 90, 180].map(a => row(w, a))); console.log('  ', rows.map(v => v.map(v => v.toFixed(2)).join(' ')).join(' | ')); check(rows.flat().every(v => Math.abs(v - 4) < .1), 'keeps the pace on every course, straight into the wind too');
+const circle = (c, sea) => { start(c, 11, 180, 4); clock = 0; step(10, 0, 1, 1 / 60, sea); const h0 = K.h, half = step(9, 1, 1, 1 / 60, sea, () => K.h - h0 > Math.PI / 2); step(1, 1, 1, 1 / 60, sea); const z = [K.z, K.z], r = K.r; let tilt = 0; step(12, 1, 1, 1 / 60, sea, () => { z[0] = Math.min(z[0], K.z); z[1] = Math.max(z[1], K.z); tilt = Math.max(tilt, Math.abs(K.rol), Math.abs(K.pit)); return false; }); return { half, wide: (z[1] - z[0]) / 2, r, u: K.u, tilt }; };
+for (const boost of [1, 1.75, 2.275]) { magic.boost = boost; const g = circle('galley'), y = circle('yacht'); check(g.wide < y.wide * .8 && g.wide > 2.5 && g.half < y.half && g.u > 2.9 && g.tilt < .5, `boost ${boost}: turns 90 degrees in ${g.half.toFixed(1)} s, ${(g.r * 57.3).toFixed(0)} degrees a second, in a circle ${g.wide.toFixed(1)} m in radius against the sailing boat's ${y.wide.toFixed(1)}, leaning ${g.tilt.toFixed(2)}, ${g.u.toFixed(2)} m/s through the water`); }
+magic.boost = 1.75; start('galley', 11, 180); step(1.5, 1); check(K.h * 57.3 + 180 > 45, `turns from rest: ${(K.h * 57.3 + 180).toFixed(0)} degrees in 1.5 s`);
+start('galley', 11, 180, 4); step(5); magic.idle = true; step(12, 0, 0); check(Math.abs(K.u) < .15, `let go: ${K.u.toFixed(2)} m/s after 12 s`); magic.idle = false;
+
+console.log('\nThe galley\'s spin, on flat water and across steep 5 m waves');
+for (const [name, sea, dt] of [['flat', null, 1 / 60], ['flat, 20 steps a second', null, .05], ['waves', swell, 1 / 60]]) {
+  let least = 999, most = 0, slow = 0, tilt = 0, high = 0, off = 0, after = 0;
+  for (const side of [1, -1]) for (const rud of [0, side, -side]) for (let n = 0; n < (sea ? 6 : 1); n++) {
+    start('galley', 11, 180, 4); clock = n * .8; step(12, 0, 1, dt, sea); const h = K.h, u = K.u, x = K.x, z = K.z; magic.spin(side); let t = 0;
+    for (let i = 1; i * dt < .351 + dt * .5; i++) { step(dt * .9, rud, 1, dt, sea); t = i * dt; tilt = Math.max(tilt, Math.abs(K.rol), Math.abs(K.pit)); high = Math.max(high, Math.abs(K.y - (sea ? K.wl : 0))); }
+    const to = (K.h - h) * side * 57.3; least = Math.min(least, to); most = Math.max(most, to); if (!sea) slow = Math.max(slow, Math.abs(K.u - u)); off = Math.max(off, Math.abs(-K.vx * Math.sin(K.h) + K.vz * Math.cos(K.h))); after = Math.max(after, Math.hypot(K.x - x, K.z - z));
+  }
+  check(least > 97 && most < 103 && slow < .3 && off < 1.5 && tilt < .6 && high < 1.5 && after < 4, `${name}: ${least.toFixed(0)} to ${most.toFixed(0)} degrees in 0.35 s, whatever the helm, moved at most ${after.toFixed(1)} m, speed changed ${slow.toFixed(2)} m/s, sideways ${off.toFixed(2)} m/s, tilt ${tilt.toFixed(2)}, at most ${high.toFixed(2)} m off the water`);
+}
+const ends = () => Math.max(...[4.6, 2.4, 0, -2.4, -3.8].flatMap(a => [-1.2, 0, 1.2].map(b => groundAt(K.x + a * Math.cos(K.h) - b * Math.sin(K.h), K.z + a * Math.sin(K.h) + b * Math.cos(K.h)) + .3)));
+for (const dt of [1 / 60, .05]) for (const gap of [3, 3.5, 5, 7]) for (const side of [1, -1]) { groundAt = (x, z) => 2 - Math.max(0, gap - z * side) * 1.2; start('galley', 11, 180, 4); K.h = 0; K.vx = 4; K.vz = 0; magic.gust(0); const was = ends(); magic.spin(side); let deep = -99; step(.35, 0, 1, dt, null, () => { deep = Math.max(deep, ends()); return false; }); groundAt = () => -30; check(deep <= Math.max(0, was) + .01 && K.h * side > (gap > 3 ? 1.7 : 0), `beside a shore ${gap} m off to ${side > 0 ? 'starboard' : 'port'}, ${Math.round(1 / dt)} steps a second: turned ${(K.h * side * 57.3).toFixed(0)} degrees towards it, never onto it`); }
+magic.gust(0); start('galley', 11, 180, 4); check(magic.spin(1) && !magic.spin(-1), 'one spin at a time'); step(.1); const h3 = K.h; magic.gust(0); step(.2); check(Math.abs(K.h - h3) < .02, 'gust(0) ends it'); check(magic.spin(-1) && !magic.gust(1) && !magic.burst(), 'and she can go again; no throw and no burst for her');
+for (const c of ['yacht', 'sail', 'cruiser']) { start(c, 11, 180); magic.gust(0); check(!magic.spin(1), `no spin for the ${c}`); }
+
+console.log('\nThe current');
+for (const c of ['yacht', 'cruiser', 'galley', 'sail']) {
+  const run = D => { start(c, 11, 130, 4); magic.pace = c === 'sail' ? 0 : 4; magic.drift = D; step(5, .2); magic.drift = null; return { ...K }; }, a = run(null), b = run({ x: 0, z: 0 }), d = run({ x: 2, z: -1 }); magic.pace = 4;
+  check(a.x === b.x && a.z === b.z && Math.abs(d.x - a.x - 10) < .1 && Math.abs(d.z - a.z + 5) < .1 && d.u === a.u && d.h === a.h, `${c}: 5 s in 2 m/s east and 1 north carry her ${(d.x - a.x).toFixed(2)} and ${(d.z - a.z).toFixed(2)} m, her own way unchanged`);
+  groundAt = (x, z) => 2 - Math.max(0, 40 - x) * .5; magic.drift = { x: 3, z: 1 }; magic.idle = true; magic.pace = 0; start(c, 0, 90); K.x = 20; step(30, 0, 0); const land = K.x, along = K.z; magic.idle = false; magic.pace = 4; magic.drift = null; groundAt = () => -30; check(land < 36 && land > 28 && along > 20, `${c}: is not carried onto a shore, but along it (${land.toFixed(1)} m of 36, ${along.toFixed(0)} m along)`);
+}
+magic.pace = 0; magic.boost = 1; for (const c of ['yacht', 'sail', 'cruiser']) { start(c, 11, 90, 3); step(5, .3); const a = { ...K }; magic.drift = { x: 0, z: 0 }; start(c, 11, 90, 3); step(5, .3); magic.drift = null; check(['x', 'z', 'h', 'u', 'y', 'rol', 'pit'].every(k => a[k] === K[k]), `${c}: in free sailing nothing is added`); }
 process.exit(bad ? 1 : 0);

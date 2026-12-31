@@ -8,7 +8,7 @@ const html = `<!DOCTYPE html><html lang="en" class="ready"><head><meta charset="
 <style>body{background:linear-gradient(#9cc7d8 0 22%,#2a7f92 22%,#0d4256)}.night body{background:linear-gradient(#16222e 0 22%,#0c2a38 22%,#04121a)}#nav,#bar,#hint,#toast,.menu{display:none!important}</style></head><body>${ui}<script type="module">
 const tongue = await import('/game/tongue.js'); await tongue.speak('${process.env.TONGUE || 'en'}'); document.documentElement.lang = tongue.tongue(); tongue.page(document.getElementById('ui')); const { createScreen } = await import('/game/screen.js'), { newRun } = await import('/game/run.js');
 const log = window.log = [], hook = n => () => log.push(n);
-window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause'), dock: hook('dock'), nth: () => 5, end: r => ({ n: 5, line: 'Salute of seven guns from the galleon, all of them loaded.', first: !!window.firstWin, total: r.phase === 'won' ? 42 : 12, aim: r.phase === 'won' ? { id: 'planks', price: 15, short: 0 } : { id: 'cruiser', price: 60, short: 48 } }) });
+window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause'), dock: hook('dock'), nth: () => 5, end: r => ({ n: 5, line: 'Salute of seven guns from the galleon, all of them loaded.', first: !!window.firstWin || !!r.opens, boss: r.boss?.kind || 'ghost', route: r.route || 'shoals', opened: r.opens || [], ways: r.opens ? 3 : 1, total: r.phase === 'won' ? 42 : 12, aim: r.phase === 'won' ? { id: 'planks', price: 15, short: 0 } : { id: 'cruiser', price: 60, short: 48 } }) });
 window.read = { knots: 13.6, wind: 21.4, from: 'S', turn: -90 }; window.steer = 0; const k = document.getElementById('stick'); k.addEventListener('pointerdown', e => k.setPointerCapture(e.pointerId)); k.addEventListener('pointermove', () => steer++);
 window.points = [{ id: 'yard1', kind: 'yard', x: 900, y: 300, on: false, metres: 163 }, { id: 'cursed1', kind: 'cursed', x: -400, y: 260, on: false, metres: 412 }]; window.dt = 1 / 60; window.last = [];
 window.make = o => { const r = newRun(1, undefined, { spells: ['wave', 'shield'] }); r.along = 810; r.storm = 486; r.level = 4; r.xp = 11; r.shards = 24; r.islands = [{ id: 'yard1' }, { id: 'cursed1' }]; r.track = Array.from({ length: 13 }, (_, i) => [i * 62, Math.round(Math.sin(i * .9) * 60)]); r.track.splice(7, 0, [430, 90, 'yard']); return Object.assign(r, o); }; window.run = make({});
@@ -29,7 +29,8 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
     fight: { hull: 74, spells: [{ id: 'wave', cool: 0, max: 12 }, { id: 'shield', cool: 8.4, max: 14 }], dodge: { cool: 1.5, safe: 0 } },
     first: { level: 1, xp: 3, shards: 0, spells: [{ id: 'wave', cool: 0, max: 12 }, null] },
     storm: { hull: 22, along: 1134, storm: 1164, inStorm: true, spells: [{ id: 'lightning', cool: 0, max: 9 }, { id: 'fog', cool: 0, max: 16 }] },
-    boss: { hull: 61, along: 3850, storm: 3700, boss: { hp: 2100, most: 4600, stage: 1 } },
+    boss: { hull: 61, along: 3850, storm: 3700, boss: { kind: 'leviathan', hp: 2100, most: 4600, stage: 1 } },
+    opened: { phase: 'won', along: 3850, storm: 3780, t: 694, visited: ['a', 'b', 'c'], shards: 42, sunk: { longboat: 131, ghost: 1 }, boss: { kind: 'ghost' }, opens: ['tides', 'deep'] },
     choice: { phase: 'choosing', offer: { kind: 'replace', id: 'lightning', cards: ['wave', 'shield'], back: { kind: 'level', cards: ['lightning', 'heavy', 'planks'] } } },
     level: { phase: 'choosing', offer: { kind: 'level', cards: ['wind', 'still', 'planks'] } },
     trade: { phase: 'choosing', shards: 9, offer: { kind: 'trade', cards: ['mend', 'lesson'] } }, curse: { phase: 'choosing', offer: { kind: 'curse', cards: ['blood', 'hourglass'] } },
@@ -74,7 +75,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
         delete points.ships; screenUi.draw(run, dt, points); held = false; return { bare, faint, n };
       });
       check(ships.n > 300 && !ships.bare, `${name}: of ${ships.n} arrows none lies on a ship, ${ships.faint} go faint`);
-      for (const s of ['choice', 'level', 'trade', 'curse', 'sunk', 'won']) {
+      for (const s of ['choice', 'level', 'trade', 'curse', 'sunk', 'won', 'opened']) {
         await state(p, SCENE[s]); await sleep(60);
         const f = await p.evaluate(() => { const v = document.querySelector('#vs .veil'), r = v.querySelector('.panel').getBoundingClientRect(), b = Math.min(...[...v.querySelectorAll('button')].map(b => b.offsetHeight)); return { fits: v.scrollHeight <= v.clientHeight && v.scrollWidth <= v.clientWidth && r.x >= 0 && r.y >= 0, h: r.height, b }; });
         check(f.fits && f.b >= 44, `${name}: ${s} fits, ${f.h.toFixed(0)} px high, buttons ${f.b}`);

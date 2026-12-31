@@ -1,5 +1,5 @@
 // What the ship throws back: the automatic bolt and the skills. Pure rules, no drawing.
-import { canHit, radius, strike, blast, SHIPS } from './enemies.js';
+import { canHit, radius, strike, blast, light, rooted, SHIPS } from './enemies.js';
 
 export const BOLT = .05;                                                                 // how much more the automatic bolts hurt for each `bolts` bought in the harbour
 export const SHOT = { harm: 10, every: .9, range: 70, speed: 52, r: .6 };                 // 7.5 Vref: enemy shots must be slow enough to dodge, the player's need not
@@ -20,7 +20,7 @@ const gapOf = run => SHOT.every * .8 ** (run.up.quick || 0) / (run.wind.left > 0
 
 function nearest(run, x, z, range, skip) {
   let best = -1, d = range * range;
-  for (let i = 0; i < run.foes.length; i++) { const f = run.foes[i]; if (!canHit(f) || skip && skip.includes(f.id)) continue; const q = (f.x - x) ** 2 + (f.z - z) ** 2; if (q <= d) { d = q; best = i; } }
+  for (let i = 0; i < run.foes.length; i++) { const f = run.foes[i]; if (!canHit(f) || skip && skip.includes(f.id)) continue; let q = (f.x - x) ** 2 + (f.z - z) ** 2; if (f.r > 9) q = Math.max(0, Math.sqrt(q) - f.r) ** 2; if (q <= d) { d = q; best = i; } }      // the biggest are reached at their edge
   return best;
 }
 
@@ -30,7 +30,7 @@ function thick(run, w) {
   const k = run.ship, c = Math.cos(k.h), n = Math.sin(k.h); let x = k.x + c * w.ahead, z = k.z + n * w.ahead, best = 0;
   for (const f of run.foes) {
     const dx = f.x - k.x, dz = f.z - k.z, d = Math.sqrt(dx * dx + dz * dz); if (!canHit(f) || d < w.near || d > w.far || dx * c + dz * n < d * .5) continue;
-    let s = 0; for (const g of run.foes) if (canHit(g) && (g.x - f.x) ** 2 + (g.z - f.z) ** 2 < (w.r * .8) ** 2) s += g.kind === 'longboat' ? 1 : 2; if (s > best) { best = s; x = f.x; z = f.z; }
+    let s = 0; for (const g of run.foes) if (canHit(g) && (g.x - f.x) ** 2 + (g.z - f.z) ** 2 < (w.r * .8) ** 2) s += light(g) ? 1 : 2; if (s > best) { best = s; x = f.x; z = f.z; }
   }
   return [x, z];
 }
@@ -69,7 +69,7 @@ function shoot(run, vref) {
   for (let n = 0; n < (run.up.twin ? 2 : 1); n++) {
     if (n) { const j = nearest(run, k.x, k.z, SHOT.range, [run.foes[i].id]); if (j >= 0) i = j; }
     const f = run.foes[i], [dx, dz, d] = aimAt(f, k, vref), side = n ? 1.6 : 0; if (n) run.shot.two = f.id; else { run.shot.on = f.id; run.shot.two = 0; }
-    run.shots.push({ x: k.x - dz / d * side, z: k.z + dx / d * side, vx: dx / d * SHOT.speed, vz: dz / d * SHOT.speed, left: SHOT.range / SHOT.speed + .2 });
+    run.shots.push({ x: k.x - dz / d * side, z: k.z + dx / d * side, vx: dx / d * SHOT.speed, vz: dz / d * SHOT.speed, left: (SHOT.range + (f.r > 9 ? f.r : 0)) / SHOT.speed + .2 });
   }
   run.shot.cool = gapOf(run); run.events.push({ type: 'shot' });
 }
@@ -79,16 +79,16 @@ function whirl(run, a, dt) {
   const w = SPELLS.whirl, was = Math.floor(a.t / w.every); a.t += dt; const bite = Math.floor(a.t / w.every + 1e-9) > was, pull = Math.min(1, a.t / .5);
   for (let j = run.foes.length - 1; j >= 0; j--) {
     const f = run.foes[j], dx = a.x - f.x, dz = a.z - f.z, q = dx * dx + dz * dz; if (!canHit(f) || q > w.r ** 2) continue; const d = Math.sqrt(q) || 1;
-    if (f.kind !== 'tentacle') {
-      const v = w.drag * pull * (f.kind === 'longboat' ? 1 : run.up.undertow ? w.undertow : w.heavy), into = Math.min(1, d / w.core), round = v * .5;
-      f.x += (dx * v * into - dz * round) / d * dt; f.z += (dz * v * into + dx * round) / d * dt; if (f.kind === 'longboat') f.h += round / Math.max(d, 4) * dt; else if (run.up.undertow) f.caught = .3;
+    if (!rooted(f)) {
+      const v = w.drag * pull * (light(f) ? 1 : run.up.undertow ? w.undertow : w.heavy), into = Math.min(1, d / w.core), round = v * .5;
+      f.x += (dx * v * into - dz * round) / d * dt; f.z += (dz * v * into + dx * round) / d * dt; if (light(f)) f.h += round / Math.max(d, 4) * dt; else if (run.up.undertow) f.caught = .3;
     }
     if (bite) strike(run, j, w.harm * w.every * (d < w.core ? 2 : 1) * power(run));
   }
   if (a.t < w.life - 1e-9) return true;
   if (run.up.geyser) {
     const g = w.geyser; run.events.push({ type: 'geyser', x: a.x, z: a.z });
-    for (let j = run.foes.length - 1; j >= 0; j--) { const f = run.foes[j], dx = f.x - a.x, dz = f.z - a.z, d = Math.sqrt(dx * dx + dz * dz) || 1; if (!canHit(f) || d > g.r + radius(f)) continue; if (f.kind === 'longboat') { f.kx = dx / d * g.push; f.kz = dz / d * g.push; } strike(run, j, g.harm * power(run)); }
+    for (let j = run.foes.length - 1; j >= 0; j--) { const f = run.foes[j], dx = f.x - a.x, dz = f.z - a.z, d = Math.sqrt(dx * dx + dz * dz) || 1; if (!canHit(f) || d > g.r + radius(f)) continue; if (light(f)) { f.kx = dx / d * g.push; f.kz = dz / d * g.push; } strike(run, j, g.harm * power(run)); }
   }
   return false;
 }
@@ -124,7 +124,7 @@ export function spellsStep(run, dt, route) {
     const a = run.waves[i], c = Math.cos(a.h), n = Math.sin(a.h); a.t += dt; a.x += c * w.speed * dt; a.z += n * w.speed * dt;
     for (let j = run.foes.length - 1; j >= 0; j--) {
       const f = run.foes[j], dx = f.x - a.x, dz = f.z - a.z; if (!canHit(f) || f.wave === a.id || Math.abs(dx * c + dz * n) > w.deep || Math.abs(dz * c - dx * n) > w.half) continue;
-      f.wave = a.id; if (f.kind === 'longboat') { f.kx = c * w.push; f.kz = n * w.push; } if (run.up.still) f.still = w.still; strike(run, j, w.harm * power(run));
+      f.wave = a.id; if (light(f)) { f.kx = c * w.push; f.kz = n * w.push; } if (run.up.still) f.still = w.still; strike(run, j, w.harm * power(run));
     }
     if (a.t >= w.life) { const l = run.waves.pop(); if (i < run.waves.length) run.waves[i] = l; }
   }

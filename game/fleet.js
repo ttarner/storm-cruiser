@@ -71,8 +71,9 @@ let noise = null;
    ride      'tilt' leans with the waves (ships), 'up' only rises and falls (tentacles, shots), 'drape' lies on the water vertex by vertex (shadows, rings, the rogue wave)
    fx        WGSL that paints the shape itself instead of color and emissive, see NOISE   front  true draws only the side that faces the eye   sway  how much it writhes, more the higher up
    tint      true hands fx the shape's own colour too, as C: red, green, blue, glow. A geometry with a 'pick' attribute draws each part marked 0, and of the others only those whose number is this one's seen
+   depth  true for an fx that is solid: it hides what is behind it, and leaves a gap with discard instead of cover 0
    length, width  how much water a tilting thing rests on   lift  metres added to every height */
-export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0, tint = false }) {
+export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0, tint = false, depth = !fx && opacity === 1 }) {
   const { T, tsl, U, scene } = host, { attribute, wgslFn, wgsl, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
   const g = new T.InstancedBufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); if (geometry.index) g.setIndex(geometry.index);
   const data = new Float32Array(max * 8), buf = new T.InstancedInterleavedBuffer(data, 8); buf.setUsage(T.DynamicDrawUsage);
@@ -80,7 +81,7 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
   const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), p = attribute('position', 'vec3'), mode = float(['up', 'tilt', 'drape'].indexOf(ride));
   const body = sway ? wgslFn(SWAY)({ p, A, t: U.W.y, much: float(sway) }).toVar() : 'pick' in geometry.attributes ? p.mul(tsl.select(attribute('pick', 'float').mul(attribute('pick', 'float').sub(B.z)).abs().lessThan(.1), 1, 0)) : p;
   const seat = seatOf(host, A, p, vec2(length / 2, width / 2), mode).toVar();                                    // kept, so that the waves are read once per vertex
-  const m = new T.MeshBasicNodeMaterial({ side: front ? T.FrontSide : T.DoubleSide, transparent: !!fx || opacity < 1, depthWrite: !fx && opacity === 1 }); m.fog = false;
+  const m = new T.MeshBasicNodeMaterial({ side: front ? T.FrontSide : T.DoubleSide, transparent: !!fx || opacity < 1, depthWrite: depth }); m.fog = false;
   // a draped shape has its x and z in the seat already; the rest of it is the same
   m.positionNode = wgslFn(PLACE)({ seat, A, B, p: body, ride: mode });
   const alb = 'color' in geometry.attributes ? varying(attribute('color', 'vec3')).mul(vec3(...color)) : vec3(...color), b = varying(B);
