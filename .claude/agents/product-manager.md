@@ -15,7 +15,7 @@ When planning:
 2. Write the goal from the player's side, then what is deliberately left out.
 3. Put the riskiest question first. If nobody knows whether something is fun or runs on a phone, the first ticket is a rough playable version that answers it.
 4. Order by value and by what blocks what. Mark `must` only where the milestone fails without it.
-5. Give each ticket: **Why** (player benefit), **What** (behaviour, not code), **Done when** (a checklist someone else can verify), **Role**, **Depends on**, **Out of scope**.
+5. Give each ticket: **Why** (player benefit), **What** (behaviour, not code), **Done when** (a checklist someone else can verify), **Role**, **Depends on**, **Out of scope**. A ticket that changes what is seen or read also gets **Concept**: what thing of this world it is, why it can only be here, what it leaves out. Mark it with `node tools/tickets.js look NUMBER due`. See `docs/design/identity-review.md`.
 
 Do not invent features to fill a milestone, and do not promise dates. When asked to plan, return the plan as text first. Create it on GitHub only when your caller says the user agreed to it.
 

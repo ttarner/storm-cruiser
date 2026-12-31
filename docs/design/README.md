@@ -26,6 +26,7 @@ A roguelite of ships and magic. You cross a cursed sea with a storm at your back
 | [level-design](level-design.md) | Routes, islands, rhythm, generation |
 | [technical-design](technical-design.md) | What exists, what must change, performance |
 | [art-and-ui](art-and-ui.md) | Style, colour, screens, controls |
+| [identity-review](identity-review.md) | How everything seen or read is kept ours: tests, gates, register |
 | [world-and-story](world-and-story.md) | Premise, places, tone, the log |
 | [audio](audio.md) | Storm, warnings, spells, music |
 | [production-plan](production-plan.md) | Milestones and first tickets |
@@ -42,10 +43,10 @@ How to take part, and the licence, are in [CONTRIBUTING](../../CONTRIBUTING.md).
 - A storm chases from behind instead of a countdown.
 - Basic attacks are automatic; two or three strong spells are cast by hand (to confirm by playing). No mana, only recharge times.
 - Health is the ship's hull, repaired at islands. Each ship has its own dodge.
-- Levels improve what you have; new spells come only from islands, and replace one when the slots are full.
+- Levels improve what you have; new skills come from levels too, and replace one when the slots are full. Islands give shards.
 - A voyage lasts 10 to 15 minutes, boss included.
 - Six enemies in two families, four bosses, ending with the storm itself.
-- Sinking loses spells and levels, keeps shards. Shards mostly unlock things; permanent power stays small.
+- Sinking loses skills, levels and the shards on board. Shards brought home mostly unlock things; permanent power stays small.
 - Dark fantasy with soft, rich shapes. The interface is a cursed ship's log.
 - Special islands are shown by icons at the screen edge, with a small chart. No compass strip.
 - Free, open source, no ads, no purchases.
@@ -54,6 +55,7 @@ How to take part, and the licence, are in [CONTRIBUTING](../../CONTRIBUTING.md).
 - New game rules live in ES modules under `game/`, with no build step. The sea, weather and boats stay in `index.html`.
 - The code is under the MIT licence.
 - Work is planned as milestones, then tasks, then tickets.
+- Nothing seen or read may look like the many products made with AI. Each visible change passes the [identity review](identity-review.md); what fails is changed.
 
 ## Open
 

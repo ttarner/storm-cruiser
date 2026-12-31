@@ -6,6 +6,7 @@
 //   node tools/tickets.js task MILESTONE "Title" body.md AREA [must|should|could]
 //   node tools/tickets.js ticket TASK "Title" body.md AREA [must|should|could]    add "bug" at the end for a bug
 //   node tools/tickets.js move NUMBER backlog|ready|doing|review|testing|blocked|done
+//   node tools/tickets.js look NUMBER due|passed                             the identity review, see docs/design/identity-review.md; a ticket still due cannot be done
 //   node tools/tickets.js edit NUMBER body.md        node tools/tickets.js comment NUMBER text.md
 const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
 const STATUS = { backlog: 'cfd8dc', ready: '1d76db', doing: 'fbca04', review: 'd4a5ff', testing: 'f9a03f', blocked: 'b60205' }, AREAS = ['world', 'gameplay', 'level', 'interface', 'sound', 'design', 'tools'], PRIORITY = { must: 'b60205', should: 'fbca04', could: 'c2e0c6' };
@@ -23,7 +24,7 @@ const labels = (type, area, pri, bug) => { if (!AREAS.includes(area)) die(`Area 
 const [, , cmd, ...a] = process.argv;
 const run = {
   setup() {
-    const want = { 'type:task': ['5319e7', 'A piece of a milestone, split into tickets'], 'type:ticket': ['0e8a16', 'One change that can be built, reviewed and tested on its own'] };
+    const want = { 'type:task': ['5319e7', 'A piece of a milestone, split into tickets'], 'type:ticket': ['0e8a16', 'One change that can be built, reviewed and tested on its own'], 'look:due': ['e99695', 'Seen or read by players, identity review not passed yet'], 'look:passed': ['c2e0c6', 'Identity review passed'] };
     for (const [k, c] of Object.entries(STATUS)) want['status:' + k] = [c, '']; for (const k of AREAS) want['area:' + k] = ['bfdadc', '']; for (const [k, c] of Object.entries(PRIORITY)) want['priority:' + k] = [c, ''];
     const have = new Set(all('labels').map(l => l.name)); let n = 0; for (const [name, [color, description]] of Object.entries(want)) if (!have.has(name)) { api('labels', 'POST', { name, color, description }); n++; } console.log(`${n} labels created, ${Object.keys(want).length - n} already there`);
   },
@@ -45,11 +46,12 @@ const run = {
   },
   move() {
     const n = num(a[0]), to = a[1]; if (to !== 'done' && !STATUS[to]) die(`Status must be one of: ${Object.keys(STATUS).join(', ')}, done`); const i = api(`issues/${n}`);
-    if (to === 'done' && all(`issues/${n}/sub_issues`).some(s => s.state === 'open')) die(`#${n} still has open tickets`);
+    if (to === 'done' && all(`issues/${n}/sub_issues`).some(s => s.state === 'open')) die(`#${n} still has open tickets`); if (to === 'done' && names(i).includes('look:due')) die(`#${n} has not passed the identity review`);
     api(`issues/${n}`, 'PATCH', { labels: [...names(i).filter(l => !l.startsWith('status:')), ...(to === 'done' ? [] : ['status:' + to])], state: to === 'done' ? 'closed' : 'open' }); console.log(`#${n} is now ${to}`);
   },
+  look() { const n = num(a[0]), to = a[1]; if (!['due', 'passed'].includes(to)) die('Say due or passed'); const i = api(`issues/${n}`); api(`issues/${n}`, 'PATCH', { labels: [...names(i).filter(l => !l.startsWith('look:')), 'look:' + to] }); console.log(`#${n}: look ${to}`); },
   edit() { api(`issues/${num(a[0])}`, 'PATCH', { body: text(a[1]) }); console.log('Updated'); },
   comment() { console.log(api(`issues/${num(a[0])}/comments`, 'POST', { body: text(a[1]) }).html_url); },
 };
-if (!Object.hasOwn(run, cmd || '')) die(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 10).map(l => l.slice(3)).join('\n'));
+if (!Object.hasOwn(run, cmd || '')) die(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 11).map(l => l.slice(3)).join('\n'));
 try { run[cmd](); } catch (e) { die(e.message); }
