@@ -1,47 +1,40 @@
 // The harbour as the player sees it: a chart with five places, and a page for each. It knows the rules only through `harbour` (game/harbour.js).
-import { GOODS, SHIPS, owned, priceOf, nextAim, lineOf } from './harbour.js';
+import { GOODS, SHIPS, owned, priceOf, lineOf } from './harbour.js';
 import * as W from './words.js';
 import { ICON } from './icons.js';
 import { CHART } from './chart.js';
+import { ROUTE } from './route.js';
 
 // each place: what is always drawn, then what stays a faint sketch until it is bought
 const DRAWN = { ships: ['ships', 'yacht', '?cruiser'], skills: ['skills', '?whirl', '?phantom'], isles: ['isles', '?light'], refit: ['refit', '?planks', '?bolts'], log: ['log'] };
-const LAND = {                                                                 // shoals and land under each place, as on the chart at sea
-  ships: ['M-8 66C0 50 30 60 48 48 58 26 84 12 112 14 134 18 136 74 122 88 92 98 20 98-2 92-10 88-14 76-8 66z', 'M68 34C74 26 96 30 126 28 130 40 118 46 104 44 90 46 72 46 68 34z'],
-  skills: ['M-6 58C-10 34 14 18 40 20 70 14 118 18 126 44 134 74 110 92 76 90 40 96 2 90-6 58z', 'M4 66C10 58 28 62 44 64 62 66 74 66 78 74 74 86 24 88 10 80z'],
-  isles: ['M-8 64C-8 36 20 30 44 36 60 12 104 8 120 32 132 58 120 90 86 92 44 98-4 94-8 64z', 'M0 76C4 58 26 48 40 60 48 70 62 66 70 56 86 48 104 58 102 74 96 88 14 92 2 86z'],
-  refit: ['M0 60C-6 28 20 0 52 4 92 0 124 24 126 58 126 88 98 96 60 94 24 96 4 88 0 60z', 'M4 74C6 62 34 68 60 66 86 64 114 62 118 76 116 90 18 92 6 86z'],
-  log: ['M-6 48C-10 14 26 0 60 6 98-2 128 14 126 46 130 82 100 92 62 88 26 94-4 84-6 48z', ''],
-};
 const CSS = `
 .port #title{visibility:hidden}
 #port{inset:0;bottom:calc(0px - var(--gap));z-index:7;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(12px + env(safe-area-inset-bottom,0px)) calc(10px + var(--sl));background:#03090d99;color:var(--ink);--focus:#2a1e17;--shard:#5b3494;outline:none}#port[hidden]{display:none}
-#port .chart{position:relative;box-sizing:border-box;width:100%;max-width:920px;height:100%;max-height:860px;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#port header{display:flex;align-items:center;gap:14px;padding-bottom:6px}#port h2{margin:0;font:400 42px/1 var(--old);flex:1}
-#port .purse{display:flex;align-items:center;gap:5px;font:400 34px/1 var(--old);color:var(--shard)}#port .purse svg{width:28px;height:28px}#port svg{display:block;fill:currentColor}
-#port .done{border:3px solid var(--ink);padding:0 16px;font:400 24px/1 var(--old);min-height:46px}
-#port .places{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:2px 10px;min-height:0;border:2px solid var(--line);border-width:2px 0}
-#port .lines{position:absolute;inset:0;width:100%;height:100%;fill:none!important;stroke:var(--ink);stroke-width:1;opacity:.2}#port .lines *{vector-effect:non-scaling-stroke}
+#port .chart{position:relative;box-sizing:border-box;width:100%;max-width:920px;height:100%;max-height:860px;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#port header{display:flex;align-items:center;gap:12px;padding-bottom:6px}#port h2{margin:0;font:400 var(--t-xl)/1 var(--old);flex:1}
+#port .purse{display:flex;align-items:center;gap:5px;font:400 var(--t-xl)/1 var(--old);color:var(--shard)}#port .purse svg{width:28px;height:28px}#port svg{display:block;fill:currentColor}
+#port .done{border:3px solid var(--ink);padding:0 16px;font:400 var(--t-m)/1 var(--old);min-height:46px}
+#port .places{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:2px 10px;min-height:0;border-top:2px solid var(--line)}
+#port .coast{position:absolute;top:0;left:-8px;width:calc(100% + 30px);height:100%;fill:none!important;stroke-linejoin:round;stroke-linecap:round}#port .coast .water{opacity:.55}#port .deep{stroke:#5f8076}#port .shoal{stroke:#9db3a0}#port .shore{stroke:#3a2412;stroke-width:1.800}#port .faint2{opacity:.35}#port .land{fill:#bf9c66}
 #port .place{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:4px 0 6px;line-height:1.1}
-#port .place>svg{width:100%;height:100%;overflow:visible}#port .shoal{fill:#8fae9f;opacity:.62;stroke:#4d7168;stroke-width:.8}#port .land{fill:#b58f58;stroke:#5a3c1e;stroke-width:1}#port .faint{opacity:.2}
-#port .place b{font:400 29px/1 var(--old);margin-top:3px}#port .place small{font-size:16px;font-weight:400;color:var(--soft);min-height:18px}
+#port .place>svg{width:100%;height:100%;overflow:visible}#port .faint{opacity:.28}
+#port .place b{font:400 var(--t-l)/1 var(--old);margin-top:3px}#port .place small{font-size:var(--t-note);font-weight:400;color:var(--soft);min-height:18px}
 #port .can small{color:var(--shard);font-weight:700}
-#port .rose{display:grid;place-items:center;min-height:0;opacity:.75}#port .rose svg{height:86%;max-width:92%}
-#port .aim{margin:0;padding-top:9px;text-align:center;font-size:18px;min-height:24px}#port .aim b{color:var(--shard)}
+#port .way{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:4px 0 6px;line-height:1.1}#port .way svg{width:100%;height:100%;overflow:visible;fill:none!important}#port .way .line{stroke:var(--ink);stroke-width:2.200}#port .way .lost{stroke:#8c2f1a;stroke-width:1.800}#port .way b{font:400 var(--t-l)/1 var(--old);margin-top:3px}#port .way small{font-size:var(--t-note);color:var(--soft);min-height:18px}
 #port .over{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#120a04a6;padding:calc(10px + var(--st)) 12px 12px}
 #port .leaf{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;transform:rotate(-.4deg)}#port .leaf>p{margin:0 0 8px;color:var(--soft)}
 #port .goods{min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px;-webkit-overflow-scrolling:touch}
-#port .good{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}#port .good>svg{width:44px;height:44px}#port .good b{font:400 27px/1 var(--old)}#port .good p{margin:3px 0 0;font-size:17px;line-height:1.22}#port .good.far>svg{opacity:.35}
-#port .good button{min-width:92px;min-height:56px;font:400 26px/1 var(--old);padding:0 4px}#port .good .price{display:inline-flex;align-items:center;gap:4px;justify-content:center}#port .good .price svg{width:22px;height:22px}
-#port .good .have{min-width:92px;text-align:center;font-size:16px;font-weight:700;color:var(--soft)}#port .good .have b{display:flex;justify-content:center;align-items:center;gap:4px;color:var(--shard)}#port .good .have svg{width:22px;height:22px}#port .good .have.yes{color:var(--ink)}#port .good .have.yes svg{margin:auto}
+#port .good{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}#port .good>svg{width:44px;height:44px}#port .good b{font:400 var(--t-m)/1 var(--old)}#port .good p{grid-column:2/-1;margin:2px 0 0;font-size:var(--t-text);line-height:1.22}#port .good.far>svg{opacity:.35}#port .good>svg{grid-row:1/3;align-self:start}
+#port .good button{min-width:92px;min-height:46px;font:400 var(--t-m)/1 var(--old);padding:0 4px}#port .good .price{display:inline-flex;align-items:center;gap:4px;justify-content:center}#port .good .price svg{width:22px;height:22px}
+#port .good .have{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:46px;font-size:var(--t-note);font-weight:700;color:var(--soft)}#port .good .have b{display:flex;align-items:center;gap:4px;color:var(--shard)}#port .good .have svg{width:22px;height:22px}#port .good .have.yes{color:var(--ink)}
 #port .pick{border:3px solid var(--ink)}
-#port .pips{letter-spacing:4px;color:var(--shard);font-size:18px}
-#port ol{list-style:none;margin:0;padding:0}#port li{padding:10px 0;border-top:2px solid var(--line);font-size:18px;line-height:1.28;font-style:italic}#port li small{display:block;font-size:15px;font-style:normal;color:var(--soft)}#port li.first{font-style:normal}
+#port .pips{white-space:nowrap;margin-left:8px;color:var(--shard)}
+#port :is(li,p){text-wrap:pretty}#port ol{list-style:none;margin:0;padding:0}#port li{padding:10px 0;border-top:2px solid var(--line);font-size:var(--t-text);line-height:1.28;font-style:italic}#port li small{display:block;font-size:var(--t-note);font-style:normal;color:var(--soft)}#port li.first{font-style:normal}
 @media(hover:hover){#port .place:hover{background:radial-gradient(closest-side,var(--hover),transparent)}#port .pick:hover,#port .done:hover{background:var(--hover)}}
 @media(min-width:620px) and (min-height:481px){#port .places{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
-@media(max-height:620px){#port h2{font-size:34px}#port .place b{font-size:24px}#port .place small{font-size:15px;min-height:16px}#port .aim{font-size:16px;padding-top:5px}}
-@media(max-width:350px){#port h2{font-size:31px}#port header{gap:8px}#port .purse{font-size:28px}#port .purse svg{width:22px;height:22px}#port .done{padding:0 10px}#port .good{grid-template-columns:30px 1fr auto;gap:0 8px}#port .good>svg{width:30px;height:30px}#port .good button,#port .good .have{min-width:74px}#port .good b{font-size:24px}#port .good p{font-size:16px}}
-@media(max-height:480px){#port .places{grid-template-columns:repeat(5,1fr);grid-template-rows:minmax(0,1fr)}#port .rose{display:none}#port .good{padding:6px 0}#port .leaf{max-width:680px}#port .leaf>p{margin-bottom:4px}}
+@media(max-height:620px){#port h2{font-size:var(--t-xl)}#port :is(.place,.way) b{font-size:var(--t-m)}#port :is(.place,.way) small{font-size:var(--t-note);min-height:16px}}
+@media(max-width:350px){#port h2{font-size:var(--t-m)}#port header{gap:7px}#port .purse{font-size:var(--t-l)}#port .purse svg{width:22px;height:22px}#port .done{padding:0 10px}#port .good{grid-template-columns:1fr auto;gap:0 8px}#port .good p{grid-column:1/-1!important}#port .good>svg{display:none}#port .good button{min-width:74px}#port .good b{font-size:var(--t-m)}#port .good p{font-size:var(--t-note)}}
+@media(max-height:480px){#port .places{grid-template-columns:repeat(5,1fr);grid-template-rows:minmax(0,1fr)}#port .way{display:none}#port .good{padding:6px 0}#port .leaf{max-width:680px}#port .leaf>p{margin-bottom:4px}}
 `;
 const NS = 'http://www.w3.org/2000/svg', el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; into?.append(e); return e; };
 const sv = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; }, pic = (d, into) => sv('path', { d }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, into));
@@ -49,50 +42,79 @@ const button = (cls, into, text, f) => { const b = el('button', cls, into, text)
 
 export function createPort(ui, harbour, { closed }) {
   const root = document.documentElement, sheet = el('style', '', document.head, CSS), box = el('section', '', null); void sheet; box.id = 'port'; box.hidden = true; box.setAttribute('role', 'dialog'); box.ariaModal = 'true'; box.ariaLabel = 'Harbour'; box.tabIndex = -1; ui.append(box);
-  let place = '', at = '';                                                    // the place whose page is open; what was just bought
+  let seen = null, place = '', at = '';                                                    // the place whose page is open; what was just bought
   const has = id => id === 'yacht' || owned(harbour.save, id) > 0;
 
   const sells = p => Object.keys(GOODS).filter(id => GOODS[id].place === p);
   function state(p) {
     const s = harbour.save; if (p === 'log') return s.voyages ? `${s.voyages} voyage${s.voyages > 1 ? 's' : ''}, ${s.won} won` : 'Empty so far';
-    const ids = sells(p), next = ids.map(id => priceOf(s, id)).filter(v => v !== null); if (next.length && Math.min(...next) <= s.shards) return 'Can buy';
-    return next.length ? `From ${Math.min(...next)} shards` : 'All yours';
+    const next = sells(p).map(id => [W.GOODS[id][1], priceOf(s, id)]).filter(g => g[1] !== null).sort((a, b) => a[1] - b[1])[0]; return next ? `${next[0]}, ${next[1]}` : 'All yours';
   }
   function draw() {
     const s = harbour.save, was = document.activeElement?.dataset?.key; box.textContent = '';
     const chart = el('div', 'chart page', box), head = el('header', '', chart); el('h2', '', head, 'Harbour'); const purse = el('span', 'purse', head); pic(ICON.shards, purse); el('span', '', purse, s.shards); purse.setAttribute('role', 'img'); purse.ariaLabel = `${s.shards} shards`; button('done', head, 'Done', close).dataset.key = 'done';
-    const map = el('div', 'places', chart), lines = sv('svg', { class: 'lines', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, map);
-    sv('path', { d: 'M83 83L0 0M83 83L0 30M83 83L0 58M83 83L0 83H100M83 83L20 0M83 83L50 0M83 83V0V100M83 83L100 30M83 83L60 100M83 83L30 100' }, lines);
+    const map = el('div', 'places', chart), coast = sv('svg', { class: 'coast', 'aria-hidden': 'true' }, map);
     for (const p in DRAWN) {
       const can = p !== 'log' && sells(p).some(id => { const v = priceOf(s, id); return v !== null && v <= s.shards; }), b = button('place' + (can ? ' can' : ''), map, undefined, () => open(p)), g = sv('svg', { viewBox: '-4 0 128 94', 'aria-hidden': 'true' }, b); b.dataset.key = p;
-      sv('path', { class: 'shoal', d: LAND[p][0] }, g); if (LAND[p][1]) sv('path', { class: 'land', d: LAND[p][1] }, g);
       for (const d of DRAWN[p]) { const id = d.replace('?', ''); sv('path', { d: CHART[id], ...id !== d && !has(id) && { class: 'faint' } }, g); }
       el('b', '', b, W.PLACES[p][0]); el('small', '', b, state(p));
     }
-    sv('path', { d: CHART.rose }, sv('svg', { viewBox: '20 0 80 84', 'aria-hidden': 'true' }, el('div', 'rose', map)));
-    const a = nextAim(s), aim = el('p', 'aim', chart); if (!a) aim.textContent = 'Nothing left to buy. The sea is still there.'; else { aim.append(a.short ? 'Next: ' : 'You can buy: ', W.GOODS[a.id][1], ', '); el('b', '', aim, a.short ? `${a.short} more shard${a.short > 1 ? 's' : ''}` : `${a.price} shards`); }
+    out(map, s); shape(map, coast); seen?.disconnect(); seen = new ResizeObserver(() => shape(map, coast)); seen.observe(map);
     chart.inert = !!place; if (place) leaf(); (box.querySelector(`[data-key="${place ? at || 'back' : was || 'done'}"]`) || box.querySelector('.over [data-key]') || box).focus({ preventScroll: true });
+  }
+  // the way out: from the quay up to the flag, with a cross where each voyage was lost
+  function out(map, s) {
+    const e = el('div', 'way', map), g = sv('svg', { viewBox: '-4 0 128 94', 'aria-hidden': 'true' }, e), y = at => 84 - Math.min(1, at / ROUTE.length) * 72; let d = '';
+    sv('path', { class: 'line', d: 'M60 84C54 66 67 52 60 38 56 28 61 20 60 12' }, g); sv('path', { class: 'line', d: 'M46 88H74M60 12V-2L73 3 60 8' }, g);
+    s.log.filter(e => e.how !== 'won').slice(-24).forEach((e, i) => { const x = 60 + ((e.n * 37 + i * 11) % 46 - 23), v = y(e.at); d += `M${x - 3} ${(v - 3).toFixed(1)}l6 6m0-6l-6 6`; }); if (d) sv('path', { class: 'lost', d }, g);
+    el('b', '', e, 'Way out'); el('small', '', e, s.best ? `${Math.min(s.best, ROUTE.length).toLocaleString('en')} m so far` : '');
+  }
+  // one coast under the places, whatever the shape of the screen: a headland where something stands, a narrow spit between. Its shore is inked firmly where something is yours.
+  // The names stay on water or paper, and the log lies beside the coast
+  function shape(map, g) {
+    const R = map.getBoundingClientRect(); if (!R.width) return; g.setAttribute('viewBox', `-8 0 ${R.width + 30} ${R.height}`); g.textContent = '';
+    const rows = []; for (const b of map.querySelectorAll('.place:not([data-key=log])')) { const r = b.firstChild.getBoundingClientRect(), p = { x: r.x + r.width / 2 - R.x, y: r.y - R.y + r.height * .74, w: r.width, h: r.height, id: b.dataset.key }, row = rows.find(q => Math.abs(q[0].y - p.y) < 20); if (row) row.push(p); else rows.push([p]); }
+    const all = rows.flatMap((r, i) => (r.sort((a, b) => a.x - b.x), i % 2 ? r.reverse() : r)), parts = [], mine = id => id === 'ships' || sells(id).some(has);
+    for (const p of all) { const l = parts.at(-1)?.at(-1); if (l && Math.hypot(l.x - p.x, (l.y - p.y) / 2) < p.w * 1.5) parts.at(-1).push(p); else parts.push([p]); }           // too far apart: an island of its own
+    const water = sv('g', { class: 'water' }, g), land = sv('g', {}, g);
+    for (const part of parts) {
+      const a = part[0], z = part.at(-1), h = a.h, back = part.length > 1 && z.x < part.at(-2).x ? -1 : 1, first = part === parts[0] ? { ...a, x: a.x - a.w * .8, tip: .5 } : { ...a, x: a.x - a.w * .46, tip: 0 };
+      const way = [first, ...part, { ...z, x: z.x + back * z.w * .46, tip: 0 }], pts = [];
+      for (let i = 0; i < way.length - 1; i++) {
+        const p = way[i], q = way[i + 1], turn = Math.abs(p.y - q.y) > h * .5, bow = turn ? (p.x > R.width / 2 ? R.width + 9 : -1) - (p.x + q.x) / 2 : 0;
+        for (let k = 0; k < 16; k++) {
+          const u = k / 16, v = pts.length, near = Math.cos(u * Math.PI) ** 2, thick = p.tip === undefined ? 1 : p.tip + (1 - p.tip) * u, thin = q.tip === 0 ? 1 - u : 1;                  // near: 1 at a place, 0 half way
+          pts.push({ x: p.x + (q.x - p.x) * u + Math.sqrt(Math.sin(u * Math.PI)) * bow, y: p.y + (q.y - p.y) * u + Math.sin(v * .9) * h * .015, r: h * (.035 + .085 * near ** .7) * thick * Math.sqrt(thin) + Math.sin(v * 2.3) * h * .012, id: u < .5 ? p.id : q.id });
+        }
+      }
+      const side = s => pts.map((p, i) => { const b = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c.x - b.x, c.y - b.y) || 1, r = Math.max(h * .01, p.r); return [p.x - (c.y - b.y) / l * r * s, p.y + (c.x - b.x) / l * r * s, p.id]; });
+      const line = q => 'M' + q.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L'), up = side(-1), low = side(1), spine = line(pts.map(p => [p.x, p.y]));
+      for (const [c, k] of [['deep', .60], ['shoal', .54]]) sv('path', { class: c, d: spine, 'stroke-width': (h * k).toFixed(1) }, water);
+      sv('path', { class: 'land', d: line([...up, ...low.reverse()]) + 'z' }, land); low.reverse();
+      for (const s of [up, low]) for (let i = 0; i < s.length;) { let k = i; while (k < s.length && mine(s[k][2]) === mine(s[i][2])) k++; sv('path', { class: mine(s[i][2]) ? 'shore' : 'shore faint2', d: line(s.slice(i, k + 1)) }, land); i = k; }
+    }
   }
   function leaf() {
     const s = harbour.save, over = el('div', 'over', box), page = el('div', 'leaf page', over), head = el('header', '', page); over.addEventListener('click', e => { if (e.target === over) open(''); }); page.setAttribute('role', 'dialog'); page.ariaLabel = W.PLACES[place][0];
     el('h2', '', head, W.PLACES[place][0]); if (place !== 'log') { const purse = el('span', 'purse', head); pic(ICON.shards, purse); el('span', '', purse, s.shards); } button('done', head, 'Back', () => open('')).dataset.key = 'back'; el('p', '', page, W.PLACES[place][1]);
     const list = el(place === 'log' ? 'ol' : 'div', 'goods', page);
     if (place === 'log') {
-      if (!s.log.length) el('li', '', list, 'The first page is blank, and a little damp.');
+      if (!s.log.length) el('li', '', list, 'No voyages yet.');
       for (const e of [...s.log].reverse()) { const li = el('li', '', list); el('small', '', li, `Voyage ${e.n}. ${W.ENDED[e.how] || W.ENDED.any}${e.how === 'won' ? `, ${e.shards} shards` : `, ${e.at.toLocaleString('en')} m out`}`); li.append(lineOf(e.id)); }
       return;
     }
     for (const id of place === 'ships' ? SHIPS : sells(place)) {
       const [icon, name, text] = W.GOODS[id] || W.SHIPS[id], n = owned(s, id), price = id === 'yacht' ? null : priceOf(s, id), row = el('div', 'good' + (has(id) || price <= s.shards ? '' : ' far'), list); pic(ICON[icon], row);
-      const t = el('div', '', row), b = el('b', '', t, name); if (id !== 'yacht' && GOODS[id].price.length > 1) { const pips = el('span', 'pips', t, ' ' + '◆'.repeat(n) + '◇'.repeat(GOODS[id].price.length - n)); pips.setAttribute('role', 'img'); pips.ariaLabel = `${n} of ${GOODS[id].price.length}`; } void b; el('p', '', t, text);
+      const t = el('div', '', row), b = el('b', '', t, name), say = el('p', '', null, text); if (id !== 'yacht' && GOODS[id].price.length > 1) { el('span', 'pips', t, `${n} of ${GOODS[id].price.length}`); } void b;
       if (price !== null && price <= s.shards) { const c = button('main price', row, undefined, () => { if (harbour.buy(id)) { at = id; draw(); } }); c.dataset.key = id; pic(ICON.shards, c); c.append(String(price)); c.ariaLabel = `Buy ${name} for ${price} shards`; }
-      else if (price !== null) { const h = el('div', 'have', row), v = el('b', '', h); pic(ICON.shards, v); v.append(String(price)); h.append(`${price - s.shards} more`); }
+      else if (price !== null) { const h = el('div', 'have', row), v = el('b', '', h); pic(ICON.shards, v); v.append(String(price)); h.append(`${price - s.shards} short`); }
       else if (place === 'ships' && s.ship !== id) { const c = button('pick', row, 'Sail her', () => { harbour.pickShip(id); at = 'back'; draw(); }); c.dataset.key = id; }
       else { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(place === 'ships' ? 'Sails next' : 'Yours'); }
+      row.append(say);
     }
   }
   function open(p) { const from = place; place = p; at = ''; draw(); if (!p && from) box.querySelector(`[data-key="${from}"]`)?.focus({ preventScroll: true }); }
-  function close() { if (box.hidden) return; box.hidden = true; box.textContent = ''; place = ''; root.classList.remove('port'); closed(); }
+  function close() { if (box.hidden) return; box.hidden = true; box.textContent = ''; seen?.disconnect(); place = ''; root.classList.remove('port'); closed(); }
   addEventListener('keydown', e => { if (box.hidden || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); if (place) open(''); else close(); } }, true);
   return { open() { harbour.again(); place = at = ''; box.hidden = false; root.classList.add('port'); draw(); }, close, get on() { return !box.hidden; } };
 }

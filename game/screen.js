@@ -8,43 +8,44 @@ import { FIRST, GOODS } from './words.js';
 
 // [icon, name, what it does]. lose: what giving a skill up costs
 const CARD = {
-  wave: ['wave', 'Rogue wave', 'A wave rolls ahead, breaks what it meets and pushes boats back.'], shield: ['shield', 'Water shield', 'Water turns round you and takes hits for 4 seconds.'],
-  lightning: ['lightning', 'Chain lightning', 'It strikes a ship and jumps to others close by.'], fog: ['fog', 'Fog bank', 'Enemies lose sight of you for 5 seconds.'], wind: ['wind', 'Cursed wind', 'For 6 seconds you sail and shoot faster, but take more harm.'],
+  wave: ['wave', 'Rogue wave', 'A wave rolls ahead, breaks what it meets and pushes boats back.'], shield: ['shield', 'Standing water', 'Water stands up round you and takes hits for 4 seconds.'],
+  lightning: ['lightning', 'St. Elmo\'s fire', 'It strikes a ship and jumps to others close by.'], fog: ['fog', 'Fog bank', 'Enemies lose sight of you for 5 seconds.'], wind: ['wind', 'Borrowed wind', 'For 6 seconds you sail and shoot faster, but take more harm.'],
   whirl: ['whirl', 'Whirlpool', 'It drags ships ahead together and grinds them for 5 seconds.'], phantom: ['phantom', 'Phantom ship', 'A drowned ship fights beside you for 9 seconds.'],
-  twin: ['bolt', 'Twin bolts', 'Two bolts with every shot.'], quick: ['bolt', 'Quick bolts', 'Bolts come a quarter faster.'], heavy: ['bolt', 'Heavy bolts', 'Bolts do 4 more damage.'],
+  twin: ['bolt', 'Second bow', 'Two bolts with every shot.'], quick: ['bolt', 'Greased winch', 'Bolts come a quarter faster.'], heavy: ['bolt', 'Lead tips', 'Bolts do 4 more damage.'],
   astern: ['wave', 'Wave astern', 'A second wave rolls out behind you.'], still: ['wave', 'Dead water', 'Ships the wave strikes lie still for 3 seconds.'],
-  thick: ['shield', 'Deep shield', 'The shield takes 50 damage in place of 30.'], burst: ['shield', 'Bursting shield', 'When it breaks, it strikes everything near you.'],
-  fork: ['lightning', 'Forked lightning', 'It strikes up to 7 ships in place of 4.'], stun: ['lightning', 'Stunning lightning', 'Ships it strikes lie still for 2 seconds.'],
-  dense: ['fog', 'Dense fog', 'The fog lasts 8 seconds.'], choke: ['fog', 'Choking fog', 'Ships inside the fog are worn down.'],
-  steady: ['wind', 'Steady hands', 'Cursed wind no longer makes blows worse.'], gale: ['wind', 'Gale', 'Cursed wind first throws everything near you back.'],
+  thick: ['shield', 'Deeper water', 'It takes 50 damage in place of 30.'], burst: ['shield', 'Breaking water', 'When it breaks, it strikes everything near you.'],
+  fork: ['lightning', 'Fire on every mast', 'It strikes up to 7 ships in place of 4.'], stun: ['lightning', 'Burnt rigging', 'Ships it strikes lie still for 2 seconds.'],
+  dense: ['fog', 'Dense fog', 'The fog lasts 8 seconds.'], choke: ['fog', 'Salt fog', 'Ships inside the fog are worn down.'],
+  steady: ['wind', 'Reefed sails', 'Borrowed wind no longer makes blows worse.'], gale: ['wind', 'Squall', 'Borrowed wind first throws everything near you back.'],
   undertow: ['whirl', 'Undertow', 'It drags big ships harder, and they cannot fire.'], geyser: ['whirl', 'Geyser', 'When it closes, it bursts and throws boats back.'],
-  guard: ['phantom', 'Bodyguard', 'The phantom takes the first blow meant for you.'], ram: ['phantom', 'Last charge', 'Before it goes, the phantom rams the nearest enemy.'],
-  planks: ['hull', 'New planks', '20 more hull, now and for the rest of the voyage.'], nimble: ['gust', 'Nimble', 'Dodge is ready a second sooner.'], wakeful: ['gust', 'Wild gust', 'A dodge also strikes what is near you.'],
-  blood: ['skull', 'Blood price', 'All your damage grows by 40%. You lose 25 hull for good.'], hourglass: ['skull', 'Broken hourglass', 'Skills are ready 30% sooner. Every blow hurts 20% more.'], greed: ['skull', 'Greed', 'All shards you find count twice. The storm comes 5% faster.'],
-  mend: ['yard', 'Repairs', 'Up to 40 hull.'], lesson: ['bolt', 'A lesson', 'Choose one of three cards.'],
+  guard: ['phantom', 'Close alongside', 'The phantom takes the first blow meant for you.'], ram: ['phantom', 'Ramming course', 'Before it goes, the phantom rams the nearest enemy.'],
+  planks: ['hull', 'New planks', '20 more hull, now and for the rest of the voyage.'], nimble: ['gust', 'Light ballast', 'Dodge is ready a second sooner.'], wakeful: ['gust', 'Breaking wake', 'A dodge also strikes what is near you.'],
+  blood: ['seams', 'Open seams', 'All your damage grows by 40%. You lose 25 hull for good.'], hourglass: ['glass', 'Fast glass', 'Skills are ready 30% sooner. Every blow hurts 20% more.'], greed: ['hold', 'Heavy hold', 'All shards you find count twice. The storm comes 5% faster.'],
+  mend: ['yard', 'Repairs', 'Mends up to 40 hull.'], lesson: ['bolt', 'Loose page', 'Choose one of three.'],
 };
-const TITLE = { level: ['', 'Choose one.'], replace: ['', 'Both slots are full. You also lose its improvements.'], trade: ['Floating market', 'What will you pay for?'], curse: ['Cursed island', 'Power has a price, for the whole voyage.'] };
+const TITLE = { level: ['', ''], replace: ['Strike out which?', 'There is room for two. Strike one out for'], trade: ['Floating market', 'The merchant has these today.'], curse: ['Cursed island', 'You pay for the rest of this voyage.'] };
 const ISLE = { yard: 'Shipyard', skull: 'Ghost ship', shards: 'Shard island', merchant: 'Merchant', cursed: 'Cursed island', light: 'Lighthouse' };
-const CAUSE = { storm: 'The storm broke your ship.', longboats: 'Longboats sank your ship.', tentacles: 'A tentacle dragged your ship down.', rocks: 'Your ship broke on the rocks.', galleons: 'A ghost galleon sank your ship.', ghost: 'The ghost ship took your ship.' };
+const CAUSE = { won: 'The ghost ship is sunk', storm: 'Lost to the storm', longboats: 'Lost to longboats', tentacles: 'Dragged under by tentacles', rocks: 'Lost on the rocks', galleons: 'Lost to a ghost galleon', ghost: 'Lost to the ghost ship' };
+const INK = 260;                                                            // ms in which the entry chosen dries and the others are struck out
 const WAIT = 400, LOW = 30, BLOW = 1.5;                                     // ms before a panel listens; hull that counts as low; hull lost at once that flashes (the storm takes it little by little)
 
 const CSS = `
 #vs{inset:0;bottom:calc(0px - var(--gap));z-index:4;pointer-events:none;--bad:#ff5a36;--magic:#5cf2a5;--shard:#bba2ff;color:var(--bone);touch-action:none;-webkit-touch-callout:none}
 #vs svg{display:block}#vs .pic{fill:currentColor}
 #vs button{pointer-events:auto;touch-action:manipulation}
-#vs .curtain{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(120% 70% at 50% 100%,#12333a,#050d12 75%);pointer-events:auto}#vs .curtain p{margin:0;font:400 40px/1 var(--old)}#vs .curtain[hidden]{display:none}
-#vs .curtain svg{width:240px;height:70px;fill:none;stroke:var(--brass);stroke-width:3}#vs .curtain .way{stroke-dasharray:9 8;animation:vs-way 1.2s linear infinite}@keyframes vs-way{to{stroke-dashoffset:-34}}
+#vs .curtain{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(120% 70% at 50% 100%,#12333a,#050d12 75%);pointer-events:auto}#vs .curtain[hidden]{display:none}
+#vs .curtain .page{min-width:300px}#vs .curtain b{display:block;font:400 var(--t-xxl)/1 var(--old)}#vs .curtain p{margin:6px 0 0;font:inherit;font-size:var(--t-text);color:var(--soft)}#vs .curtain svg{height:34px;margin:0 0 14px;fill:var(--ink)}
 #vs .edge{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 60px 14px #ff5a36}
 #vs.wet .edge.on{opacity:.55}
 
-/* instruments: hull with the level at its side, the way to the goal, pause; below them speed, wind and shards */
+/* instruments: the hull as a section with the water that has come in, and round it what is still missing to the next level; the way to the goal, pause; below them speed, wind and shards */
 #vs .top{position:absolute;left:calc(var(--g) + var(--sl));right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));display:grid;grid-template-columns:auto minmax(0,560px) auto;justify-content:space-between;gap:6px 10px;align-items:start}
 #vs .hull{position:relative;width:88px;height:88px;grid-row:1/3}
 #vs .ring{position:absolute;inset:0;width:100%;height:100%;fill:none;transform:rotate(-90deg)}#vs .ring .bed{stroke:#ecdfbf26}#vs .ring .arc{stroke:var(--bone);stroke-dasharray:100}
-#vs .low>.ring .arc{stroke:var(--bad)}
-#vs .hull .val{position:absolute;inset:0;margin:0;display:grid;place-content:center;justify-items:center;padding-bottom:5px}#vs .hull .pic{width:22px;height:22px;color:#c0b08c}#vs .hull b{font:400 30px/.9 var(--old)}
-#vs .hull .warn{display:none}#vs .low .pic:not(.warn){display:none}#vs .low .warn{display:block;color:var(--bad)}#vs .low b{color:#ff8a6b}
-#vs .lv{position:absolute;right:-10px;bottom:-10px;width:38px;height:38px;border-width:3px;display:grid;place-content:center;font:400 20px/1 var(--old)}#vs .lv .arc{stroke:var(--shard)}
+#vs .hull .ring{transform:none}#vs .hull .ring .arc{transform:rotate(-90deg);transform-origin:50% 50%;stroke:var(--shard)}
+#vs .hull .side{fill:none;stroke:var(--bone);stroke-width:3;stroke-linejoin:bevel}#vs .hull .water{fill:#2f7f8c;transition:transform .3s}#vs .low .water{fill:#c93a1c}#vs .low .side{stroke:#ff8a6b}
+#vs .hull .val{position:absolute;inset:0;margin:0;display:grid;place-content:center;justify-items:center;padding-top:10px}#vs .hull b{font:400 var(--t-m)/.9 var(--old);text-shadow:0 0 3px #0b1519,0 0 3px #0b1519,0 0 5px #0b1519}
+#vs .hull .warn{display:none;position:absolute;left:50%;top:9px;margin-left:-9px;width:18px;height:18px}#vs .low .warn{display:block;color:var(--bad)}
 #vs .line{position:relative;height:50px;width:100%}
 #vs .track{position:absolute;left:10px;right:14px;top:21px;height:4px;background:#ecdfbf40}
 #vs .foul{position:absolute;left:-10px;top:-4px;height:12px;background:repeating-linear-gradient(115deg,var(--bad) 0 4px,transparent 4px 7px)}
@@ -54,12 +55,12 @@ const CSS = `
 #vs .track .ship::after{content:"";position:absolute;left:-5px;top:-3px;width:10px;height:10px;background:var(--bone);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 #vs .track .front{color:var(--bad)}#vs.wet .front svg{visibility:hidden}#vs .track .front::after{content:"";position:absolute;left:0;top:-5px;border:7px solid transparent;border-left:8px solid var(--bad);border-right:0}
 #vs .track .goal svg{left:-7px;top:-22px;color:var(--brass)}
-#vs .foe{display:none;position:absolute;inset:-9px;padding:4px 14px;flex-direction:column;justify-content:center;gap:4px;font:400 22px/22px var(--old)}#vs .foe .gauge{height:8px;background:#ecdfbf26;overflow:hidden}#vs .foe .gauge i{display:block;height:100%;background:var(--bad);transform-origin:0 0}#vs.boss .foe{display:flex}#vs.boss .track{display:none}
+#vs .foe{display:none;position:absolute;inset:-9px;padding:4px 14px;flex-direction:column;justify-content:center;gap:4px;font:400 var(--t-s)/22px var(--old)}#vs .foe .gauge{height:8px;background:#ecdfbf26;overflow:hidden}#vs .foe .gauge i{display:block;height:100%;background:var(--bad);transform-origin:0 0}#vs.boss .foe{display:flex}#vs.boss .track{display:none}
 #vs .halt .pic{width:26px;height:26px;margin:auto}
 #vs .low3{grid-column:2/4;display:flex;gap:6px}#vs .low3>*{display:flex;gap:6px}#vs .dials{flex:3}#vs .grow{flex:1}
-#vs .low3 p{flex:1;margin:0;height:36px;border-width:6px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:17px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#vs .low3 svg{width:19px;height:19px;flex:none}#vs .grow svg{color:var(--shard)}
-#vs .in{position:absolute;left:0;top:calc(100% + 12px);margin:0;display:none;gap:6px;align-items:center;padding:3px 12px 3px 8px;background:#a3270a;color:#fff;font-size:16px;font-weight:700;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%)}#vs .in svg{width:19px;height:19px}#vs.wet .in{display:flex}
-#vs .news{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:0 12px;font:400 25px/1.2 var(--old);white-space:nowrap;opacity:0;transition:opacity .25s}#vs .news.on{opacity:1}
+#vs .low3 p{flex:1;margin:0;height:36px;border-width:6px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:var(--t-text);font-weight:700;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}#vs .low3 svg{width:19px;height:19px;flex:none}#vs .grow svg{color:var(--shard)}
+#vs .in{position:absolute;left:0;top:calc(100% + 12px);margin:0;display:none;gap:6px;align-items:center;padding:3px 12px 3px 8px;background:#a3270a;color:#fff;font-size:var(--t-note);font-weight:700;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%)}#vs .in svg{width:19px;height:19px}#vs.wet .in{display:flex}
+#vs .news{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:0 12px;font:400 var(--t-m)/1.2 var(--old);white-space:nowrap;opacity:0;transition:opacity .25s}#vs .news.on{opacity:1}
 
 /* skills and dodge */
 #vs .pad{position:absolute;right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb) + var(--gap));width:162px;height:162px}
@@ -71,16 +72,16 @@ const CSS = `
 #vs .pad .dial .bed{stroke:#ffffff24;stroke-dasharray:3 5}#vs .pad .dial .arc{stroke:#cfe0e2;stroke-dasharray:100}
 #vs .pad .dial .pips{stroke:none;fill:var(--magic);display:none}
 #vs .pad .pic{position:absolute;left:31%;top:14%;width:38%;height:38%;opacity:.7}
-#vs .pad b{position:absolute;left:0;right:0;bottom:13%;font:400 25px/1 var(--old)}
+#vs .pad b{position:absolute;left:0;right:0;bottom:13%;font:400 var(--t-m)/1 var(--old)}
 #vs .pad .ready{color:var(--magic);background:radial-gradient(circle at 50% 44%,#14523d,#08201c 70%) padding-box,var(--rim) border-box}#vs .pad .ready .pic{left:21%;top:21%;width:58%;height:58%;opacity:1;filter:drop-shadow(0 0 5px #5cf2a59c)}
 #vs .pad .ready .arc{stroke:var(--magic)}#vs .pad .ready .pips{display:block}
 #vs .pad .none{opacity:.72}#vs .pad .none .disc{outline:2px dashed #ecdfbf5c;outline-offset:-9px}#vs .pad .none .dial,#vs .pad .none .pic,#vs .pad .none b{display:none}#vs .pad .none{background:#0b1519b3 padding-box,var(--rim) border-box}
-#vs .pad kbd{position:absolute;left:-10px;top:-8px;height:24px;min-width:24px;padding:0 5px;margin:0;font-size:14px;background:var(--brass);color:#1d120a;border:0;display:none}#vs .pad .d kbd{left:50%;top:auto;bottom:-12px;transform:translateX(-50%)}
+#vs .pad kbd{position:absolute;left:-10px;top:-8px;height:24px;min-width:24px;padding:0 5px;margin:0;font-size:var(--t-note);background:var(--brass);color:#1d120a;border:0;display:none}#vs .pad .d kbd{left:50%;top:auto;bottom:-12px;transform:translateX(-50%)}
 #vs .opt kbd{display:none}
 @media(hover:hover) and (pointer:fine){#vs .pad kbd,#vs .opt kbd{display:inline-grid}}
-@media(max-width:350px){#vs .pad{height:246px;width:80px}#vs .pad .s0{right:5px;bottom:176px}#vs .pad .s1{right:5px;bottom:93px}#vs .low3 p{gap:3px;font-size:15px}#vs .low3 svg{width:17px;height:17px}}
+@media(max-width:350px){#vs .pad{height:246px;width:80px}#vs .pad .s0{right:5px;bottom:176px}#vs .pad .s1{right:5px;bottom:93px}#vs .low3 p{gap:3px;font-size:var(--t-note)}#vs .low3 svg{width:17px;height:17px}}
 @media(min-width:641px){#vs .low3{grid-column:2}}
-#vs .mark{position:absolute;left:-31px;top:-31px;width:62px;height:62px;border-width:3px;display:grid;place-content:center;justify-items:center;font-size:14px;line-height:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vs .mark{position:absolute;left:-31px;top:-31px;width:62px;height:62px;border-width:3px;display:grid;place-content:center;justify-items:center;font-size:var(--t-note);line-height:15px;font-weight:700;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 #vs .mark .pic{width:26px;height:26px}
 #vs .mark i{position:absolute;inset:-3px}#vs .mark i::after{content:"";position:absolute;left:calc(100% + 1px);top:50%;margin-top:-10px;width:13px;height:20px;background:#e6c988;clip-path:polygon(0 0,100% 50%,0 100%,30% 50%)}
 
@@ -88,31 +89,33 @@ const CSS = `
 #vs .veil{position:absolute;inset:0;display:grid;place-items:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb) + var(--gap)) calc(12px + var(--sl));background:#03090da6;pointer-events:auto;overflow:auto}
 #vs .panel{width:100%;max-width:430px;outline:none;animation:vs-wait ${WAIT}ms steps(1)}
 @keyframes vs-wait{from{opacity:.55}to{opacity:1}}
-#vs .panel h2{margin:0;font:400 46px/.95 var(--old)}#vs .panel>p{margin:8px 0 14px;font-size:18px}
-#vs .choice{text-align:center}#vs .choice h2{text-shadow:0 3px 12px #000}#vs .opts{display:grid;gap:4px;text-align:left}
-#vs .opt{display:grid;grid-template-columns:46px 1fr auto;gap:0 12px;align-items:center;width:100%;min-height:104px;padding:0;line-height:1.25;text-align:left;--b:18px;color:var(--ink);--focus:#ffe7b0}
-#vs .opt:nth-child(odd){transform:rotate(-.7deg)}#vs .opt:nth-child(even){transform:rotate(.6deg)}
-#vs .opt svg{width:46px;height:46px}#vs .opt b{display:block;font:400 28px/1 var(--old)}#vs .opt em{display:block;font-style:normal;font-size:15px;font-weight:700;color:#5b3494}#vs .opt:disabled>*{opacity:.5}#vs .opt small{display:block;margin-top:3px;font-size:17px;font-weight:400;line-height:1.2;text-wrap:pretty}
-#vs .opt.keep{min-height:52px;margin-top:10px;--b:9px;transform:none;color:var(--bone);display:flex;justify-content:center}#vs .keep svg{width:26px;height:26px}#vs .keep b{font-size:26px}#vs .keep small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#vs .end{color:var(--ink);--focus:#2a1e17;transform:rotate(-.4deg)}#vs .end>p{color:var(--soft)}
-/* the last page of a ship that sank is still wet */
-#vs .opt::before{clip-path:var(--scrap)}
-#vs .lost::after{content:"";position:absolute;inset:-22px;clip-path:var(--torn);z-index:-1;pointer-events:none;background:radial-gradient(130% 56% at 30% 112%,#1f4a4f66,#1f4a4f3d 61%,#14323678 63% 63.600%,transparent 64.500%),radial-gradient(50% 16% at 100% 0,#1f4a4f38,#1f4a4f2b 80%,#14323666 88% 90%,transparent 92%)}
-#vs dl{display:grid;grid-template-columns:auto 1fr;gap:0 14px;margin:10px 0 12px}#vs dt,#vs dd{padding:4px 2px;border-bottom:2px solid var(--line)}#vs dt{color:var(--soft)}#vs .lost dt{color:#3c2b1d}#vs dd{margin:0;text-align:right;font:400 24px/1 var(--old)}
-#vs .lost .gone{text-decoration:line-through 2px}
-#vs .tale{margin:0 0 14px;font-size:19px;line-height:1.3;font-style:italic;text-wrap:pretty}#vs .tale.first{font-style:normal;font-size:17px}
-#vs .go{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}#vs .go button{min-height:56px;padding:0 4px;font:400 27px/1 var(--old)}#vs .go .main{grid-column:1/-1;min-height:68px;font-size:32px}#vs .go small{display:block;font:400 15px/1.2 "Sofia Sans Semi Condensed","Arial Narrow",sans-serif;color:var(--soft)}#vs .go .main small{color:#dccba2}
-@media(hover:hover){#vs .opt:not(:disabled):hover{filter:drop-shadow(0 8px 14px #000a) brightness(1.1)}#vs .go button:not(.main):hover{background:var(--hover)}#vs .halt:hover{filter:brightness(1.3)}}
-@media(max-height:700px){#vs .opt{min-height:88px;border-width:14px}}
-@media(max-width:350px){#vs .choice .opts{gap:0}#vs .opt small{font-size:16px}#vs .opt{min-height:84px;--b:12px}#vs .panel h2{font-size:29px}#vs .panel>p{margin:2px 0 4px;font-size:16px}#vs .opt.keep{margin-top:2px;border-width:7px;min-height:46px}}
-@media(max-height:700px) and (min-height:481px){#vs .end h2{font-size:32px}#vs .end dl{margin:6px 0 8px;font-size:17px}#vs .end dt,#vs .end dd{padding:2px}#vs .tale{margin-bottom:8px;font-size:17px;line-height:1.22}#vs .tale.first{font-size:16px}#vs .go .main{min-height:58px}#vs .go button{min-height:50px}}
-@media(max-height:480px){#vs .low3{max-width:340px}#vs .hull{width:80px;height:80px}#vs .panel h2{font-size:34px}#vs .panel>p{margin:2px 0 8px}#vs .choice{max-width:780px}#vs .opts{grid-template-columns:repeat(3,1fr);gap:8px}#vs .opt{--b:18px;grid-template-columns:1fr auto;gap:2px 8px;align-content:start}#vs .opt svg{width:36px;height:36px}#vs .opt span{grid-column:1/-1}#vs .opt.keep{grid-column:1/-1;margin:0 auto;width:auto;--b:9px;min-height:46px}#vs .two .opt.keep{grid-column:auto;align-self:center;width:100%}#vs .end{max-width:600px}#vs dl{grid-template-columns:auto 1fr auto 1fr;margin:4px 0 8px}#vs .tale{margin-bottom:6px;font-size:16px;line-height:1.2}#vs .go{grid-template-columns:repeat(3,1fr)}#vs .go .main{grid-column:auto;min-height:52px;font-size:25px}#vs .go button{min-height:48px;font-size:23px}}
+#vs .panel h2{margin:0;text-wrap:balance;font:400 var(--t-xxl)/.95 var(--old)}#vs .panel>p{margin:8px 0 14px;font-size:var(--t-text)}
+#vs .choice{max-width:470px}#vs .page.panel{--focus:#2a1e17;transform:rotate(-.4deg)}#vs .choice>*>p{margin:4px 0 12px;color:var(--soft)}
+#vs .opt{position:relative;display:grid;grid-template-columns:32px 1fr auto auto;gap:0 12px;align-items:center;width:100%;min-height:92px;padding:10px 4px 10px 0;line-height:1.25;text-align:left;border-top:2px solid var(--line);color:var(--soft)}
+#vs .opt svg{width:32px;height:32px}#vs .opt b{display:block;font:400 var(--t-l)/1 var(--old)}#vs .opt small{display:block;margin-top:4px;font-size:var(--t-text);font-weight:400;line-height:1.2;text-wrap:pretty}
+#vs .opt em{display:flex;align-items:center;gap:4px;font:400 var(--t-m)/1 var(--old);color:#5b3494}#vs .opt em svg{width:22px;height:22px}#vs .opt em.word{width:min-content;text-align:right;font:700 var(--t-note)/1 var(--plain)}#vs .opt:disabled{cursor:default}#vs .opt:disabled>svg{opacity:.4}#vs .opt em{flex-wrap:wrap;justify-content:flex-end}#vs .opt em i{flex-basis:100%;font:var(--t-note)/1.1 var(--plain);text-align:right;color:var(--soft)}
+#vs .opt.keep{min-height:56px;grid-template-columns:32px 1fr auto}#vs .keep b{font-size:var(--t-m)}#vs .keep svg{width:24px;height:24px}#vs .keep small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* what was chosen is written in full ink, the rest is struck out */
+#vs .opt.ink{color:#160c06}#vs .opt.out :is(b,small){text-decoration:line-through 2px}#vs .opt.out{opacity:.7}
+#vs .end>p{color:var(--soft)}
+/* the last page of a ship that sank stood in water */
+#vs .lost::after{content:"";position:absolute;inset:auto -22px -22px calc(6px - var(--l,34px));height:36%;transform:rotate(.4deg);transform-origin:50% 0;z-index:-1;pointer-events:none;background:var(--wet) 0 0/100% 100% no-repeat}
+#vs .way{display:block;width:100%;height:auto;margin:4px 0 2px}#vs .way .shore{fill:none;stroke:var(--line);stroke-width:1.500}#vs .way .foulsea{stroke:#8c3a22;stroke-width:1.300;opacity:.55}#vs .way .went{fill:none;stroke:var(--ink);stroke-width:2.600;stroke-linejoin:bevel}#vs .way .mark{fill:none;stroke:var(--ink);stroke-width:2.200}
+#vs .lost .gone{text-decoration:line-through 2px}#vs .end .haul{display:flex;align-items:center;gap:6px;margin:4px 0 8px;font:400 var(--t-m)/1 var(--old);color:#5b3494}#vs .haul svg{width:22px;height:22px}
+#vs .tale{margin:0 0 14px;font-size:var(--t-text);line-height:1.3;font-style:italic;text-wrap:pretty}#vs .tale.first{font-style:normal;font-size:var(--t-text)}
+#vs .go{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;align-items:start}#vs .go button:not(.main){padding-top:12px;align-self:start}#vs .lost .go button:not(.main) small{color:var(--ink)}#vs .end>p{text-wrap:pretty}#vs .go button{min-height:56px;padding:0;text-align:left;font:400 var(--t-m)/1 var(--old)}#vs .go .main{padding:0 10px;grid-column:1/-1;min-height:68px;font-size:var(--t-l)}#vs .go small{display:block;font:400 var(--t-note)/1.2 var(--plain);color:var(--soft)}#vs .go .main small{color:#dccba2}
+@media(hover:hover){#vs .opt:not(:disabled):hover{color:var(--ink);background:var(--hover)}#vs .go button:not(.main):hover{background:var(--hover)}#vs .halt:hover{filter:brightness(1.3)}}
+@media(max-height:700px){#vs .opt{min-height:80px}}
+@media(max-width:350px){#vs .opt{grid-template-columns:26px 1fr auto auto;gap:0 8px}#vs .opt svg{width:26px;height:26px}#vs .opt small{font-size:var(--t-note)}#vs .opt b{font-size:var(--t-m)}#vs .panel h2{font-size:var(--t-l)}#vs .choice>*>p{margin:2px 0 6px;font-size:var(--t-note)}}
+@media(max-height:700px) and (min-height:481px){#vs .end h2{font-size:var(--t-l)}#vs .tale{margin-bottom:8px;font-size:var(--t-text);line-height:1.22}#vs .tale.first{font-size:var(--t-note)}#vs .go .main{min-height:58px}#vs .go button{min-height:50px}}
+@media(max-height:480px){#vs .low3{max-width:340px}#vs .hull{width:80px;height:80px}#vs .panel h2{font-size:var(--t-xl)}#vs .panel>p{margin:2px 0 8px}#vs .choice{max-width:760px;display:grid;grid-template-columns:190px 1fr;gap:0 22px;align-items:start}#vs .opt{min-height:60px;padding:5px 4px 5px 0}#vs .opt:first-child{border-top:0}#vs .opt b{font-size:var(--t-m)}#vs .opt small{margin-top:1px;font-size:var(--t-note)}#vs .opt.keep{min-height:46px}#vs .end{max-width:600px}#vs .way{height:52px}#vs .tale{margin-bottom:6px;font-size:var(--t-note);line-height:1.2}#vs .go{grid-template-columns:repeat(3,1fr);gap:18px}#vs .go .main{grid-column:auto;min-height:52px;font-size:var(--t-m)}#vs .go button{min-height:48px;font-size:var(--t-s)}}
 `;
 
+// strokes counted in fives, the fifth across the other four: 44 wide each, 30 high
+const tally = n => { let d = ''; for (let i = 0; i < n; i++) { const g = Math.floor(i / 5) * 44, k = i % 5, a = (i * 7 % 5) - 2; d += k < 4 ? `M${g + 5 + k * 8} ${3 + a / 2}l4-2 ${a / 3} 25-3.500 2z` : `M${g} ${21 + a / 2}l36-15 1.500 3.500L${g + 2} ${25 + a / 2}z`; } return d; };
 const el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; into?.append(e); return e; };
 const sv = (tag, at, into) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; };
 const pic = (d, into) => sv('path', { d }, sv('svg', { viewBox: '0 0 24 24', class: 'pic', 'aria-hidden': 'true' }, into));
-const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export function createScreen(ui, hooks) {
   const out = { dodge: 0, cast: -1, pick: null }, next = { dodge: 0, pick: null }, casts = [], calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -133,15 +136,16 @@ export function createScreen(ui, hooks) {
   const press = slot => { if (free() && !casts.includes(slot)) casts.push(slot); }, jump = () => { if (free()) next.dodge = 1; };
   const awake = () => !answered && performance.now() - openAt >= WAIT;
 
-  const curtain = el('div', 'curtain', root); { const g = sv('svg', { viewBox: '0 0 240 70', 'aria-hidden': 'true' }, curtain); sv('path', { class: 'way', d: 'M8 60C50 8 78 66 120 34S190 6 208 22' }, g); sv('path', { d: 'M202 12l20 18M222 10l-19 22' }, g); } el('p', '', curtain, 'Charting a new route'); curtain.setAttribute('role', 'status'); curtain.hidden = true;
+  // while a route rises: the log turned to a new page, with one stroke for every voyage
+  const curtain = el('div', 'curtain', root), leaf = el('div', 'page', curtain), count = sv('svg', { 'aria-hidden': 'true' }, leaf), strokes = sv('path', {}, count), nth = el('b', '', leaf), lastOne = el('p', '', leaf); curtain.setAttribute('role', 'status'); curtain.hidden = true;
   const wetEdge = el('div', 'edge on', root), flash = el('div', 'edge', root); wetEdge.ariaHidden = flash.ariaHidden = 'true';
 
   // top: hull, the line, pause
   const ring = (into, r, w) => { const g = sv('svg', { viewBox: '0 0 64 64', class: 'ring', 'aria-hidden': 'true' }, into); sv('circle', { class: 'bed', cx: 32, cy: 32, r, 'stroke-width': w }, g); return sv('circle', { class: 'arc', cx: 32, cy: 32, r, 'stroke-width': w, pathLength: 100 }, g); };
-  const top = el('div', 'top', root), hull = el('div', 'hull coin', top), hullBar = ring(hull, 28.5, 5), row = el('p', 'val', hull);
-  pic(ICON.hull, row); pic(ICON.warn, row).parentNode.classList.add('warn'); const hullNum = el('b', '', row); hull.setAttribute('role', 'img');
+  const top = el('div', 'top', root), hull = el('div', 'hull coin', top), xpBar = ring(hull, 29, 3), row = el('p', 'val', hull);
+  const cut = xpBar.parentNode; { const c = sv('clipPath', { id: 'vs-hull' }, cut), d = 'M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24z'; sv('path', { d }, c); } const wetIn = sv('g', { 'clip-path': 'url(#vs-hull)' }, cut), water = sv('rect', { class: 'water', x: 8, y: 52, width: 48, height: 30 }, wetIn); sv('path', { class: 'side', d: 'M9 23H55M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24' }, cut);
+  pic(ICON.warn, hull).parentNode.classList.add('warn'); const hullNum = el('b', '', row); hull.setAttribute('role', 'img');
   const wetSign = el('p', 'in', hull); pic(ICON.storm, wetSign); el('span', '', wetSign, 'In the storm');
-  const lv = el('div', 'lv coin', hull), lvBar = ring(lv, 28, 7), lvNum = el('span', '', lv);
   const line = el('div', 'line plate', top), track = el('div', 'track', line); line.setAttribute('role', 'img');
   const foul = el('i', 'foul', track), goal = el('div', 'goal', track), front = el('div', 'front', track), ship = el('div', 'ship', track);
   const foe = el('div', 'foe', line); el('span', '', foe, 'Ghost ship'); const foeBar = el('i', '', el('div', 'gauge', foe));
@@ -201,30 +205,42 @@ export function createScreen(ui, hooks) {
   let veil = null, opts = [], shownOffer = null;
   function panel(name, label) { veil = el('div', 'veil', root); const p = el('section', name + ' panel', veil); p.setAttribute('role', 'dialog'); p.ariaModal = 'true'; p.ariaLabel = label; p.tabIndex = -1; openAt = performance.now(); answered = false; return p; }
   function shut() { veil?.remove(); veil = null; opts = []; }
-  const choose = v => { if (!awake()) return; answered = true; next.pick = v; };
+  // the entry chosen dries before the page is turned
+  function choose(v) {
+    if (!awake()) return; answered = true; const mine = veil, swap = shownOffer?.kind === 'replace' && v !== 'keep';
+    for (const b of veil.querySelectorAll('.opt')) { const me = b.v === v; if (swap) b.classList.toggle('out', me); else b.classList.add(me ? 'ink' : 'out'); }
+    setTimeout(() => { if (veil === mine) next.pick = v; }, INK);
+  }
   function offer(run) {
-    const o = shownOffer = run.offer, [head, line] = TITLE[o.kind], title = o.kind === 'level' ? `Level ${run.level - run.due}` : o.kind === 'replace' ? `${CARD[o.id][1]}: replace which skill?` : head, p = panel('choice', title);
-    el('h2', '', p, title); el('p', '', p, line);
-    const list = el('div', 'opts', p), small = matchMedia('(max-height:480px)').matches, add = (icon, name, text, v, tag, off) => {
-      const b = el('button', v === 'keep' ? 'opt keep plate' : 'opt page', list), n = opts.length + 1; pic(icon, b); const s = el('span'), t = el('b', '', s, name); if (tag) el('em', '', s, tag); el('small', '', s, text); if (small) b.append(el('kbd', '', null, n), s); else b.append(s, el('kbd', '', null, n));
+    const o = shownOffer = run.offer, [head, line] = TITLE[o.kind], title = head || `Level ${run.level - run.due}`, p = panel('choice page', title), lead = el('div', '', p);
+    el('h2', '', lead, title); el('p', '', lead, o.kind === 'replace' ? `${line} ${CARD[o.id][1]}. Its improvements go with it.` : line || `Voyage ${hooks.nth?.() ?? 1}, ${Math.max(0, Math.round(run.along)).toLocaleString('en')} m out.`);
+    const list = el('div', 'opts', p), add = (icon, name, text, v, price, off) => {
+      const b = el('button', v === 'keep' ? 'opt keep' : 'opt', list), n = opts.length + 1; pic(icon, b); const s = el('span', '', b); el('b', '', s, name); el('small', '', s, text); b.v = v;
+      const e = el('em', typeof price === 'string' ? 'word' : '', b); if (price) { if (typeof price === 'number') { pic(ICON.shards, e); e.setAttribute('role', 'img'); e.ariaLabel = `${price} shards`; } e.append(String(price)); if (off) el('i', '', e, `${price - run.shards} short`); } el('kbd', '', b, n);
       onPress(b, () => { if (!off) choose(v); }); b.disabled = !!off; opts.push(off ? null : v);
     };
     o.cards.forEach((id, i) => { const [icon, name, text] = CARD[id], had = run.up[id];
-      if (o.kind === 'replace') add(ICON[icon], 'Give up ' + name.toLowerCase(), text, i);
-      else if (o.kind === 'trade') add(ICON[icon], name, text, i, `${TRADES[id]} shards`, run.shards < TRADES[id]);
-      else add(ICON[icon], name, text, i, isSkill(id) ? 'New skill' : had ? 'Again' : ''); });
-    if (o.kind === 'replace') add(ICON.keep, 'Keep both', 'Back to the cards.', 'keep'); else if (o.kind !== 'level') add(ICON.keep, 'Sail on', 'Take nothing.', 'keep');
-    list.classList.toggle('two', opts.length < 4); p.focus({ preventScroll: true });
+      if (o.kind === 'trade') add(ICON[icon], name, text, i, TRADES[id], run.shards < TRADES[id]);
+      else add(ICON[icon], name, text, i, o.kind === 'replace' ? '' : isSkill(id) ? 'New skill' : had ? 'Again' : ''); });
+    if (o.kind === 'replace') add(ICON.keep, 'Keep both', 'Back to the page before.', 'keep'); else if (o.kind !== 'level') add(ICON.keep, 'Sail on', 'Take nothing.', 'keep');
+    p.focus({ preventScroll: true });
+  }
+  // the way she went, as it would be pricked on a chart: from the start on the left to the flag, with the storm's reach behind her
+  function chartOf(run, won) {
+    const X = a => 8 + Math.min(1, Math.max(0, a / ROUTE.length)) * 282, Y = x => 34 + Math.max(-26, Math.min(26, x * .16)), g = sv('svg', { class: 'way', viewBox: '0 0 304 66', preserveAspectRatio: 'xMinYMid meet', 'aria-hidden': 'true' }), k = run.track || [], end = [run.along, k.length ? run.ship.x - ROUTE.start.x : 0];
+    sv('path', { class: 'shore', d: 'M8 6V62M290 6V62' }, g); let d = ''; for (let x = 8; x < X(run.storm) - 3; x += 6) d += `M${x} 62L${Math.min(x + 9, X(run.storm)).toFixed(1)} 6`; if (d) sv('path', { class: 'foulsea', d }, g);
+    const pts = [[0, 0], ...k, run.boss ? [ROUTE.length, k.at(-1)?.[1] || 0] : end], at = p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`; sv('path', { class: 'went', d: 'M' + pts.map(at).join('L') }, g);
+    for (const p of k) if (p[2]) sv('path', { class: 'mark', d: `M${at(p)}m-5 0l5-5 5 5-5 5z` }, g);
+    const e = pts.at(-1), [x, y] = [X(e[0]), Y(e[1])]; sv('path', { class: 'mark', d: won ? `M${x} ${y}V${y - 22}l-12 5 12 5` : `M${x - 6} ${y - 6}l12 12m0-12l-12 12` }, g); return g;
   }
   function end(run) {
-    const won = run.phase === 'won', title = won ? 'The ghost ship is sunk' : 'Your ship is lost', p = panel(won ? 'end page' : 'end page lost', title); el('h2', '', p, title);
-    el('p', '', p, won ? 'The storm lets you go.' : CAUSE[run.cause] || 'The sea took your ship.');
-    const d = el('dl', '', p); el('dt', '', d, 'Time'); el('dd', '', d, clock(run.t)); const put = (k, v) => { el('dt', '', d, k); el('dd', '', d, v); }, n = Object.values(run.sunk).reduce((a, b) => a + b, 0);
-    put('Level', run.level); put('Enemies sunk', n); put('Islands visited', run.visited.length); put(won ? 'Shards brought home' : 'Shards lost at sea', run.shards); if (!won && run.shards) d.lastChild.className = 'gone';
-    const tale = hooks.end?.(run); if (tale) { if (tale.first) el('p', 'tale first', p, FIRST.ghost); else el('p', 'tale', p, tale.line); }
+    const won = run.phase === 'won', title = CAUSE[won ? 'won' : run.cause] || 'Lost at sea', p = panel(won ? 'end page' : 'end page lost', title), tale = hooks.end?.(run), n = Object.values(run.sunk).reduce((a, b) => a + b, 0), l = run.visited.length, s = Math.floor(run.t); el('h2', '', p, title);
+    el('p', '', p, `Voyage ${tale?.n ?? 1}. Afloat for ${Math.floor(s / 60)} min ${s % 60} s. ${n}\u00a0sunk, ${l || 'no'}\u00a0island${l === 1 ? '' : 's'}.`); p.append(chartOf(run, won));
+    if (run.shards) { const e = el('p', 'haul', p); pic(ICON.shards, e); el('span', won ? '' : 'gone', e, `${run.shards} shard${run.shards > 1 ? 's' : ''} ${won ? 'landed' : 'aboard'}`); }
+    if (tale) { if (tale.first) el('p', 'tale first', p, FIRST.ghost); else el('p', 'tale', p, tale.line); }
     const go = el('div', 'go', p), act = f => () => { if (awake()) { answered = true; f(); } }, a = tale?.aim, buys = a && !a.short;
     const add = (name, small, f, main) => { const b = el('button', main ? 'main' : '', go, name); if (small) el('small', '', b, small); onPress(b, act(f)); };
-    const dock = ['Harbour', !a ? '' : buys ? `${tale.total} shards to spend` : `${a.short} more for ${GOODS[a.id][1].toLowerCase()}`, () => hooks.dock?.()];
+    const dock = ['Harbour', !a ? '' : buys ? `${tale.total} shards to spend` : `${a.short} shard${a.short > 1 ? 's' : ''} short of ${GOODS[a.id][1].toLowerCase().replace(/^(?!.*s$)/, 'a ')}`, () => hooks.dock?.()];
     if (won && buys) { add(...dock, true); add('Again', '', () => hooks.again()); } else { add('Again', '', () => hooks.again(), true); add(...dock); } add('Main menu', '', () => hooks.leave()); p.focus({ preventScroll: true });
   }
 
@@ -254,7 +270,7 @@ export function createScreen(ui, hooks) {
       removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('resize', stale); root.remove(); sheet.remove();
     },
     // the curtain while the islands of a new route rise
-    wait(on, text) { curtain.hidden = !on; if (text) curtain.lastChild.textContent = text; },
+    wait(on, n, line) { curtain.hidden = !on; if (!on) return; const k = Math.min(n, 40); strokes.setAttribute('d', tally(k)); const w = Math.ceil(k / 5) * 44; count.setAttribute('viewBox', `0 0 ${w} 30`); count.style.maxWidth = '100%'; nth.textContent = `Voyage ${n}`; lastOne.textContent = line; },
     // short news of what was found or gained
     event(e) {
       if (e.type === 'shards') tell(`${e.amount} shards`); else if (e.type === 'repair') tell(e.amount ? `Hull repaired, ${Math.round(e.amount)}` : 'Your hull is whole'); else if (e.type === 'light') tell(e.amount >= 1 ? `Storm driven back ${Math.round(e.amount)} m` : 'The light holds the storm back'); else if (e.type === 'boss') tell('The ghost ship');
@@ -272,12 +288,12 @@ export function createScreen(ui, hooks) {
 
       const h = Math.ceil(run.hull), bar = Math.round(run.hull / run.hullMax * 100), l = h <= LOW;
       if (h !== nHull) { nHull = h; hullNum.textContent = h; hull.ariaLabel = `Hull ${h}, level ${run.level}`; }
-      if (bar !== nBar) { nBar = bar; hullBar.style.strokeDashoffset = 100 - bar; }
+      if (bar !== nBar) { nBar = bar; water.style.transform = `translateY(${(bar - 100) * .28}px)`; }
       if (l !== low) { low = l; hull.classList.toggle('low', l); }
       if (run.inStorm !== wet) { wet = run.inStorm; root.classList.toggle('wet', wet); }
 
       const xp = Math.round(run.xp / levelNeed(run.level) * 100), b = run.boss ? Math.round(Math.max(0, run.boss.hp) / run.boss.most * 200) : -1;
-      if (run.level !== nLv) { nLv = run.level; lvNum.textContent = nLv; hull.ariaLabel = `Hull ${h}, level ${nLv}`; } if (xp !== nXp) { nXp = xp; lvBar.style.strokeDashoffset = 100 - xp; }
+      if (run.level !== nLv) { nLv = run.level; hull.ariaLabel = `Hull ${h}, level ${nLv}`; } if (xp !== nXp) { nXp = xp; xpBar.style.strokeDashoffset = 100 - xp; }
       if (run.shards !== nSh) { nSh = run.shards; shNum.textContent = nSh; sh.ariaLabel = `${nSh} shards`; }
       if (!!run.boss !== isBoss) { isBoss = !!run.boss; root.classList.toggle('boss', isBoss); } if (b >= 0 && b !== nFoe) { nFoe = b; foeBar.style.transform = `scaleX(${b / 200})`; line.ariaLabel = `Ghost ship, ${Math.round(b / 2)}% left`; nSay = -1; }
       const at = Math.round(Math.min(1, Math.max(0, run.along / ROUTE.length)) * 1000), st = Math.round(Math.min(1, Math.max(0, run.storm / ROUTE.length)) * 1000);

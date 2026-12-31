@@ -83,12 +83,12 @@ The spells below are Proposed. All of them act on wind or water where they can. 
 | Spell | Family | Effect | Recharge |
 | --- | --- | --- | --- |
 | Rogue wave | Attack | A wave rolls 96 m ahead: 40 damage, pushes ships back | 12 s |
-| Chain lightning | Attack | 25 damage, jumps to 4 ships near each other | 9 s |
-| Water shield | Defence | Absorbs 30 damage for up to 4 s | 14 s |
+| St. Elmo's fire | Attack | 25 damage, jumps to 4 ships near each other | 9 s |
+| Standing water | Defence | Absorbs 30 damage for up to 4 s | 14 s |
 | Fog bank | Defence | Enemies lose their aim for 5 s | 16 s |
 | Whirlpool | Attack | Opens on the thickest group ahead: drags ships together and grinds them for 5 s. From the harbour | 13 s |
 | Phantom ship | Attack | A drowned ship sails beside you and fires for 9 s. From the harbour | 22 s |
-| Cursed wind | Boost | 6 s: 30% faster ship, 40% faster basic attacks, 25% more damage taken | 18 s |
+| Borrowed wind | Boost | 6 s: 30% faster ship, 40% faster basic attacks, 25% more damage taken | 18 s |
 
 Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, range 70 m.
 

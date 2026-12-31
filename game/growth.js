@@ -76,7 +76,7 @@ export function islandsStep(run, dt, route, rnd) {
     const s = run.islands[i], r = route.islands[i]; if (s.done) continue;
     if ((x - r.x) ** 2 + (z - r.z) ** 2 > r.ring ** 2) { s.stay = 0; continue; }
     s.stay += dt; if (s.stay < RING.stay - 1e-9) continue;
-    s.stay = RING.stay; s.done = true; run.visited.push(s.id); say(run, 'visit', { id: s.id, kind: s.kind });
+    s.stay = RING.stay; s.done = true; run.visited.push(s.id); run.track?.push([Math.round(run.along), Math.round(r.x - route.start.x), s.kind]); say(run, 'visit', { id: s.id, kind: s.kind });
     if (s.kind === 'yard') say(run, 'repair', { amount: heal(run, GAIN.repair) });
     else if (s.kind === 'shards') say(run, 'shards', { amount: addShards(run, GAIN.shards) });
     else if (s.kind === 'light') say(run, 'light', { amount: driveBack(run) });

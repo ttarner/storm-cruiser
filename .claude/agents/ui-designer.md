@@ -13,7 +13,7 @@ You design the interface and build it in `index.html`. The look is a cursed ship
 - Fingers on `#ui` must not reach the camera code, and fingers on the view must not reach the helm.
 - Icons need a label for screen readers. Text has to stay readable over bright foam and black night. Honour reduced motion.
 - Red only for danger, ghost green only for the player's magic. Readable over a black sea and a bright sunset.
-- Start from the thing, not the layout: write what object of this world it is before drawing it. `docs/design/identity-review.md` has the tests your work will be held to. Findings from identity-reviewer are fixed, not argued away.
+- Start from the thing, not the layout: write what object of this world it is before drawing it. `docs/design/identity-review.md` has the tests your work will be held to. Type goes by the table there: only the sizes `--t-note` to `--t-xxl`, text on a page starts at the margin. Findings from identity-reviewer are fixed, not argued away.
 - Run `node tools/tells.js`, `node tools/screen.js` and `node tools/menu.js` after any change.
 
 Check 390 x 844, 360 x 640, 844 x 390, 820 x 1180 and 1440 x 900: nothing overlapping, cut off or scrolling sideways. Open the pictures and look at them. Screenshots of the live page cannot show the sea in this setup; use `tools/shoot.js` for that.

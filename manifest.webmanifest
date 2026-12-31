@@ -2,7 +2,7 @@
   "id": "/storm-cruiser/",
   "name": "Storm Cruiser",
   "short_name": "Storm Cruiser",
-  "description": "Outrun a cursed storm under sail, or roam a dark painted sea with any boat in any weather.",
+  "description": "A storm follows your ship across a cursed sea. Turn aside to islands for power, or keep ahead of it. Free, in the browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

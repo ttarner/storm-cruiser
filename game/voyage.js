@@ -11,7 +11,7 @@ const WEATHER = 'Trade wind', GUST = 17, MOST = 12, SAILS = 4;             // a 
 
 export function createVoyage(host, ui, harbour) {
   const { T, K, camera, magic, wind, aim } = host, QA = window.__qa || {}, root = document.documentElement;
-  const scene = createScene(host), screen = createScreen(ui, { again: () => begin(), leave: () => leave(), dock: () => { leave(); host.dock?.(); }, end: run => tale ||= harbour.bank(run), pause: () => host.pause() });
+  const scene = createScene(host), screen = createScreen(ui, { again: () => begin(), leave: () => leave(), dock: () => { leave(); host.dock?.(); }, nth: () => harbour.nth, end: run => tale ||= harbour.bank(run), pause: () => host.pause() });
   const act = { x: 0, z: 0, h: 0, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null }, points = [], v = new T.Vector3();
   const slope = Math.asin(1 / Math.sqrt(3)), sin = Math.sin(slope), cos = Math.cos(slope);                                      // as in the isometric view, but looking along the lane
   const read = { knots: 0, wind: 0, from: '', turn: 0 };                      // speed over the ground and the wind where she is, as in free sailing
@@ -91,7 +91,7 @@ export function createVoyage(host, ui, harbour) {
   function aside() { if (on && run && !raising && (run.phase === 'won' || run.phase === 'sunk')) tale ||= harbour.bank(run); if (on && run && !raising && (run.phase === 'sailing' || run.phase === 'choosing')) harbour.aside({ run, light, K: { x: K.x, z: K.z, h: K.h, u: K.u, vx: K.vx, vz: K.vz }, left: Math.max(0, Math.round(ROUTE.length - run.along)) }); }
   // a new voyage: a new route each time; or `kept`, one that was put aside. The land needs a moment, and the sea waits behind a curtain
   async function begin(kept = null) {
-    const old = kept?.run, fleet = QA.fleet || harbour.fleet(), seed = old ? old.seed : QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start, mine = ++tries; raising++; tale = null; if (!old) harbour.forget(); screen.wait(true, old ? 'Back to the voyage' : 'Charting a new route'); host.still = true;
+    const old = kept?.run, fleet = QA.fleet || harbour.fleet(), seed = old ? old.seed : QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start, mine = ++tries; raising++; tale = null; if (!old) harbour.forget(); screen.wait(true, harbour.nth, old ? 'Carried on.' : harbour.past('The last')); host.still = true;
     try {
       light = old ? !!kept.light : !!fleet.light; route = routeOf(seed, { light }); await host.land?.set(landOf(route)); if (!on || mine !== tries) return;
       run = old || newRun(seed, route, { ...fleet, ...QA.spells && { spells: QA.spells } }); rnd = makeRnd(old ? seed ^ old.t * 60 : seed); acc = over = drawn = took = most = 0; told = '';                      // __qa.spells is for tests: which skills to start with

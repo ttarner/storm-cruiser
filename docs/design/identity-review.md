@@ -30,15 +30,36 @@ A list to start from, not to stop at. New ones are added when a review finds the
 
 **Shape:** everything in rounded boxes of equal size; a grid of equal cards with icon, title and one line; a pill for every label; thin outline icons from a set; perfect symmetry with nothing in charge; a border, a shadow and a glow on the same thing.
 
+**Type:** a stock sans from a font service; many sizes a pixel or two apart; small capitals with wide spaces above a title; everything centred; a pale caption under every title; bold words scattered in sentences.
+
 **Colour and light:** violet to blue gradients; glow as a sign of quality; blurred glass; a dark ground with one neon accent; the same soft shadow under everything.
 
 **Fantasy by numbers:** parchment with no reason to be paper; gold frames on everything; runes that mean nothing; skulls as decoration; a compass rose because it is a sea game.
 
 **Movement:** everything fades in and rises a little; everything pulses; things that grow under the pointer.
 
-**Words:** embark, unleash, awaits, legendary, epic, journey, destiny; "not just X, but Y"; three nouns in a row for rhythm; an exclamation mark for cheer; a subtitle that repeats the title; explaining a joke; praise for pressing a button.
+**Words:** embark, unleash, awaits, legendary, epic, journey, destiny; "not just X, but Y"; three nouns in a row for rhythm; an exclamation mark for cheer; a subtitle that repeats the title; explaining a joke; praise for pressing a button; a plain statement followed by a short twist; "as if it knew"; loading texts about the engine.
 
-**Structure:** a heading, a line under it and three choices, on every screen; numbers shown because they exist; a settings page that lists everything; empty states with an apology.
+**Structure:** a round health ring with a level badge on its corner; a dashed line to an X; the same stain at the same place on every sheet; a heading, a line under it and three choices, on every screen; numbers shown because they exist; a settings page that lists everything; empty states with an apology.
+
+## Type and its place
+
+Text is most of what a player looks at, so it is reviewed as closely as any picture.
+
+| Look at | Ours | A finding when |
+| --- | --- | --- |
+| **Face** | Storm Log for names and numbers that count, Alegreya Sans for sentences: both follow a broad pen. Both live inside the page | A third face, a system or stock face, Storm Log used for a sentence, a face that needs the network |
+| **Size** | Two sizes for sentences (16, 18), five for Storm Log (22, 26, 30, 34, 44), and the name of the game. Only through `--t-note` to `--t-xxl` | A size of its own, sizes one step apart side by side, text shrunk to fit instead of cut |
+| **Weight** | Regular, and bold for what is read in a glance at sea | Bold for emphasis inside a sentence, three weights on a screen |
+| **Order** | One thing is read first on every screen, then the choices, then the rest | Two titles, everything the same size, a caption louder than what it explains |
+| **Place** | On a page all text starts at the margin line, like handwriting in a log. Names stand under their drawing on a chart. Prices at the right edge, under each other | Centred text on a page, two left edges, text that floats between two things and belongs to neither |
+| **Space** | Text sits close to what it belongs to, and further from the next thing | Equal gaps everywhere, text touching a rim or lying on a line |
+| **Lines** | Sentences 25 to 60 letters wide. A number stays with its unit | One word alone on the last line, a title broken badly, more than three lines to one choice |
+| **Contrast** | At least 4.5 to 1 for sentences, 3 to 1 for Storm Log from 26 up, over black sea and over foam | Faint text that has to be read |
+| **Figures** | All of one height; the same width where they change | Figures that jump while they count |
+| **Punctuation** | Sentences end with a stop, names and labels do not. No capitals for emphasis | Capitals with wide spaces, long dashes, mixed endings in one list |
+
+Check with the real letters loaded, at 320, 390, 844 and 1280 wide, with the longest text and the largest number a place can get.
 
 ## The three gates
 
@@ -62,7 +83,7 @@ A list to start from, not to stop at. New ones are added when a review finds the
 
 ## What a program can check
 
-`node tools/tells.js` looks for the tells that can be found in the files: stock phrases, emoji, blurred glass, violet gradients, pills, fallback fonts in titles, icons that do not come from our pen. Run it before gate 2. It is a net for slips, not a judge.
+`node tools/tells.js` looks for the tells that can be found in the files: stock phrases, emoji, blurred glass, violet gradients, pills, sizes outside the scale, faces that are not ours, icons that do not come from our pen. Run it before gate 2. It is a net for slips, not a judge.
 
 ## Register
 
@@ -70,32 +91,36 @@ Each thing the player meets, what it is in this world, and its last look review.
 
 | What | The thing it is | Last review | Result |
 | --- | --- | --- | --- |
-| Main menu | The log lying open over the live sea | - | due |
-| Harbour, chart | A chart being drawn | - | due |
-| Harbour, pages | Notes pinned to the chart | - | due |
-| Level up, trade, curse | Torn pages to pick from | - | due |
-| End of a voyage | The last page, wet if the ship sank | - | due |
-| Pause | The same page of the log | - | due |
-| Settings | A page of the log | - | due |
-| Instruments in a voyage | Brass at the helm | - | due |
-| Helm, skills, dodge | A ship's wheel and brass buttons | - | due |
-| Free sailing | The same brass, and a chart | - | due |
-| Curtain while a route rises | - | - | due |
-| Icons and letters | One broad pen | - | due |
-| Sea, storm, sky | Oil painting, dark | - | due |
-| Ships, enemies, islands | - | - | due |
-| Skill effects and warnings | Green is ours, red is theirs | - | due |
-| Words in the game | - | - | due |
-| Log lines | The ship's log | - | due |
-| Page title, description, app icon | - | - | due |
-| README | - | - | due |
+| Main menu | The log lying open over the live sea | Sweep 1 | ours |
+| Harbour, chart | A chart being drawn: one coast, inked where something is yours | Sweep 1 | ours |
+| Harbour, pages | A bill from the harbour | Sweep 1 | ours |
+| Level up, trade, curse | Today's entry, not yet decided | Sweep 1 | ours |
+| End of a voyage | The last page, with her real track, wet if the ship sank | Sweep 1 | ours |
+| Pause | The same page of the log | Sweep 1 | ours |
+| Settings | A page of the log | Sweep 1 | ours |
+| Instruments in a voyage | Brass at the helm; the hull in section takes in water | Sweep 1 | ours |
+| Helm, skills, dodge | A ship's wheel with a king spoke, and brass buttons | Sweep 1 | ours |
+| Free sailing | The same brass, and a chart | Sweep 1 | ours |
+| Curtain while a route rises | The log turned to a new page, one stroke for each voyage | Sweep 1 | ours |
+| Icons and letters | One broad pen | Sweep 1 | ours |
+| Type | Storm Log for names, Alegreya Sans for sentences, seven sizes | Sweep 1 | ours |
+| Sea, storm, sky | Oil painting, dark | Sweep 1 | sea ours; the storm's front is due |
+| Ships, enemies, islands | Ships the storm has taken, and one it has not | Sweep 1 | ours |
+| Skill effects and warnings | Green is ours, red is theirs | Sweep 1 | shots ours; whirlpool, phantom ship and lighthouse are due |
+| Words in the game | The log's plain hand | Sweep 1 | ours |
+| Log lines | The ship's log: it records, and one fact is wrong | Sweep 1 | ours |
+| Page title, description, app icon | The sail with the count, going into the storm | Sweep 1 | ours |
+| README | What the game is, before how it is made | Sweep 1 | ours |
 
 ## Kept on purpose
 
 | What | Why | Decided by |
 | --- | --- | --- |
 | Pause, tick, slider, arrow | Known at a glance; the form is ours | Team |
+| Speed and wind in a voyage | Asked for; the sailing is real | User |
 
 ## History
 
 What each sweep found and what was done about it, newest first.
+
+**Sweep 1, before Milestone 3 went live.** 18 findings in everything built so far. The heaviest: a clean white motor yacht behind the menu, level up as three cards, parchment without a reason, log lines as wit. All changed, except the edge of the storm's front, which has its own ticket. A second look found seven more, five of them in the type: figures of uneven height, prices too faint to read, text squeezed into a narrow column. New tells: the same stain at the same place on every sheet, paper torn on all four sides, a round health ring with a level badge on its corner, a dashed line to an X, a plain statement followed by a short twist, loading texts about the engine.

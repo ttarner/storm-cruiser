@@ -27,7 +27,7 @@ function tube(f, P, n, color) {
   for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) f.push([color(i, k), rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]]);
 }
 
-// a damned longboat: black rotten planks with fire inside, a horned beast at the bow, a torn blood-red sail with a skull on it
+// a damned longboat: black rotten planks with fire inside, a horned beast at the bow, a torn blood-red sail with a count daubed on it
 export function longboat(T) {
   const f = [], n = 10, black = [.030, .022, .026], rot = [.075, .045, .038], bone = [.62, .54, .40], fire = [1, .20, .035, 1.5], iron = [.10, .09, .10];
   const X = i => -3.8 + 7.6 * i / n, beam = x => 1.18 * Math.sqrt(Math.max(0, 1 - Math.abs(x / 3.95) ** 2.6)), rail = x => .72 + 1.25 * Math.abs(x / 3.8) ** 3;
@@ -54,9 +54,10 @@ export function longboat(T) {
     if (rnd(c * 7 + r * 13) > .93 && r > 1 || r === rows - 1 && c % 3 === 1) continue;                                                                             // holes and missing strips
     const k = .75 + .35 * rnd(c + r * 11), red = Math.floor(c / 2) % 2 ? [.10 * k, .010 * k, .016 * k, .05] : [.36 * k, .014 * k, .014 * k, .16], q = [S(c, r), S(c + 1, r), S(c + 1, r + 1), S(c, r + 1)]; if (r === rows - 1) { const m = lerp(q[2], q[3], .3 + .4 * rnd(c)); m[1] -= .35; f.push([red, q[0], q[1], m]); } else f.push([red, ...q]);
   }
-  const skull = (c, pts, out) => { const v = pts.map(([z, y]) => { const t = (5.42 - y) / 3.6; return [.12 + 1.0 * Math.sin(t * 2.4) * Math.cos(z / 2.25 * 1.2) + out, y, z]; }); f.push([c, ...v]); }, pale = [.62, .54, .38, .12], pit = [.05, .005, .01];
-  skull(pale, [[-.62, 4.35], [-.35, 4.75], [.35, 4.75], [.62, 4.35], [.55, 3.75], [.28, 3.55], [-.28, 3.55], [-.55, 3.75]], .1); skull(pale, [[-.28, 3.6], [.28, 3.6], [.24, 3.1], [-.24, 3.1]], .1);
-  for (const s of [-1, 1]) { skull(pale, [[.45 * s, 4.6], [.62 * s, 4.3], [1.35 * s, 5.05]], .1); skull([1, .16, .03, 1.6], [[.14 * s, 4.05], [.46 * s, 4.28], [.42 * s, 3.92]], .16); skull(pit, [[.08 * s, 3.45], [.13 * s, 3.45], [.13 * s, 3.1], [.08 * s, 3.1]], .16); }
+  // on the sail a count, daubed in fives: the ships this one has helped to sink
+  const daub = pts => f.push([[.62, .54, .38, .14], ...pts.map(([z, y]) => { const t = (5.42 - y) / 3.6; return [.22 + 1.0 * Math.sin(t * 2.4) * Math.cos(z / 2.25 * 1.2), y, z]; })]);
+  for (const [z, top, low] of [[-1.35, 4.85, 3.35], [-.68, 4.95, 3.2], [0, 4.8, 3.3], [.68, 4.95, 3.25]]) daub([[z - .15, top], [z + .15, top - .1], [z + .19, low], [z - .1, low + .14]]);
+  daub([[-1.8, 3.6], [-1.72, 3.3], [1.35, 4.5], [1.25, 4.82]]);
   return facets(T, f);
 }
 

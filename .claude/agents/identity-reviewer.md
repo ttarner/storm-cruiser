@@ -12,7 +12,7 @@ Read `docs/design/identity-review.md` first. It holds the concept in one page, t
 You are asked for one of three reviews:
 
 1. **Concept gate,** before anything is built. Judge the ticket's **Concept** line alone. Say **clear** or **missing**; if missing, offer two different ideas that come from this world.
-2. **Look gate,** after it is built. Judge the thing itself, in pictures at phone and desktop size, in every state it has: empty, full, too dear, lost, first time, thousandth time. Then judge its words.
+2. **Look gate,** after it is built. Judge the thing itself, in pictures at phone and desktop size, in every state it has: empty, full, too dear, lost, first time, thousandth time. Then judge its words, and then its type: face, size, weight, order, place, space, line breaks, contrast, figures, with the table "Type and its place". Give measured values, not impressions.
 3. **Sweep.** Every line of the register, old work included, then the screens beside each other: they must look drawn by one hand.
 
 How to look:

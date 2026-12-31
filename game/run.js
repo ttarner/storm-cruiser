@@ -29,7 +29,7 @@ export const newRun = (seed, route = routeOf(seed), { limit = 40, spells = ['wav
   spells: spells.map(id => id && { id, cool: 0, max: 1 }),
   xp: 0, level: 1, due: 0, up: {}, shards: 0, sunk: {},                                  // due: levels reached whose cards are still to come
   foes: [], shots: [], waves: [], whirls: [], balls: [], loot: route.loot.map(({ id, kind, x, z }) => ({ id, kind, x, z })),
-  islands: route.islands.map(({ id, kind }) => ({ id, kind, stay: 0, done: false })), visited: [], offer: null, boss: null,
+  islands: route.islands.map(({ id, kind }) => ({ id, kind, stay: 0, done: false })), visited: [], track: [], offer: null, boss: null,
   events: [],
   limit, next: { id: 1, group: 14, tentacle: 0, galleon: 0 }, rocks: 0,                  // what comes next; seconds clear of the ground still needed before it hurts again
 });
@@ -56,9 +56,12 @@ export function runStep(run, input, dt, rnd, route) {
   return run;
 }
 
+// where she went, for the last page: a point every 60 m
+function mark(run, route) { const k = run.track ??= [], x = Math.round(run.ship.x - route.start.x), a = Math.round(run.along), l = k.at(-1); if (!l || Math.hypot(a - l[0], x - l[1]) >= 60) k.push([a, x]); }
+
 function sail(run, input, dt, rnd, route) {
   const s = run.ship; s.x = input.x; s.z = input.z; s.h = input.h; s.vx = input.vx; s.vz = input.vz; s.u = input.u;
-  run.t += dt; run.along = alongOf(s.x, s.z);
+  run.t += dt; run.along = alongOf(s.x, s.z); if (!run.boss) mark(run, route);
   tick(run.dodge, 'cool', dt); tick(run.dodge, 'safe', dt); tick(run.shot, 'cool', dt); tick(run.fog, 'left', dt); tick(run.wind, 'left', dt); for (const q of run.spells) if (q) tick(q, 'cool', dt);
   if (input.dodge && run.dodge.cool <= 0) { run.dodge.cool = dodgeCool(run); run.dodge.safe = SHIPS[run.craft].safe; run.events.push({ type: 'dodge', side: input.dodge }); if (run.up.wakeful) blast(run, DODGE_BLAST.dodge); }
   if (!run.boss && run.along >= route.length) bossStart(run, route);

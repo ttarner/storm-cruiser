@@ -1,6 +1,6 @@
 # Storm Cruiser
 
-Sail a sloop or a windsurfer, or drive a cabin cruiser, across a real-time 3D ocean, through calm dawns, gales, thunderstorms and a 13 m swell, around islands you can beach on. It runs in the browser with WebGPU and three.js.
+A storm follows your ship across a cursed sea. Every island is a bet: turn aside for power, or keep ahead of the storm. A voyage takes 10 to 15 minutes and ends at a ghost ship. The wind and the waves are real enough to sail by, and there is a mode with no storm at all, just for that. It runs in the browser with WebGPU.
 
 **Play: https://ttarner.github.io/storm-cruiser/**
 
@@ -66,7 +66,7 @@ A storm chases you along a route that is different every time, and a ghost ship 
 | Dodge | Space | The large round button |
 | Pause menu | P or Esc | The pause button |
 
-Your ship's crew fires by itself. Free sailing comes back as you left it.
+The bolts fire by themselves. Nobody is aboard. Free sailing comes back as you left it.
 
 ## Run it locally
 

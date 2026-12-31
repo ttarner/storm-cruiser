@@ -39,6 +39,7 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 - `pace`: the sails feel a stronger wind (`tw` in `sail()`), tuned at pace 4 for that speed straight downwind, and the helm answers 1.5 times faster. `rig.tw` stays the real wind.
 - `wind`: `vane()` holds `wind.dir` at this angle; the sea follows over some seconds.
 - `idle`: lets go of the helm. With a `pace`, `drive()` holds full power unless the helm is pulled well back, and the sails always set themselves.
+- `burst()`: the motor ship's dodge, 17 m ahead on top of her own way, in 0.35 s, with the same care for land and the buoy. In a voyage `motor()` moves her instead of the helm's power, and `tools/physics.js` runs it too.
 - `gust(side)`: `slide()` moves the boat 17 m (two hulls) in 0.35 s without touching `K.vx`, `K.vz`, so course, pace and wake carry on. It looks ahead for ground and the buoy each small step. Returns false if it could not start. `gust(0)` ends a throw.
 
 **Game files.** `host` is all that the files under `game/` may use of this page; `borrowView` and `borrowQuality` change view or graphics for a while and return the function that gives the player's back. `game/fleet.js` draws many things on the water in one draw each: its `WATER` and `SEAT` repeat how `wgsl-vert` and `lull` place the sea, so change them together and run `node tools/fleet.js water`.

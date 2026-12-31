@@ -14,7 +14,7 @@ The game has one style, Painted, turned to dark fantasy: blue-black seas, broodi
 
 | Role | Colour | Use |
 | --- | --- | --- |
-| Parchment | `#E8D9B5` | Menu and panel backgrounds |
+| Paper | `#DFCDA4` | Menu and panel backgrounds |
 | Ink | `#2A1E17` | Text and drawings |
 | Tarnished brass | `#9A7B3F` | Frames, buttons, edges |
 | Deep sea | `#0F2A33` | Behind panels |
@@ -32,7 +32,7 @@ The game has one style, Painted, turned to dark fantasy: blue-black seas, broodi
 A broad pen, cut straight at both ends as if with a knife. The letters, the icons and the edges of the frames all come from it, which is what makes a screen of this game known at a glance.
 
 - **Storm Log** is our own typeface, 4 KB inside the page. For titles, menu entries, buttons and large numbers, never for a sentence.
-- **Text:** plain and very readable, at least 14 px. No handwriting in descriptions.
+- **Text:** Alegreya Sans, a plain and very readable face that follows a broad pen too, also inside the page. No handwriting in descriptions. Sizes, places and spacing: [identity review](identity-review.md).
 - **Icons** are filled shapes on a grid of 24, never thin outlines.
 - `tools/letters.py` draws all of it from the lines in that file and in `tools/icons.json`, and writes the results into `index.html`, `game/icons.js` and `icons/icon.svg`. Change the lines, never the results. `python3 tools/letters.py sheet` shows everything on one page; `node tools/icon.js` makes the app's icons.
 
@@ -40,10 +40,12 @@ A broad pen, cut straight at both ends as if with a knife. The letters, the icon
 
 | Material | Where | Made of |
 | --- | --- | --- |
-| **Pages** (`.page`) | When the game waits: menus, settings, choices, the end of a voyage | Torn parchment and ink. The main choice is a stroke of ink with bone letters |
+| **Pages** (`.page`) | When the game waits: menus, settings, choices, the end of a voyage | A leaf of a bound log: torn on the left with its stitch holes, cut straight on the other sides, a margin line, ink. The main choice is a stroke of ink with bone letters |
 | **Instruments** (`.plate`, `.coin`) | At sea, in both modes | A dark ground with a thin brass rim: plates for readings, round ones for buttons |
 
-The helm is a brass ship's wheel that turns with the thumb. A page never covers a fight, and an instrument never appears on a page. The way past a choice ("Sail on", "Keep both") is a plate, so it is not taken for one of the pages.
+The helm is a brass ship's wheel that turns with the thumb. A page never covers a fight, and an instrument never appears on a page.
+
+One motif runs through everything: **somebody is counting** (Proposed). Strokes in fives stand on the damned sails, in the rings round the islands, on the page while a route rises and on the app's icon.
 
 ## Shapes
 
@@ -59,12 +61,11 @@ The helm is a brass ship's wheel that turns with the thumb. A page never covers 
 | Screen | Look |
 | --- | --- |
 | Main menu (built) | The name over the live sea, one page of the log below it: Voyage (or Carry on and New voyage), Harbour, Free sailing, Settings |
-| Harbour (built) | A sea chart; each of five drawn places opens a page. Bought: full ink. Not yet: a faint sketch. The drawings are in `tools/chart.json` |
+| Harbour (built) | A sea chart; each of five drawn places on one coast opens a page. The shore is inked firmly where something is yours, and beside it the way out has a cross for every ship lost. Bought: full ink. Not yet: a faint sketch. The drawings are in `tools/chart.json` |
 | Choose a ship | A page with a sketch of the ship and its notes |
-| Level up, trade, curse (built) | Torn pages to choose from, each a little askew |
-| New spell | A page with a rune, beside the spells you hold |
+| Level up, trade, curse (built) | One page of the log with the next entry not yet decided: ruled lines in faint ink. The one chosen dries to full ink, the others are struck out. A bill at the market, with prices on the right |
 | Pause (built) | The same page in both modes: Continue, Settings, Main menu |
-| Shipwreck (built) | A wet page with the voyage in numbers. The lost shards are struck through |
+| Shipwreck (built) | How she was lost as the title, one entry, her real track on a strip of chart, the shards struck out. The page stood in water |
 
 Plain words, one short sentence per choice. Say what changes: "The wave leaves calm water behind it."
 
@@ -75,7 +76,7 @@ Parchment stays out of the fight. Small icons with brass rims on a dark ground, 
 | Place | Element |
 | --- | --- |
 | Top | Progress bar: ship, goal and the storm on the same line |
-| Top left | Hull as a ring and a number, with the level and its experience beside it |
+| Top left | The hull in section, with the water that has come in, and the number. The rim round it fills towards the next level |
 | Top right | Pause |
 | Under the bar | Speed, wind and shards |
 | Bottom left | Helm |

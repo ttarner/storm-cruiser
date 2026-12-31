@@ -45,6 +45,7 @@ Quiet dread with warmth in small places: a lantern, a harbour, a joke from the m
 
 - No cutscenes. The story lives in the log: one or two lines after each voyage, a page after each boss.
 - Every sinking adds something: a line, a name, a sketch. Losing moves the story on.
+- The log records: a time, a bearing, a depth, a count or a thing, and one fact in it is wrong. It never comments, never says "as if", never gives the sea a mood.
 - Lines come from a bag without repeats. Aim for 40 short lines in the first version.
 - Text must be ready for translation: keep it in one table, not spread through the code.
 
@@ -52,7 +53,7 @@ Quiet dread with warmth in small places: a lantern, a harbour, a joke from the m
 
 Example lines, for tone only:
 
-> The wind knew the ship's name today. No one had told it.
+> The ship's name was called from the water at noon, spelled the old way.
 
 > Four masts on the horizon. None of them cast a shadow.
 

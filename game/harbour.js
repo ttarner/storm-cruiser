@@ -45,7 +45,7 @@ export function bank(save, run, rnd) {
   const won = run.phase === 'won', how = won ? 'won' : run.cause || 'any', id = pickLine(save, how, rnd), first = won && !save.won, at = Math.max(0, Math.round(run.along)); save.voyages++;
   if (won) { save.won++; save.shards += run.shards; } save.best = Math.max(save.best, at);
   save.log.push({ n: save.voyages, id, how, at, shards: won ? run.shards : 0 }); if (save.log.length > PAGES) save.log.shift();
-  return { line: lineOf(id), first, total: save.shards, aim: nextAim(save) };
+  return { n: save.voyages, line: lineOf(id), first, total: save.shards, aim: nextAim(save) };
 }
 
 // The shelf: `box` is localStorage or anything like it. When it is blocked, all of this lasts for the visit
@@ -56,6 +56,9 @@ export function createHarbour(box) {
     get save() { return save; }, again() { save = readSave(get(KEY)); },                  // another tab may have changed it
     buy: id => keep(buy(save, id)), pickShip: id => keep(pickShip(save, id)), fleet: () => fleetOf(save),
     bank(run, rnd = Math.random) { this.again(); const b = bank(save, run, rnd); keep(true); put(ASIDE, null); return b; },
+    get nth() { return save.voyages + 1; },
+    // the last voyage in a few words, for the menu and the curtain
+    past(first = `Voyage ${save.voyages + 1}. The last`) { const e = save.log.at(-1); return !e ? '' : e.how === 'won' ? `${first} sank the ghost ship.` : `${first} got ${e.at.toLocaleString('en')} m out.`; },
     aside: v => put(ASIDE, JSON.stringify(v)), forget: () => put(ASIDE, null),
     // the voyage put aside, or null. `v` must be the shape today's rules know
     kept(v = 3) { try { const o = JSON.parse(get(ASIDE)), r = o.run; return r.v === v && Number.isFinite(r.seed) && Number.isFinite(r.along) && ['sailing', 'choosing'].includes(r.phase) && r.hull > 0 && ['x', 'z', 'h', 'u', 'vx', 'vz'].every(k => Number.isFinite(o.K[k])) ? o : null; } catch { return null; } },
