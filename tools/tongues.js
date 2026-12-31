@@ -21,7 +21,7 @@ async function keys() {
   for (const m of part('const CRAFTS = {', '\n').matchAll(/\['\w+', '([^']+)'/g)) all.add(m[1]); for (const m of part('VIEW_NAME = {', '}').matchAll(/'([^']+)'/g)) all.add(m[1]);
   for (const s of lits(part("$('keys').innerHTML = ", '].map(').replace(/\['[^']*',/g, '[')) ) all.add(s); for (const s of lits(part("all(['N',", ')'))) all.add(s);
   for (const s of lits(part('const onOff = ', '\nlet Q')).filter(s => /^[A-Z]|^\d+ fps/.test(s))) all.add(s);
-  const html = part('<div id="ui">', '<script type="importmap">').replace(/<svg.*?<\/svg>/gs, ''); for (const m of html.matchAll(/>([^<>]*[A-Za-z]{2}[^<>]*)</g)) all.add(unescape(m[1].trim())); for (const m of html.matchAll(/(?:aria-label|title)="([^"]+)"/g)) all.add(m[1]);
+  const html = part('<div id="ui">', '<script type="importmap">').replace(/<svg.*?<\/svg>|<(\w+) translate="no">.*?<\/\1>/gs, ''); for (const m of html.matchAll(/>([^<>]*[A-Za-z]{2}[^<>]*)</g)) all.add(unescape(m[1].trim())); for (const m of html.matchAll(/(?:aria-label|title)="([^"]+)"/g)) all.add(m[1]);
   return new Set([...all].filter(s => s && !/^[a-z]+$/.test(s) && s !== 'Storm'));                       // a small word alone is the name of an icon or an event
 }
 // the real page, with the sea stopped behind it: every tab of the settings, the help and the pages before a voyage

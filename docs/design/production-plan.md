@@ -61,7 +61,9 @@ Rammer, predator pack and sea serpent; tide witch, leviathan and the storm; the 
 
 **Goal: a stranger can play it, understand it and help build it.**
 
-Teaching the first voyage without a wall of text, balance from real players, accessibility, credits, contributor guide, store and trade mark check of the name.
+Weight and movement for the whole interface, teaching the first voyage without a wall of text, balance from real players, accessibility, credits, contributor guide, store and trade mark check of the name.
+
+Built. Two things need people: logs of real players, read as in [playtest](playtest.md), and the owner's decision about the [name](../store/name-check.md).
 
 ## Order of the first tickets
 

@@ -154,6 +154,29 @@ All three change at one third and two thirds, like the ghost ship, and show ever
 
 The storm cannot be fought before the last route. Until then it can only be outrun.
 
+## Learning by sailing (Proposed)
+
+There is no tutorial. Short words are scratched with a nail into the brass beside the thing they concern, by nobody named. They show only while that thing is in front of the ship, and once it has been done the scratch is worn smooth. Rules: `game/notes.js`. Words: `NOTES` in `game/words.js`, at most 40 letters in English and 48 elsewhere, and each must stand alone.
+
+| Note | When | Learned by |
+| --- | --- | --- |
+| Helm | 2 s without steering | Turning |
+| Bolts | The first foes within 95 m | Two sunk |
+| First, second skill | Ready, with two boats or one big ship ahead | Casting it |
+| Dodge | A blow on its way, and the dodge ready | Dodging |
+| Ring | An island within 60 m of its ring that this course would miss | A visit |
+| Level | The first experience, no fight close by | Taking a card |
+| Shards | Shards aboard, no fight close by | A voyage ending with some, landed or lost |
+| Storm | Less than 70 m behind | Drawing 12 m ahead again |
+| Aground | 0.8 s on the rocks | Getting off |
+
+- One at a time, 6 s clear between two, 8 s at most. Never while a card is chosen.
+- One that is not heeded returns after 45 s, at most three times in a voyage and six times ever.
+- Doing it first means the note never comes. Whoever steers, casts and dodges unprompted is also spared bolts, level and shards.
+- Currents and repair have no note: the drift is seen, and the ring already teaches the shipyard.
+
+`node tools/notes.js` checks this with automatic players: a new hand sees 7 to 9 notes in a first voyage, one who knows the ship usually sees one.
+
 ## Between voyages (Agreed)
 
 Sinking loses the voyage's skills and levels. **Shards** brought to the end of a voyage are spent at the harbour. **Agreed:** if the ship sinks, all of them are lost.

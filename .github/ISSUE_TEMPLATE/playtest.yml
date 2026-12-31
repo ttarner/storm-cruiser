@@ -1,0 +1,48 @@
+name: Play test
+description: You played a few voyages. Tell what happened.
+title: "Play test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public**, so everyone can read what you write here. No names, no addresses, nothing private.
+        There are no wrong answers. What confused you helps most.
+  - type: textarea
+    id: log
+    attributes:
+      label: Your log
+      description: In the game, open Harbour, then Log, and press "Copy my log". Paste it here. The lines hold no name and no date. Each is one voyage, with its route, ship, end, distance, time, level, skills and whether it was steered by touch or keys. The game sends nothing by itself.
+      placeholder: SC1 n=1 route=shoals ship=yacht how=longboats at=2140 t=388 level=6 sunk=35 isles=2 shards=0 skills=wave+shield dev=touch
+      render: text
+  - type: textarea
+    id: did
+    attributes:
+      label: What were you trying to do, and what stopped you
+    validations:
+      required: true
+  - type: textarea
+    id: unclear
+    attributes:
+      label: What did you not understand
+      description: A sign, a word, a button, a blow you did not see coming.
+  - type: dropdown
+    id: again
+    attributes:
+      label: After the last voyage, did you want to sail again
+      options:
+        - At once
+        - Another day
+        - "No"
+    validations:
+      required: true
+  - type: input
+    id: why
+    attributes:
+      label: Why
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser, and did it run smoothly
+      placeholder: iPhone 15, Safari, smooth until the last fight
+    validations:
+      required: true

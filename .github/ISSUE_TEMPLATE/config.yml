@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Play the game
+    url: https://ttarner.github.io/storm-cruiser/
+    about: Runs in a browser with WebGPU.
+  - name: How to take part
+    url: https://github.com/ttarner/storm-cruiser/blob/main/CONTRIBUTING.md
+    about: Running it, where things are, checks and first tasks.

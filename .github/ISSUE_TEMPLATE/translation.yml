@@ -1,0 +1,38 @@
+name: Translation
+description: A line reads wrong in your language, or you want to add a language.
+body:
+  - type: markdown
+    attributes:
+      value: Each language is one file in [game/lang](https://github.com/ttarner/storm-cruiser/tree/main/game/lang). You can also change it there and open a pull request.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Deutsch
+        - Español
+        - Français
+        - Italiano
+        - Português
+        - English
+        - Another one
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: The line as it is now, and where you saw it
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: How it should read
+      description: About as short as it is now. Entries of the log hold one wrong fact on purpose, and no "I" or "we".
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What is wrong with it
+      placeholder: Nobody says it like that. / It means something else. / It does not fit its place.

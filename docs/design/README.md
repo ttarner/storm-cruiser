@@ -30,8 +30,11 @@ A roguelite of ships and magic. You cross a cursed sea with a storm at your back
 | [whole-sea](whole-sea.md) | The four routes, the later enemies and bosses, the galley: what rules, drawing and sound share |
 | [voyage-code](voyage-code.md) | How the voyage's files fit together |
 | [world-and-story](world-and-story.md) | Premise, places, tone, the log |
+| [weight-and-movement](weight-and-movement.md) | What gives the interface depth, and the three things that may move it |
 | [audio](audio.md) | Storm, warnings, spells, music |
 | [production-plan](production-plan.md) | Milestones and first tickets |
+| [playtest](playtest.md) | How to run a play test, read the logs of players and decide what changes |
+| [name-check](../store/name-check.md), [store-page](../store/store-page.md) | What is known about the name; texts and pictures for a store |
 
 How to take part, and the licence, are in [CONTRIBUTING](../../CONTRIBUTING.md).
 

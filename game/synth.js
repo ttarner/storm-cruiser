@@ -113,6 +113,9 @@ const S = {
   tear: [1, .9, 40000, 1, 0, (d, b) => { b.paper(d, 0, .55, 1.6, 2200); let t = .02; while (t < .5) { b.snap(d, t, b.mid(.15, .6), b.pow(2200, 6500), .0014); t += b.mid(.003, .012); } }],
   pen: [4, .55, 40000, 1, 0, (d, b) => { const F = b.filter(), w = b.wander(38), len = b.mid(.24, .42); for (let i = 0; i < len * b.R; i++) { const k = i / len / b.R; d[i] += F.step(b.noise(), 2700 + 1500 * k, 1.6).bp * sin(PI * k) ** .5 * (.2 + w()); } }],
   tick: [4, .16, 32000, 1, 0, (d, b) => { b.ring(d, 0, [[b.mid(1480, 1700), .05, .5], [b.mid(2900, 3300), .03, .3], [410, .04, .8]], .7); b.snap(d, 0, .3, 2600, .003); }],
+  plank: [4, .5, 32000, 1, 0, (d, b) => { b.thump(d, 0, 165, 84, .07, .5, 1.4); b.ring(d, .002, b.wood(b.mid(150, 185), .08, .5), .55); b.ring(d, b.mid(.05, .075), b.wood(b.mid(205, 250), .05, .4), .16); b.paper(d, 0, .09, .25, 1200); }],
+  split: [3, .5, 40000, 1, 0, (d, b) => { b.snap(d, 0, 1, 2100, .007); b.ring(d, 0, b.wood(b.mid(520, 640), .045, .6), .5); for (let i = 0; i < 5; i++) b.snap(d, .012 + .05 * b.r(), .25, b.pow(2400, 5600), .002); b.ring(d, .16, b.wood(b.mid(700, 860), .05, .5), .22); }],
+  chop: [2, .7, 32000, 1, 0, (d, b) => { b.ring(d, 0, b.iron(1240, .05), .2); b.snap(d, 0, .8, 1500, .006); b.ring(d, .002, b.wood(b.mid(255, 290), .12, .6), .75); b.snap(d, b.mid(.22, .3), .16, 3000, .003); }],
   coin: [3, .9, 32000, 1, 0, (d, b) => { b.ring(d, 0, b.glass(D * 6, .5), .4); b.ring(d, .07, b.glass(D * 8, .6), .4); b.ring(d, .02, b.wood(300, .07), .5); }],
   /* ---------- endings and the bell ---------- */
   toll: [1, 6, 24000, 1, 0, (d, b) => { b.ring(d, 0, b.bronze(D * 1.5, 5), .7); b.snap(d, 0, .3, 1500, .01); }],

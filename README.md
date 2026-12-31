@@ -14,6 +14,8 @@ The game opens on its main menu: **Voyage** is the game, **Free sailing** is the
 
 It speaks English, German, Spanish, French, Italian and Portuguese. It starts in the language of your device; the box beside Settings changes it. If a line reads wrong in yours, correct it: each language is one file in `game/lang/`.
 
+Settings, Comfort has larger text, the helm on the right, less motion, softer flashes, and the short notes of the first voyage again.
+
 ## Controls in free sailing
 
 | Action | Keyboard | Touch or mouse |
@@ -85,8 +87,10 @@ The sea, weather and boats are in `index.html`, and new game rules go in ES modu
 python3 -m http.server
 ```
 
-three.js and the typeface load from public CDNs, so you need to be online.
+three.js loads from a public CDN, so you need to be online.
 
 ## Working on it
 
 The sea, weather and boats are in `index.html`. New game rules go in ES modules under `game/`. There is no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/` holds a team of Claude Code agents (planning, design, levels, world, code, interface, identity, testing, review), and `/studio` explains how they work together. Design pages are in `docs/design/`, and work is tracked in GitHub milestones and issues with `node tools/tickets.js`.
+
+What it is made with, and by whom: [CREDITS](CREDITS.md). How to take part: [CONTRIBUTING](CONTRIBUTING.md).

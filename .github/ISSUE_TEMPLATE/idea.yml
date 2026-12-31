@@ -1,0 +1,25 @@
+name: Idea
+description: Something the game could have or do differently.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. What has been decided already is in [docs/design](https://github.com/ttarner/storm-cruiser/blob/main/docs/design/README.md).
+  - type: textarea
+    id: moment
+    attributes:
+      label: The moment in the game
+      description: What were you doing, and what was missing or dull?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: concept
+    attributes:
+      label: Concept, if it can be seen or read
+      description: What thing of this ship and this sea is it, why can it only be here, and what does it leave out? Leave it empty if you do not know yet.

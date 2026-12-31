@@ -14,6 +14,9 @@ Rules know nothing about drawing, drawing knows nothing about rules, and free sa
 | `game/beasts.js`, `giants.js`, `giant-shapes.js` | Bodies and movements of the later enemies and of the three later bosses, used by the scene | `fleet.js`, `host` |
 | `game/sky.js` | The weather of each route, first and later, eased in along the way | `host` |
 | `game/harbour.js`, `words.js` | What stays between voyages: prices, buying, the log, saving. Pure rules and the texts | nothing |
+| `game/fit.js` | How the ship is fitted out for whoever sails her: text, side of the helm, movement, flashes, buzz. Whatever moves or flashes asks it | |
+| `game/table.js` | The table the pages lie on: lean, lamp, strokes cut into a board | |
+| `game/notes.js` | When a note of the first voyage is due, and when it has been learned | |
 | `game/port.js` | Draws the harbour from `chart.js`, `icons.js` and `words.js` | `harbour.js` |
 | `game/synth.js`, `sound.js`, `music.js` | Everything heard, see [audio](audio.md). Knows events, not rules | nothing |
 | `game/voyage.js` | Joins rules, drawing, screen and boat | everything above |

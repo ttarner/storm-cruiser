@@ -32,6 +32,7 @@ Rules for you, because a reviewer can be generic too:
 - A replacement names a thing from this world and what it does there. "Add texture", "make it more thematic" and "more polish" are not replacements. If you have no real one, say so and mark the finding **needs an idea**; ui-designer takes it from there.
 - Decoration is not identity. Do not answer a plain thing with skulls and rope. The best replacement often does the same job with one element fewer.
 - What helps someone play stays: a common pattern that a thumb already knows (a pause button, a tick, a slider) may be ordinary in what it does. Only its form has to be ours. Never trade readability, target size or contrast for character.
+- Look for weight and movement, not only for shape: what stands up, what is sunk, where the light comes from, what a press does, what moved a thing. `docs/design/weight-and-movement.md` says how ours works. A flat, still screen is a finding, and so is depth or movement without a cause.
 - Praise nothing without a reason, and do not look for a fixed number of findings. None is a valid result, with what you looked at.
 - What is listed under "Kept on purpose" is settled. Reopen it only with a new reason.
 - Decisions marked Agreed belong to the user. If one of them is the cause, say so in your report and do not count it as a finding.

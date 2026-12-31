@@ -1,5 +1,6 @@
 // Draws a voyage: reads the run and its events, and knows no rules. Bodies are in shapes.js; light, smoke and water are painted by small shaders, see fx in fleet.js.
 // Danger is ember red and pointed, the player's magic ghost green and round. The camera never turns in a voyage, so a flat card can face it once and for all.
+import { soft } from './fit.js';
 import { ROUTE, place } from './route.js';
 import { SPELLS } from './spells.js';
 import { RING } from './run.js';
@@ -269,7 +270,7 @@ Object.assign(FX, {
 // the same storm, bent into a ring with the calm inside it
 FX.maw = FX.storm.replace('p.x-B.w', '(95.0-length(p.xz))*A.w').replace('vec2f(w.x+0.2*d, 0.45*w.x-d+47.0)', 'w.xz');
 export function createScene(host) {
-  const { T, K } = host, F = {}, calm = matchMedia('(prefers-reduced-motion:reduce)'), add = (k, geometry, o) => F[k] = createFleet(host, { geometry: Array.isArray(geometry) ? facets(T, geometry, o.smooth) : geometry, length: 2, width: 2, ...o });
+  const { T, K } = host, F = {}, add = (k, geometry, o) => F[k] = createFleet(host, { geometry: Array.isArray(geometry) ? facets(T, geometry, o.smooth) : geometry, length: 2, width: 2, ...o });
   const fx = (k, faces, o) => add(k, faces, { fx: FX[k], ride: 'drape', ...o }), model = (k, max, o) => { const m = MODELS[k] || BEASTS[k]; return add(k, m.make(T), { max, length: m.size[0], width: m.size[0] / 3, ...o }); }; let route = null, ground = [];
   add('boat', longboat(T), { max: 56, length: 7 });
   add('arms', tentacle(T), { max: 14, ride: 'up', sway: 1 });
@@ -311,7 +312,7 @@ export function createScene(host) {
   const one = (f, x, z, h, size, up, tall, seen, flash) => { if (f.count < f.max) f.set(f.count++, x, z, h, size, up, tall, seen, flash); };
   // black water thrown up: theirs, where spout is the player's
   const gush = (x, z, size) => { burst(x, z - size * .34, size, 6); bursts[(nBurst + 23) % 24].y = size * .5; };
-  const giants = createGiants({ host, F, add, fx, model, one, burst, spout, gush, calm }), all = Object.values(F), late = new Set([F.stroke, F.wrack, F.rammer, F.hound, F.serpent, F.stream, F.swirl, F.shade, F.mark, F.surge, F.plough, ...all.slice(all.indexOf(F.burst) + 1)]);      // late: what the first route never shows, so it need not wait for it
+  const giants = createGiants({ host, F, add, fx, model, one, burst, spout, gush, calm: soft }), all = Object.values(F), late = new Set([F.stroke, F.wrack, F.rammer, F.hound, F.serpent, F.stream, F.swirl, F.shade, F.mark, F.surge, F.plough, ...all.slice(all.indexOf(F.burst) + 1)]);      // late: what the first route never shows, so it need not wait for it
   all.forEach((f, i) => { f.mesh.renderOrder = f.mesh.material.transparent ? 1 + i * .1 : 0; });
   // the warned blows as they were last drawn, because the news that one has landed comes when it is gone; and what is still to be seen of those that landed
   const marks = Array.from({ length: 24 }, () => ({ kind: '', x: 0, z: 0, h: 0, r: 0, long: 0, half: 0 })), blows = Array.from({ length: 16 }, () => ({ t: 9, bolt: false, x: 0, z: 0, r: 1, n: 0, dim: 1 })); let nMarks = 0, nBlow = 0, lastBolt = 9, shown = 0, spun = 0, slack = 0, fresh = true, last = null;
@@ -331,7 +332,7 @@ export function createScene(host) {
       else if (m.long) road(m.x, m.z, m.h, m.long, m.half, k); else one(F.mark, m.x, m.z, 0, m.r, 0, m.kind === 'bolt' ? 0 : 1, m.harm ? Math.min(1, m.t / .15) : .45, k);
     }
     for (const w of run.tides) { const a = Math.min(1, w.t / .35), l = Math.max(0, Math.min(1, (w.life - w.t) / .8)); one(F.surge, w.x, w.z, w.h, 1, 0, (.62 + .38 * a) * (.04 + .96 * l) * (1 + .05 * Math.sin(now * 6 + w.id)), 1, w.half); }
-    for (const b of blows) if (b.t < 1.1) { b.t += dt; const k = Math.min(1, b.t / 1.1); one(F.mark, b.x, b.z, 0, b.r, 0, 3, 1, k); if (b.bolt && b.t < .36) one(F.stroke, b.x, b.z, 0, 1, 0, 1, (1 - b.t / .36) * b.dim * (calm.matches ? .4 : 1), b.n % 40); }
+    for (const b of blows) if (b.t < 1.1) { b.t += dt; const k = Math.min(1, b.t / 1.1); one(F.mark, b.x, b.z, 0, b.r, 0, 3, 1, k); if (b.bolt && b.t < .36) one(F.stroke, b.x, b.z, 0, 1, 0, 1, (1 - b.t / .36) * b.dim * (soft.matches ? .4 : 1), b.n % 40); }
   }
   // the wreckage that goes with the water: always the same pieces, that come in on one side when they leave on the other
   const drift = (x, z, i) => one(F.wrack, x, z, i * 2.3 + now * .12 * Math.sin(i * 5.1), .95 + .25 * Math.sin(i * 3.3), 0, 1, 1 + i % 3);
@@ -373,7 +374,7 @@ export function createScene(host) {
   let over = 0;
   function arena(run, dt) {
     const [cx, cz] = place(route.arena.along, route.arena.across), R = run.boss.wall + (over = run.phase === 'won' && run.boss.kind === 'face' ? over + dt : 0) ** 2 * 7, side = 55 * host.camera.aspect + 14; one(F.maw, cx, cz, 0, R / route.arena.r); sky.t += dt; if (now > sky.next) { sky.next = now + 1.7 + 1.6 * Math.abs(Math.sin(now * 7.7)); sky.t = 0; sky.n = (sky.n + 7) % 50; }
-    const lit = calm.matches ? 0 : Math.max(0, 1 - sky.t / .55); if (lit > .25) { const a = sky.n * 2.1; one(F.fork, cx + Math.cos(a) * (R + 9), cz + Math.sin(a) * (R + 9), 0, 1, -.5, sky.n, Math.min(1, lit * 1.4)); }
+    const lit = soft.matches ? 0 : Math.max(0, 1 - sky.t / .55); if (lit > .25) { const a = sky.n * 2.1; one(F.fork, cx + Math.cos(a) * (R + 9), cz + Math.sin(a) * (R + 9), 0, 1, -.5, sky.n, Math.min(1, lit * 1.4)); }
     for (let row = 0; row < 3; row++) { const r = R + 15 + row * 11, n = Math.round(r * TAU / 9.5); for (let i = 0; i < n; i++) {
       const a = (i + row * .5) / n * TAU, k = i + row * 131, s = Math.sin(k * 5.1), X = cx + Math.cos(a) * (r + 2 * s), Z = cz + Math.sin(a) * (r + 2 * s); if (Math.abs(X - K.x) > side || Z - K.z > 72 || K.z - Z > 120) continue;
       const up = 1.5 + row * 3.2 + .5 * Math.sin(now * .6 + k), dx = X - K.x, dy = (Z - K.z) * .577 - (up - 3) * .816, clear = Math.min(1, Math.max(.10, (Math.hypot(dx, dy) - 9) / 9)); one(F.cloud, X, Z, 0, 8.6 + 2.2 * s + row * 2, up, row ? .3 : 1, clear, (k & 255) + (run.boss.kind === 'ghost' ? 0 : 260) + .005 + .98 * Math.min(1, lit * .5));
@@ -393,7 +394,7 @@ export function createScene(host) {
   function haunt(run, dt) {
     const g = run.phantom; fired += dt; spook.up += dt; spook.t += dt;
     if (g.left > 0 || g.ram > 0) {
-      const k = Math.min(1, spook.up / .8), up = k * (2 - k), seen = up * (g.ram > 0 || run.up.ram ? 1 : Math.min(1, g.left / .5 + .35)); hp = g.h; one(F.phantom, g.x, g.z, g.h, 1, (up - 1) * 7, 1, seen, Math.round(8 * Math.max(0, Math.min(1, 1.5 - spook.up * .5))) + .98 * Math.max(0, 1 - fired / .25) * (calm.matches ? .3 : 1)); one(F.haunt, g.x, g.z, g.h, g.ram > 0 ? 1.6 : 1, 0, 1, seen, g.ram > 0 ? 1 : 0);
+      const k = Math.min(1, spook.up / .8), up = k * (2 - k), seen = up * (g.ram > 0 || run.up.ram ? 1 : Math.min(1, g.left / .5 + .35)); hp = g.h; one(F.phantom, g.x, g.z, g.h, 1, (up - 1) * 7, 1, seen, Math.round(8 * Math.max(0, Math.min(1, 1.5 - spook.up * .5))) + .98 * Math.max(0, 1 - fired / .25) * (soft.matches ? .3 : 1)); one(F.haunt, g.x, g.z, g.h, g.ram > 0 ? 1.6 : 1, 0, 1, seen, g.ram > 0 ? 1 : 0);
       if (g.ram > 0) one(F.wave, g.x + Math.cos(g.h) * 5, g.z + Math.sin(g.h) * 5, g.h, .42, 0, 1.25 + .1 * Math.sin(now * 11), 1);                      // the sea she pushes before her
     } else if (spook.t < .8) { const k = spook.t / .8; one(F.phantom, spook.x, spook.z, spook.h, 1, -7 * k * k, 1, 1 - k, 0); one(F.haunt, spook.x, spook.z, spook.h, 1, 0, 1, 1 - k); }
   }
@@ -470,8 +471,8 @@ export function createScene(host) {
         const s = run.islands[i], r = route.islands[i], k = KIND[r.kind]; if (Math.abs(r.z - K.z) > 220) continue;
         one(F[MARK[r.kind]], r.x, r.z, 0, 1, ground[i]); const pass = k === 4 ? lamp(r, i, s, dt) : 0; one(F.ring, r.x, r.z, k === 4 && flare.id === i ? flare.ring : s.done ? 0 : now * .04, r.ring / HOOP, 0, k, s.done && !pass ? k === 4 ? .05 : .14 : 1, pass || (s.done ? 0 : s.stay / RING.stay)); if (k === 4) continue; if (!s.done) one(F.beam, r.x, r.z, 0, 1, 2, 1, 1, k);
       }
-      if (run.shield.left > 0) { const l = run.shield.left, a = Math.min(1, (SPELLS.shield.life - l) / .2, l / .25); one(F.shield, K.x, K.z, 0, 7 * (.6 + .4 * a), 0, 1, a * (.6 + .4 * run.shield.hp / SPELLS.shield.hp), Math.max(0, 1 - struck / .35) * (calm.matches ? .3 : 1)); }
-      if (arc.t < .45) { const seen = (calm.matches ? .5 : 1) * Math.min(1, 1.6 * (1 - arc.t / .45)); arc.t += dt; for (let i = 0; i < arc.n; i++) one(F.chain, arc.x[i], arc.z[i], arc.h[i], arc.l[i], 0, i + 1, seen); }
+      if (run.shield.left > 0) { const l = run.shield.left, a = Math.min(1, (SPELLS.shield.life - l) / .2, l / .25); one(F.shield, K.x, K.z, 0, 7 * (.6 + .4 * a), 0, 1, a * (.6 + .4 * run.shield.hp / SPELLS.shield.hp), Math.max(0, 1 - struck / .35) * (soft.matches ? .3 : 1)); }
+      if (arc.t < .45) { const seen = (soft.matches ? .5 : 1) * Math.min(1, 1.6 * (1 - arc.t / .45)); arc.t += dt; for (let i = 0; i < arc.n; i++) one(F.chain, arc.x[i], arc.z[i], arc.h[i], arc.l[i], 0, i + 1, seen); }
       for (const b of bursts) { const life = b.kind === 2 || b.kind > 4 ? .9 : b.kind === 3 ? .6 : .45; if (b.t < life) { b.t += dt; const a = Math.min(.985, b.t / life); one(F.burst, b.x, b.z, 0, b.size, b.y, 1, 1 - a * a, b.kind + .005 + a * .985); if (b.kind === 5) one(F.whirl, b.x, b.z + b.size * .34, 0, b.size * .8 / 26, 0, 1, 1 - a * a, 2 + a); } }
       for (const w of wreck) if (w.t < 2) { w.t += dt; const y = w.t * (w.h * 5 - 17 * w.t); if (y > -1.5) one(F.flotsam, w.x + Math.cos(w.y) * w.h * .8 * w.t, w.z + Math.sin(w.y) * w.h * .8 * w.t, w.y * 3 + w.t, w.size * 1.25, y, Math.cos(w.y + w.t * 7), w.kind); }
       // where the ghost ship's waters begin. The chain goes under once she has passed
@@ -480,7 +481,7 @@ export function createScene(host) {
       if (run.boss) arena(run, dt); else {
       front = run.storm < front - .5 ? Math.max(run.storm, front - dt * 95) : run.storm; const z = ROUTE.start.z - front; for (let k = Math.max(0, Math.floor((K.z - z - 150) / 99)); k * 99 < K.z - z + 85 || k === 0; k++) one(F.storm, x, z + k * 99, N, 1, 0, 1, 1, k * 99);        // from the front, or the top of the screen, to well below its bottom
       if (now > sky.next) { sky.next = now + 1.7 + 1.6 * Math.abs(Math.sin(now * 7.7)); sky.t = 0; sky.n = (sky.n + 1) % 50; sky.x = x + 26 * Math.sin(now * 13.1); } sky.t += dt;
-      const lit = calm.matches ? 0 : Math.max(0, 1 - sky.t / .55); if (lit > .25) one(F.fork, sky.x, z + 5, 0, 1, -.5, sky.n, Math.min(1, lit * 1.4));
+      const lit = soft.matches ? 0 : Math.max(0, 1 - sky.t / .55); if (lit > .25) one(F.fork, sky.x, z + 5, 0, 1, -.5, sky.n, Math.min(1, lit * 1.4));
       const wide = Math.min(24, Math.ceil(host.camera.aspect * 11) + 4), rows = Math.min(7, 72 / wide | 0), near = Math.round(x / 9) * 9; for (let i = 0; i < wide * rows; i++) {
         const row = i / wide | 0, a = near + (i % wide - (wide - 1) / 2) * 9 + (row % 2) * 4.5, k = Math.round(a / 4.5) + row * 131, s = Math.sin(k * 5.1), glow = lit * Math.max(0, 1 - Math.abs(a - sky.x) / 17), up = 1.5 + Math.min(row, 2) * 3.2 + .5 * Math.sin(now * .6 + k), cz = z + 15.5 + row * 10 + 2 * s + 2.5 * Math.sin(k * 2.3);
         const dx = a - K.x, dy = (cz - K.z) * .577 - (up - 3) * .816, open = Math.min(1, Math.max(.10, (Math.hypot(dx, dy) - 9) / 9));                          // clouds part round the ship, so she can be steered inside too

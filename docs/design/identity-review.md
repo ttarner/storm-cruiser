@@ -20,6 +20,7 @@ Everything visible answers one question: *what is this thing, on this ship?*
 | **One hand** | Lay it beside three other screens | Another pen, another material, another voice |
 | **Loss** | Take it away | Nothing is missed |
 | **Voice** | Read the words aloud | It could be an advert, a manual or an assistant |
+| **Weight** | Lift it, press it, let go. What does it rest on, and what moved it? | It hangs over nothing, the light disagrees, it moves with no cause, or it looks pressable and is not |
 | **Hundredth time** | Imagine it on the hundredth voyage | It gets in the way, or shows off |
 
 One failed test is enough for a finding. Common behaviour is fine, because thumbs already know it; common *form* is not.
@@ -37,6 +38,10 @@ A list to start from, not to stop at. New ones are added when a review finds the
 **Fantasy by numbers:** parchment with no reason to be paper; gold frames on everything; runes that mean nothing; skulls as decoration; a compass rose because it is a sea game.
 
 **Movement:** everything fades in and rises a little; everything pulses; things that grow under the pointer.
+
+**Flatness and false depth:** one flat dark shape as every main button; depth made only by a soft shadow; bevels lit from different sides; raised things that cannot be pressed; a wooden sign with a nail in each corner; a column of wooden buttons; every line of a list on its own floating slip; wood grain stretched to fit.
+
+**Movement without a cause:** a page that floats on a sine wave; tilt that follows the pointer; a light sweeping over a button; digits that roll like a counter; a title written anew at every visit; a bounce at the end of a press; the same turn for a small answer and a great loss.
 
 **Words:** embark, unleash, awaits, legendary, epic, journey, destiny; "not just X, but Y"; three nouns in a row for rhythm; an exclamation mark for cheer; a subtitle that repeats the title; explaining a joke; praise for pressing a button; a plain statement followed by a short twist; "as if it knew"; loading texts about the engine.
 - **Sound:** a rising chime for every reward; a deep brass blast for every danger; the same whoosh under every movement; drums that are only loud; a loop heard turning round.
@@ -118,6 +123,12 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Page title, description, app icon | The sail with the count, going into the storm | Sweep 2, icon not looked at again | ours |
 | End of the route | A chain of mooring buoys: four lanterns burning, the fifth dark | Sweep 2 | ours |
 | Everything heard | Wood, iron and breath are theirs, glass and water ours, paper and pen the log's; four strokes and a fifth | #64 | made to this; to be judged by ear |
+| Boards and tallies | Name boards of lost ships holding the leaf down; prices on tally sticks, one notch for every five shards | Milestone 6 | ours |
+| Movement | The sea leans the page, the lamp swings, a hand writes and turns; after a sinking one stroke more is cut into the wet board | Milestone 6 | ours, the live lamp and lean not seen by the reviewer |
+| Notes in the brass | Words scratched beside the thing they concern | Milestone 6 | ours |
+| Settings, what can be set | Tongues cut from the leaf, pegs in holes, lifted ends of the leaf | Milestone 6 | ours |
+| Credits | The muster roll at the back of the log | Milestone 6 | ours |
+| Store page | The notice of a missing ship | Milestone 6 | ours, pictures still to be taken |
 | Languages | The code of the language in our letters, in the frame of a button; accents drawn with the same pen | Languages | ours |
 | README | What the game is, before how it is made | Sweep 1 | ours |
 
@@ -132,6 +143,8 @@ Each thing the player meets, what it is in this world, and its last look review.
 ## History
 
 What each sweep found and what was done about it, newest first.
+
+**Milestone 6, weight and movement.** The user found the interface flat and without a soul. The first plan, a wooden sign with nails, was turned down as the board of every fantasy tavern; the name boards of lost ships came out of that. Then two rounds on what was built. Changed before going live: a scrap of an old letter that read as a 1, a cut nobody noticed because three other things moved at once, a waterline that leaned with the page, black tabs, broken ends on every small board, a wall of planks in the settings, notes that pointed at the wrong button and looked like planks themselves, notches that counted nothing.
 
 **Milestone 5, what is drawn.** The tide witch, the leviathan, the serpent, the galley and the currents passed at once. Changed before going live: a wall of water that read as lava, the storm's ring ending in a clean edge with calm sea behind it, a leviathan's tail lying apart from its animal, the storm's face lit up like a carved pumpkin when it strikes, and a galley's icon that was a bird. New tells: ember where nothing burns; any curl at one end of a small icon makes it an animal.
 

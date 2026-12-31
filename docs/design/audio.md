@@ -51,6 +51,10 @@ What only some voyages need is made when one starts: `LATER` lists it by route, 
 | The witch sends something | A bell under water |
 | Leviathan about to bite | Water running in, faster and higher, for as long as the bite takes to come |
 | The storm's face about to fire | Thunder that says four things and a fifth |
+| A board pressed, a peg put in | Wood set down on paper; the peg lighter |
+| A price paid | A stick that splits |
+| A stroke cut after a sinking | One blow of a chisel |
+| A strip or a page turned | Paper |
 | Skill ready | One glass, a different note for each slot |
 | Dodge | A gust and a sail, or the engine, or one bank of oars backing water |
 | Hull hit | Wood, or iron on the motor ship; deeper for bigger hits |

@@ -183,3 +183,18 @@ export const FIRST = all({
   leviathan: 'It was here when there was only deep water. Then the storm closed the sea, and it went on growing inside, until it could not turn round without breaking ships. Tonight it dived where the chart says ninety metres. Four hundred metres of line went down after it and touched nothing.',
   face: 'The storm was ships. Four thousand and eleven of them, by this count, wound together with their lamps lit and all pulling south. At noon it let go. They came down on the water one after another, the right way up, and some have set sail. North of here the chart is blank paper.',
 });
+
+// what is scratched into the brass beside the thing it concerns, by the rules in notes.js: [with keys, with a thumb], or one for both. Useful first: nothing here is wrong. No full stop: a nail makes none. 40 letters at most, 48 in the other languages; each must stand alone
+export const NOTES = all({
+  helm: ['Steer with A and D, or the arrows', 'Drag the wheel to steer'],
+  bolts: ['The bolts fire by themselves'],
+  skill: ['Foes ahead: J is the first skill', 'Foes ahead: tap the first skill'],
+  second: ['K is the second skill', 'Foes ahead: tap the second skill'],
+  dodge: ['Space to dodge: the blow goes past', 'Tap dodge, and the blow goes past'],
+  ring: ['Stay in the ring for two seconds'],
+  level: ['Ships sunk fill the rim: then a level'],
+  shards: ['If the ship sinks, the shards go too'],
+  storm: ['Keep ahead of the storm: it eats hull'],
+  aground: ['Aground: turn to open water'],
+});
+export const noteOf = (id, touch) => { const n = Object.hasOwn(NOTES, id) ? NOTES[id] : ['']; return touch && n[1] || n[0]; };

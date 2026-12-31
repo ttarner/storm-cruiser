@@ -1,0 +1,55 @@
+name: Bug
+description: Something is broken, looks wrong or runs badly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please leave out names, addresses and anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead. A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Voyage, Lantern Shoals, motor ship
+        2. ...
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often
+      options:
+        - Every time
+        - Sometimes
+        - Once
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - A voyage
+        - Free sailing
+        - Harbour
+        - Menu or settings
+        - Starting the game
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 8, Android 16, Chrome 144
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Ship, route or weather, and graphics quality
+      placeholder: Galley, The Deep, medium

@@ -23,7 +23,7 @@ export const MIX = {
   witch: [1.15, 5, 1, .5, .7, 0], knell: [.6, 5, 2, .3, .65, 0], flung: [1, 4, 1, .2, .5, .04], unbound: [1.2, 5, 1, .5, .7, 0], leviathan: [1.2, 5, 1, .5, .6, 0], surface: [1.35, 4, 1, .3, .45, .03], gape: [1.1, 5, 1, .5, .4, 0], depart: [1.25, 5, 1, .5, .7, 0],
   face: [1.25, 5, 1, .5, .6, 0], come: [1, 5, 1, .5, .5, .03], gone: [.9, 4, 1, .5, .6, .03], speak: [1.05, 5, 1, .3, .5, .03], breath: [.9, 4, 1, .5, .4, .04], hush: [1.2, 5, 1, .5, .8, 0],
   row: [.17, 1, 3, .2, .15, .06], log: [.15, 1, 3, 0, .2, .02], pivot: [.95, 4, 1, .2, .25, .05],
-  page: [.34, 3, 2, .08, .08, .08], tear: [.4, 3, 1, .1, .08, .05], pen: [.30, 3, 2, .05, .06, .1], tick: [.22, 3, 2, .04, .06, .05], coin: [.36, 3, 2, .08, .15, .03], toll: [.34, 4, 1, 1, .6, 0], under: [1, 4, 1, 1, .2, 0],
+  plank: [.4, 3, 2, .06, .1, .05], split: [.36, 3, 2, .08, .12, .06], chop: [.5, 3, 1, .2, .2, .03], page: [.34, 3, 2, .08, .08, .08], tear: [.4, 3, 1, .1, .08, .05], pen: [.30, 3, 2, .05, .06, .1], tick: [.22, 3, 2, .04, .06, .05], coin: [.36, 3, 2, .08, .15, .03], toll: [.34, 4, 1, 1, .6, 0], under: [1, 4, 1, 1, .2, 0],
   rim: [0.13, 2, 4, 0, .6, 0], string: [0.24, 2, 6, 0, .45, 0], skin: [.30, 2, 9, 0, .3, .02], pump: [0.17, 2, 4, 0, .3, .02], chain: [0.3, 2, 3, 0, .5, .02], bow: [0.105, 2, 6, 0, .45, 0], reed: [0.115, 2, 5, 0, .35, 0], horn: [.075, 2, 2, 0, .5, 0], bell: [.2, 2, 3, 0, .6, 0], hum: [.10, 2, 6, 0, .55, 0],
 };
 export const TAKE = { oars: 'pump', flung: 'chain', breath: 'gone', bell: 'knell' };                                            // sounds that borrow another's takes
@@ -48,7 +48,7 @@ function takesFrom(cx, got, make) {
   };
 }
 // what is heard first is made first: on a phone all of it takes a while
-const FIRST = ['page', 'tick', 'pen', 'deep', 'crests', 'air', 'lap'], LAST = ['drowned', 'roar', 'ghost', 'galleon', 'under', 'curse', 'lamp', 'horn', 'chain'], place = n => FIRST.includes(n) ? 0 : LAST.includes(n) ? 2 : 1;
+const FIRST = ['plank', 'page', 'tick', 'pen', 'deep', 'crests', 'air', 'lap'], LAST = ['drowned', 'roar', 'ghost', 'galleon', 'under', 'curse', 'lamp', 'horn', 'chain'], place = n => FIRST.includes(n) ? 0 : LAST.includes(n) ? 2 : 1;
 
 // make is given by tools/sound.js, which wants every take at once
 export function createSound(cx, out, { make, space } = {}) {
@@ -180,7 +180,7 @@ export function createSound(cx, out, { make, space } = {}) {
     mark: (e, run, mid) => MARK[e.kind]?.(e, run, { pan: at(e.x, e.z, run, mid).pan }), strike: (e, run, mid) => { const w = at(e.x, e.z, run, mid); STRIKE[e.kind]?.(e, run, { ...w, v: .6 + .4 * w.v }); }, tide: (e, run, mid) => play('loose', at(e.x, e.z, run, mid)), gape: (e, run, mid) => play('gape', { pan: at(e.x, e.z, run, mid).pan }),
     current: (e, run, mid) => { if (run.boss?.kind === 'face') { if (e.push) play('breath', { ...facePan(run, mid), rate: 1.25 }); } else play('band', { pan: e.push ? -Math.sign(e.push) * .7 : 0, sweep: e.push ? Math.sign(e.push) * .5 : 0, v: e.push ? 1 : .7, rate: e.push ? 1 : .85 }); },          // from the side the water comes from
     turning: e => play('turning', { pan: -Math.sign(e.flow) * .7, sweep: 0 }), turned: e => play('turned', { pan: -Math.sign(e.flow) * .6, sweep: Math.sign(e.flow) * .85 }), come: (e, run, mid) => play('come', facePan(run, mid)), gone: (e, run, mid) => play('gone', facePan(run, mid)),
-    boss: (e, run) => { want(e.kind); play(giant(run) || 'ghost', { take: 0 }); }, stage: (e, run) => play(giant(run) || 'ghost', { take: 1 }), visit: e => { play('page', { v: .7 }); if (e.kind === 'light') play('lamp'); if (e.kind === 'cursed') play('curse'); }, repair: () => play('mend'), shards: () => play('shards'), loot: e => play({ crate: 'crate', barrel: 'barrel' }[e.kind] || 'charm'), taken: () => { play('pen'); play('tear', { at: .28, v: .7 }); },
+    boss: (e, run) => { want(e.kind); play(giant(run) || 'ghost', { take: 0 }); }, stage: (e, run) => play(giant(run) || 'ghost', { take: 1 }), visit: e => { play('page', { v: .7 }); if (e.kind === 'light') play('lamp'); if (e.kind === 'cursed') play('curse'); }, repair: () => play('mend'), shards: () => play('shards'), loot: e => play({ crate: 'crate', barrel: 'barrel' }[e.kind] || 'charm'), cut: () => play('chop'), taken: () => { play('pen'); play('tear', { at: .28, v: .7 }); },
   };
   const foePan = (e, run, mid) => ({ pan: foeAt(e, run, mid).pan });
   const facePan = (run, mid) => { const f = by('face', run); return f ? { pan: at(f.x, f.z, run, mid).pan } : {}; };

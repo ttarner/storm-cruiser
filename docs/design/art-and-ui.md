@@ -40,7 +40,7 @@ A broad pen, cut straight at both ends as if with a knife. The letters, the icon
 
 | Material | Where | Made of |
 | --- | --- | --- |
-| **Pages** (`.page`) | When the game waits: menus, settings, choices, the end of a voyage | A leaf of a bound log: torn on the left with its stitch holes, cut straight on the other sides, a margin line, ink. The main choice is a stroke of ink with bone letters |
+| **Pages** (`.page`) | When the game waits: menus, settings, choices, the end of a voyage | A leaf of a bound log: torn on the left with its stitch holes, cut straight on the other sides, a margin line, ink. The main choice is the name board of a lost ship, lying on the leaf; see [weight-and-movement](weight-and-movement.md) |
 | **Instruments** (`.plate`, `.coin`) | At sea, in both modes | A dark ground with a thin brass rim: plates for readings, round ones for buttons |
 
 The helm is a brass ship's wheel that turns with the thumb. A page never covers a fight, and an instrument never appears on a page.

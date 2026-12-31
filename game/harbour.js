@@ -3,6 +3,7 @@
 import { LOG, BOSS, ROUTES as NAMES } from './words.js';
 import { ROUTES, mend } from './route.js';
 import { tr, nr } from './tongue.js';
+import { isSkill } from './growth.js';
 
 export const KEY = 'storm-cruiser-save', ASIDE = 'storm-cruiser-voyage', PAGES = 200;    // PAGES: lines the log keeps
 // place: where it is sold; price: one for each time it can be bought
@@ -24,10 +25,13 @@ export function readSave(text) {
   let o; try { o = plain(JSON.parse(text)); } catch { o = {}; } if (o.v !== 1) o = {};
   const got = {}; for (const id in GOODS) { const n = count(plain(o.got)[id], GOODS[id].price.length); if (n) got[id] = n; }
   const won = count(o.won), beat = {}, far = {}; for (const id in ROUTES) { const n = count(plain(o.beat)[id]), m = count(plain(o.far)[id], 99999); if (n) beat[id] = n; if (m) far[id] = m; } if (!o.beat && won) beat.shoals = won; if (!o.far && count(o.best)) far.shoals = count(o.best);      // before there were four routes every win was on the first
-  const log = (Array.isArray(o.log) ? o.log : []).map(plain).filter(e => lineOf(e.id)).map(e => ({ n: count(e.n), id: e.id, how: String(e.how), at: count(e.at), shards: count(e.shards), ...(Object.hasOwn(ROUTES, e.route || '') && { route: e.route }) })).slice(-PAGES);
-  const save = { v: 1, shards: count(o.shards), got, ship: SHIPS.includes(o.ship) && (o.ship === 'yacht' || got[o.ship]) ? o.ship : 'yacht', voyages: count(o.voyages), won, best: count(o.best), route: 'shoals', beat, far, seen: (Array.isArray(o.seen) ? o.seen : []).filter(id => typeof id === 'string' && lineOf(id)), log };
+  const log = (Array.isArray(o.log) ? o.log : []).map(plain).filter(e => lineOf(e.id)).map(e => ({ n: count(e.n), id: e.id, how: String(e.how), at: count(e.at), shards: count(e.shards), ...(count(e.t) && { ship: SHIPS.includes(e.ship) ? e.ship : 'yacht', t: count(e.t), level: count(e.level), sunk: count(e.sunk), isles: count(e.isles), skills: (Array.isArray(e.skills) ? e.skills : []).filter(isSkill).slice(0, 2) }), ...(Object.hasOwn(ROUTES, e.route || '') && { route: e.route }) })).slice(-PAGES);
+  const save = { v: 1, notes: plain(o.notes), shards: count(o.shards), got, ship: SHIPS.includes(o.ship) && (o.ship === 'yacht' || got[o.ship]) ? o.ship : 'yacht', voyages: count(o.voyages), won, best: count(o.best), route: 'shoals', beat, far, seen: (Array.isArray(o.seen) ? o.seen : []).filter(id => typeof id === 'string' && lineOf(id)), log };
   pickRoute(save, o.route); return save;
 }
+
+// the log as plain lines for a play test, see docs/design/playtest.md: no name, no date, nothing of the device but how it is steered. The player copies them, nothing is sent
+export const lines = (save, dev) => save.log.filter(e => e.t).map(e => `SC1 n=${e.n} route=${e.route || 'shoals'} ship=${e.ship} how=${e.how} at=${e.at} t=${e.t} level=${e.level} sunk=${e.sunk} isles=${e.isles} shards=${e.shards} skills=${e.skills.join('+')} dev=${dev}`).join('\n');
 
 export const owned = (save, id) => save.got[id] || 0;
 export const priceOf = (save, id) => GOODS[id].price[owned(save, id)] ?? null;            // null: nothing left to buy
@@ -52,7 +56,7 @@ export function pickLine(save, how, rnd) {
 export function bank(save, run, rnd) {
   const won = run.phase === 'won', route = Object.hasOwn(ROUTES, run.route || '') ? run.route : 'shoals', boss = ROUTES[route].boss, how = won ? 'won' : run.cause || 'any', id = pickLine(save, won && boss !== 'ghost' ? 'won' + boss : how, rnd), first = won && !save.beat[route], before = ways(save), at = Math.max(0, Math.round(run.along)); save.voyages++;
   if (won) { save.won++; save.shards += run.shards; save.beat[route] = (save.beat[route] || 0) + 1; } save.far[route] = Math.max(save.far[route] || 0, at); save.best = Math.max(save.best, at);
-  save.log.push({ n: save.voyages, id, how, at, shards: won ? run.shards : 0, ...(route !== 'shoals' && { route }) }); if (save.log.length > PAGES) save.log.shift();
+  save.log.push({ n: save.voyages, id, how, at, shards: won ? run.shards : 0, ...(run.t > 0 && { ship: run.craft || 'yacht', t: Math.round(run.t), level: count(run.level), sunk: Object.values(run.sunk || {}).reduce((a, b) => a + b, 0), isles: run.visited?.length || 0, skills: (run.spells || []).filter(Boolean).map(q => q.id) }), ...(route !== 'shoals' && { route }) }); if (save.log.length > PAGES) save.log.shift();
   return { n: save.voyages, line: lineOf(id), first, boss, route, opened: ways(save).filter(q => !before.includes(q)), ways: ways(save).length, total: save.shards, aim: nextAim(save) };
 }
 
@@ -65,6 +69,8 @@ export function createHarbour(box) {
     buy: id => keep(buy(save, id)), pickShip: id => keep(pickShip(save, id)), pickRoute: id => keep(pickRoute(save, id)), fleet: () => fleetOf(save),
     bank(run, rnd = Math.random) { this.again(); const b = bank(save, run, rnd); keep(true); put(ASIDE, null); return b; },
     get ways() { return ways(save).length; },
+    learned(o) { this.again(); save.notes = plain(o); keep(true); },                    // which notes in the brass are worn smooth, see notes.js
+    lines: dev => lines(save, dev),
     get nth() { return save.voyages + 1; },
     // the last voyage in a few words, for the menu and the curtain
     past(short) {

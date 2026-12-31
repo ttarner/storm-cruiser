@@ -1,21 +1,24 @@
 // Checks and pictures of the voyage's screen, without the sea: the real styles and controls of index.html with made-up voyages.
+//   FIT=1 in front: with large text and the helm on the right
 //   node tools/screen.js            all checks
-//   node tools/screen.js pictures   tools/out/screen-*.png
+//   node tools/screen.js 390 844    only the widths named; 'hands' for touch, keys and drawing alone. Parts can run side by side
+//   node tools/screen.js pictures   tools/out/screen-*.png, with widths after it if wanted
 const fs = require('fs'), http = require('http'), path = require('path'), { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', process.env.TONGUE || '');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', process.env.TONGUE || '', process.env.FIT ? 'fit' : '');
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), css = src.match(/<style>[\s\S]*?<\/style>/)[0], ui = src.slice(src.indexOf('<div id="ui">'), src.indexOf('<div id="msg"'));
 const html = `<!DOCTYPE html><html lang="en" class="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${css}
 <style>body{background:linear-gradient(#9cc7d8 0 22%,#2a7f92 22%,#0d4256)}.night body{background:linear-gradient(#16222e 0 22%,#0c2a38 22%,#04121a)}#nav,#bar,#hint,#toast,.menu{display:none!important}</style></head><body>${ui}<script type="module">
 const tongue = await import('/game/tongue.js'); await tongue.speak('${process.env.TONGUE || 'en'}'); document.documentElement.lang = tongue.tongue(); tongue.page(document.getElementById('ui')); const { createScreen } = await import('/game/screen.js'), { newRun } = await import('/game/run.js');
 const log = window.log = [], hook = n => () => log.push(n);
-window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause'), dock: hook('dock'), nth: () => 5, end: r => ({ n: 5, line: 'Salute of seven guns from the galleon, all of them loaded.', first: !!window.firstWin || !!r.opens, boss: r.boss?.kind || 'ghost', route: r.route || 'shoals', opened: r.opens || [], ways: r.opens ? 3 : 1, total: r.phase === 'won' ? 42 : 12, aim: r.phase === 'won' ? { id: 'planks', price: 15, short: 0 } : { id: 'cruiser', price: 60, short: 48 } }) });
+window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause'), dock: hook('dock'), nth: () => 5, lost: () => 8, end: r => ({ n: 5, line: 'Salute of seven guns from the galleon, all of them loaded.', first: !!window.firstWin || !!r.opens, boss: r.boss?.kind || 'ghost', route: r.route || 'shoals', opened: r.opens || [], ways: r.opens ? 3 : 1, total: r.phase === 'won' ? 42 : 12, aim: r.phase === 'won' ? { id: 'planks', price: 15, short: 0 } : { id: 'cruiser', price: 60, short: 48 } }) });
 window.read = { knots: 13.6, wind: 21.4, from: 'S', turn: -90 }; window.steer = 0; const k = document.getElementById('stick'); k.addEventListener('pointerdown', e => k.setPointerCapture(e.pointerId)); k.addEventListener('pointermove', () => steer++);
 window.points = [{ id: 'yard1', kind: 'yard', x: 900, y: 300, on: false, metres: 163 }, { id: 'cursed1', kind: 'cursed', x: -400, y: 260, on: false, metres: 412 }]; window.dt = 1 / 60; window.last = [];
 window.make = o => { const r = newRun(1, undefined, { spells: ['wave', 'shield'] }); r.along = 810; r.storm = 486; r.level = 4; r.xp = 11; r.shards = 24; r.islands = [{ id: 'yard1' }, { id: 'cursed1' }]; r.track = Array.from({ length: 13 }, (_, i) => [i * 62, Math.round(Math.sin(i * .9) * 60)]); r.track.splice(7, 0, [430, 90, 'yard']); return Object.assign(r, o); }; window.run = make({});
 window.frame = () => { screenUi.draw(run, dt, points, read); const i = screenUi.input(); if (i.dodge || i.cast >= 0 || i.pick != null) last.push({ ...i }); };
 const loop = () => { if (!window.held) frame(); requestAnimationFrame(loop); }; screenUi.show(); loop(); window.up = true;
 </script></body></html>`;
-const SIZES = [[390, 844], [844, 390], [1280, 800], [360, 640], [320, 568]], sleep = ms => new Promise(r => setTimeout(r, ms));
+const FIT = process.env.FIT, ARGS = process.argv.slice(2), WIDE = ARGS.map(Number).filter(Boolean), PICS = ARGS.includes('pictures'), HANDS = !ARGS.length || ARGS.includes('hands');
+const SIZES = [[390, 844], [844, 390], [1280, 800], [360, 640], [320, 568]].filter(([w]) => WIDE.length ? WIDE.includes(w) : !ARGS.includes('hands')), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
 
 (async () => {
@@ -23,8 +26,8 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (q.url === '/') { r.setHeader('content-type', 'text/html'); return r.end(html); } if (!f.startsWith(ROOT + '/game/') || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 'text/javascript'); r.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1');
   await new Promise(r => srv.once('listening', r));
   const browser = await chromium.launch(), errors = [];
-  const open = async (w, h, more = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000, ...more }), p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.up); await sleep(80); return p; };
-  const state = (p, o, cls = '') => p.evaluate(([o, cls]) => { document.documentElement.className = 'ready ' + cls; window.run = make(o); }, [o, cls]);
+  const open = async (w, h, more = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000, ...more }), p = await ctx.newPage(); if (FIT) await p.addInitScript(() => { window.fitted = ' big starboard'; localStorage.setItem('storm-cruiser-fit', '{"text":"large","helm":"right"}'); }); p.on('pageerror', e => errors.push(e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.up); await sleep(80); return p; };
+  const state = (p, o, cls = '') => p.evaluate(([o, cls]) => { document.documentElement.className = 'ready ' + cls + (window.fitted || ''); window.run = make(o); }, [o, cls]);
   const SCENE = {
     fight: { hull: 74, spells: [{ id: 'wave', cool: 0, max: 12 }, { id: 'shield', cool: 8.4, max: 14 }], dodge: { cool: 1.5, safe: 0 } },
     first: { level: 1, xp: 3, shards: 0, spells: [{ id: 'wave', cool: 0, max: 12 }, null] },
@@ -36,10 +39,11 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
     trade: { phase: 'choosing', shards: 9, offer: { kind: 'trade', cards: ['mend', 'lesson'] } }, curse: { phase: 'choosing', offer: { kind: 'curse', cards: ['blood', 'hourglass'] } },
     sunk: { phase: 'sunk', cause: 'galleons', hull: 0, t: 387, visited: ['yard1'], sunk: { longboat: 31, tentacle: 4 } }, won: { phase: 'won', along: 3850, storm: 3780, t: 694, visited: ['a', 'b', 'c'], shards: 42, sunk: { longboat: 131, ghost: 1 } },
   };
-  if (process.argv[2] === 'pictures') {
+  if (PICS) {
     for (const [w, h] of SIZES.slice(0, 3)) {
       const p = await open(w, h);
-      for (const s in SCENE) { await state(p, SCENE[s]); await sleep(['fight', 'first', 'storm', 'boss'].includes(s) ? 220 : 460); await p.screenshot({ path: path.join(OUT, `screen-${w}-${s}.png`) }); }
+      for (const s in SCENE) { await state(p, SCENE[s]); await sleep(['fight', 'first', 'storm', 'boss'].includes(s) ? 220 : 460); await p.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))); await p.screenshot({ path: path.join(OUT, `screen-${w}-${s}.png`) }); }
+      for (const n of ['helm', 'dodge', 'storm']) { await state(p, SCENE.fight); await p.evaluate(n => screenUi.note(n), n); await sleep(900); await p.screenshot({ path: path.join(OUT, `screen-${w}-note-${n}.png`) }); await p.evaluate(() => screenUi.note('')); await sleep(800); }
       await p.context().close();
     }
   } else {
@@ -57,6 +61,14 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
       });
       check(m.min >= 64 && m.keep >= 12 && m.least >= 6 && !m.out, `${name}: smallest button ${m.min}, controls ${m.keep.toFixed(0)} px apart, nearest of all ${m.least.toFixed(0)} (${m.who}), ${m.out} cut off`);
       check(Math.abs(m.ship - 1134 / 3780) < .005 && Math.abs(m.storm - 1164 / 3780) < .005 && Math.abs(m.goal - 1) < .001, `${name}: ship ${(m.ship * 100).toFixed(1)}%, storm ${(m.storm * 100).toFixed(1)}% on the line`);
+      await state(p, notch ? SCENE.first : SCENE.fight); const notes = await p.evaluate(async () => {                       // every note of the first voyage: whole, on the screen, on no control
+        const out = [], { NOTE_IDS } = await import('/game/notes.js'); screenUi.note(''); await new Promise(r => setTimeout(r, 750));
+        for (const id of NOTE_IDS) {
+          screenUi.note(id); await new Promise(r => setTimeout(r, 90)); const n = document.querySelector('#vs .nail'), r = { l: n.offsetLeft, t: n.offsetTop }; r.r = r.l + n.offsetWidth; r.b = r.t + n.offsetHeight;
+          const over = [...document.querySelectorAll('#stick, #vs .pad button, #vs .top>*:not(.low3), #vs .dials p')].filter(e => e.offsetWidth).filter(e => { const q = e.getBoundingClientRect(); return q.left < r.r - 7 && q.right > r.l + 7 && q.top < r.b - 7 && q.bottom > r.t + 7; }); if (!n.textContent || r.l < 0 || r.r > innerWidth || r.t < 0 || r.b > innerHeight || over.length) out.push(id + ' ' + JSON.stringify(r) + over.map(e => e.className || e.id));
+          screenUi.note(''); await new Promise(r => setTimeout(r, 700));
+        } return out;
+      }); check(!notes.length, `${name}: the notes in the brass cover nothing ${notes}`);
       const near = await p.evaluate(() => {
         held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.low3), #vs .dials p, #vs .grow p'); let least = 1e9, cut = 0;
         for (let a = 0; a < 360; a += 5) for (const b of [0, 8, 90, 180]) {
@@ -76,13 +88,14 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
       });
       check(ships.n > 300 && !ships.bare, `${name}: of ${ships.n} arrows none lies on a ship, ${ships.faint} go faint`);
       for (const s of ['choice', 'level', 'trade', 'curse', 'sunk', 'won', 'opened']) {
-        await state(p, SCENE[s]); await sleep(60);
-        const f = await p.evaluate(() => { const v = document.querySelector('#vs .veil'), r = v.querySelector('.panel').getBoundingClientRect(), b = Math.min(...[...v.querySelectorAll('button')].map(b => b.offsetHeight)); return { fits: v.scrollHeight <= v.clientHeight && v.scrollWidth <= v.clientWidth && r.x >= 0 && r.y >= 0, h: r.height, b }; });
+        await state(p, SCENE[s]); await sleep(60); await p.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))); 
+        const f = await p.evaluate(() => { const v = document.querySelector('#vs .veil'), r = v.querySelector('.panel').getBoundingClientRect(), b = Math.min(...[...v.querySelectorAll('button')].map(b => b.offsetHeight)); return { fits: (v.scrollHeight <= v.clientHeight || window.fitted && innerWidth < 350 && getComputedStyle(v).overflowY === 'auto') && v.scrollWidth <= v.clientWidth && r.x >= 0 && r.y >= 0, h: r.height, b }; });
         check(f.fits && f.b >= 44, `${name}: ${s} fits, ${f.h.toFixed(0)} px high, buttons ${f.b}`);
       }
       await p.context().close();
     }
 
+    if (HANDS) {
     const p = await open(390, 844), cdp = await p.context().newCDPSession(p), mid = s => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, s);
     // touchEnd lists the fingers that lift
     const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), got = async () => { await sleep(60); return p.evaluate(() => { const l = window.last; window.last = []; return l; }); };
@@ -100,8 +113,8 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
 
     const q = await open(1280, 800);
     for (const [key, pick] of [['1', 0], ['2', 1], ['3', 'keep']]) { await state(q, SCENE.choice); await sleep(60); await q.keyboard.press(key); await sleep(420); await q.keyboard.press('j'); await q.keyboard.press('Space'); await q.keyboard.press(key); await sleep(330); g = await q.evaluate(() => { const l = window.last; window.last = []; return l; }); check(g.length === 1 && g[0].pick === pick, `key ${key} picks ${pick}, once, and not too early`); }
-    await state(q, {}); await sleep(60); for (const key of ['j', 'k', 'Space']) { await q.keyboard.down(key); await q.keyboard.down(key); await q.keyboard.up(key); await sleep(40); }
-    g = await q.evaluate(() => { const l = window.last; window.last = []; return l; }); check(g.length === 3 && g[0].cast === 0 && g[1].cast === 1 && g[2].dodge === 1, 'keys J, K, Space; repeats ignored');
+    await state(q, {}); await sleep(60); for (const key of ['j', 'k', 'Space']) { await q.keyboard.down(key); await q.keyboard.down(key); await q.keyboard.up(key); await sleep(40); } await sleep(120);
+    g = await q.evaluate(() => { const l = window.last; window.last = []; return l; }); check(g.length === 3 && g[0].cast === 0 && g[1].cast === 1 && g[2].dodge === 1, 'keys J, K, Space; repeats ignored ' + JSON.stringify(g));
     await q.click('.halt'); await q.evaluate(() => { dt = 0; }); await sleep(60); await q.keyboard.press('j'); await sleep(40); check(await q.evaluate(() => log.join() === 'pause' && !last.length), 'pause: one call, spells silent'); await q.evaluate(() => { dt = 1 / 60; });
     await state(q, SCENE.won); await sleep(480); await q.click('.veil .go .main'); await state(q, SCENE.sunk); await sleep(480); await q.focus('.veil .go button:last-child'); await q.keyboard.press('Enter'); check(await q.evaluate(() => log.join()) === 'pause,dock,leave', 'after a win that pays for something the harbour comes first; Main menu, by mouse and by keyboard');
 
@@ -113,6 +126,7 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
     check(quiet.still === 0, `600 frames with nothing new touch the page ${quiet.still} times; a busy voyage about ${quiet.busy.toFixed(0)} times a second`);
     const flash = await q.evaluate(async () => { const f = document.querySelectorAll('#vs .edge')[1], n = () => f.getAnimations().length; run = make({ hull: 80 }); frame(); const a = n(); run.hull -= .07; frame(); const b = n(); run.hull -= 6; frame(); return [a, b, n()]; }); check(flash.join() === '0,0,1', 'the edge flashes for a blow, not for the storm or a new voyage');
     const left = await q.evaluate(() => { run = make({}); frame(); screenUi.hide(); let hit = 0; const e = new KeyboardEvent('keydown', { code: 'Space', cancelable: true, bubbles: true }); if (!document.body.dispatchEvent(e)) hit++; const a = document.querySelectorAll('#vs').length + hit + [...document.querySelectorAll('style')].filter(s => s.textContent.includes('#vs')).length; screenUi.show(); frame(); return [a, document.querySelectorAll('#vs').length]; }); check(left[0] === 0 && left[1] === 1, 'hide leaves no element, style or key behind; show brings it back');
+  }
   }
   check(!errors.length, 'no errors ' + errors.join(' | ')); await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();

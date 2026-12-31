@@ -33,5 +33,10 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
   check(!h.kept(5), 'but not when the rules have changed'); for (const o of [{ run: { ...run, hull: 0 }, K }, { run: { ...run, phase: 'won' }, K }, { run, K: { ...K, x: null } }, { run }, {}]) { h.aside(o); if (h.kept()) check(false, 'a damaged one is taken: ' + JSON.stringify(o)); } h.aside({ run, K }); h.bank(end('sunk', 'storm'), rnd); check(!h.kept(), 'and the end of a voyage takes it away');
   const q = P(blocked); q.bank(end('won', ''), rnd); q.aside({ run, K }); check(q.save.shards === 30 || q.save.shards === 0, 'blocked storage is no error'); check(q.kept()?.run.along === 900 && q.save.shards === 30, 'and all of it lasts for the visit');
   const { SKILLS, RARE } = await import(url('growth')); check(!RARE || RARE.every(id => id in H.GOODS && !SKILLS.includes(id)), 'the skills for sale are the ones the rules know');
+  { // the lines a player may copy: tools/logs.js reads each of them, and nothing in them says who or when
+    const b2 = box(), h2 = P(b2), text = (() => { const r = {}; r.phase = 'sunk'; r.cause = 'longboats'; r.along = 2140; r.t = 388; r.level = 6; r.shards = 0; r.route = 'shoals'; r.craft = 'yacht'; r.spells = [{ id: 'wave' }, null]; r.visited = ['a', 'b']; r.sunk = { longboat: 35 }; h2.bank(r); return h2.lines('touch'); })();
+    check(/^SC1 n=1 route=shoals ship=yacht how=longboats at=2140 t=388 level=6 sunk=35 isles=2 shards=0 skills=\S* dev=touch$/.test(text), 'a voyage as a line to copy: ' + text);
+    h2.learned({ done: ['helm'], shown: { helm: 1 } }); check(P(b2).save.notes.done.join() === 'helm', 'what was learned from the notes is kept');
+  }
   console.log(bad ? `\n${bad} failed` : '\nAll good'); process.exit(bad ? 1 : 0);
 })();
