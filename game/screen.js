@@ -4,10 +4,11 @@ import { ROUTE } from './route.js';
 import { dodgeCool } from './run.js';
 import { isSkill, TRADES, levelNeed } from './growth.js';
 import { ICON } from './icons.js';
-import { FIRST, GOODS } from './words.js';
+import { FIRST, WISH } from './words.js';
+import { tr, nr, many, all } from './tongue.js';
 
 // [icon, name, what it does]. lose: what giving a skill up costs
-const CARD = {
+const CARD = all({
   wave: ['wave', 'Rogue wave', 'A wave rolls ahead, breaks what it meets and pushes boats back.'], shield: ['shield', 'Standing water', 'Water stands up round you and takes hits for 4 seconds.'],
   lightning: ['lightning', 'St. Elmo\'s fire', 'It strikes a ship and jumps to others close by.'], fog: ['fog', 'Fog bank', 'Enemies lose sight of you for 5 seconds.'], wind: ['wind', 'Borrowed wind', 'For 6 seconds you sail and shoot faster, but take more harm.'],
   whirl: ['whirl', 'Whirlpool', 'It drags ships ahead together and grinds them for 5 seconds.'], phantom: ['phantom', 'Phantom ship', 'A drowned ship fights beside you for 9 seconds.'],
@@ -22,10 +23,11 @@ const CARD = {
   planks: ['hull', 'New planks', '20 more hull, now and for the rest of the voyage.'], nimble: ['gust', 'Light ballast', 'Dodge is ready a second sooner.'], wakeful: ['gust', 'Breaking wake', 'A dodge also strikes what is near you.'],
   blood: ['seams', 'Open seams', 'All your damage grows by 40%. You lose 25 hull for good.'], hourglass: ['glass', 'Fast glass', 'Skills are ready 30% sooner. Every blow hurts 20% more.'], greed: ['hold', 'Heavy hold', 'All shards you find count twice. The storm comes 5% faster.'],
   mend: ['yard', 'Repairs', 'Mends up to 40 hull.'], lesson: ['bolt', 'Loose page', 'Choose one of three.'],
-};
-const TITLE = { level: ['', ''], replace: ['Strike out which?', 'There is room for two. Strike one out for'], trade: ['Floating market', 'The merchant has these today.'], curse: ['Cursed island', 'You pay for the rest of this voyage.'] };
-const ISLE = { yard: 'Shipyard', skull: 'Ghost ship', shards: 'Shard island', merchant: 'Merchant', cursed: 'Cursed island', light: 'Lighthouse' };
-const CAUSE = { won: 'The ghost ship is sunk', storm: 'Lost to the storm', longboats: 'Lost to longboats', tentacles: 'Dragged under by tentacles', rocks: 'Lost on the rocks', galleons: 'Lost to a ghost galleon', ghost: 'Lost to the ghost ship' };
+});
+const TITLE = all({ level: ['', ''], replace: ['Strike out which?', 'There is room for two. Strike one out for {0}. Its improvements go with it.'], trade: ['Floating market', 'The merchant has these today.'], curse: ['Cursed island', 'You pay for the rest of this voyage.'] });
+const ISLE = all({ yard: 'Shipyard', skull: 'Ghost ship', shards: 'Shard island', merchant: 'Merchant', cursed: 'Cursed island', light: 'Lighthouse' });
+const CAUSE = all({ won: 'The ghost ship is sunk', storm: 'Lost to the storm', longboats: 'Lost to longboats', tentacles: 'Dragged under by tentacles', rocks: 'Lost on the rocks', galleons: 'Lost to a ghost galleon', ghost: 'Lost to the ghost ship' });
+const mended = e => e.amount ? tr('Hull repaired, {0}', Math.round(e.amount)) : tr('Your hull is whole');
 const INK = 260;                                                            // ms in which the entry chosen dries and the others are struck out
 const WAIT = 400, LOW = 30, BLOW = 1.5;                                     // ms before a panel listens; hull that counts as low; hull lost at once that flashes (the storm takes it little by little)
 
@@ -92,8 +94,8 @@ const CSS = `
 #vs .panel h2{margin:0;text-wrap:balance;font:400 var(--t-xxl)/.95 var(--old)}#vs .panel>p{margin:8px 0 14px;font-size:var(--t-text)}
 #vs .choice{max-width:470px}#vs .page.panel{--focus:#2a1e17;transform:rotate(-.4deg)}#vs .choice>*>p{margin:4px 0 12px;color:var(--soft)}
 #vs .opt{position:relative;display:grid;grid-template-columns:32px 1fr auto auto;gap:0 12px;align-items:center;width:100%;min-height:92px;padding:10px 4px 10px 0;line-height:1.25;text-align:left;border-top:2px solid var(--line);color:var(--soft)}
-#vs .opt svg{width:32px;height:32px}#vs .opt b{display:block;font:400 var(--t-l)/1 var(--old)}#vs .opt small{display:block;margin-top:4px;font-size:var(--t-text);font-weight:400;line-height:1.2;text-wrap:pretty}
-#vs .opt em{display:flex;align-items:center;gap:4px;font:400 var(--t-m)/1 var(--old);color:#5b3494}#vs .opt em svg{width:22px;height:22px}#vs .opt em.word{width:min-content;text-align:right;font:700 var(--t-note)/1 var(--plain)}#vs .opt:disabled{cursor:default}#vs .opt:disabled>svg{opacity:.4}#vs .opt em{flex-wrap:wrap;justify-content:flex-end}#vs .opt em i{flex-basis:100%;font:var(--t-note)/1.1 var(--plain);text-align:right;color:var(--soft)}
+#vs .opt:not(.keep){align-content:center}#vs .opt>svg{grid-row:1/3}#vs .opt:not(.keep)>span{display:contents}#vs .opt:not(.keep) small{grid-area:2/2/3/-1}#vs .opt kbd{grid-area:1/4}#vs .opt.keep kbd{grid-area:1/3}#vs .opt.keep em{display:none}#vs .opt svg{width:32px;height:32px}#vs .opt b{display:block;font:400 var(--t-l)/1 var(--old)}#vs .opt small{display:block;margin-top:4px;font-size:var(--t-text);font-weight:400;line-height:1.2;text-wrap:pretty}
+#vs .opt em{display:flex;align-items:center;gap:4px;font:400 var(--t-m)/1 var(--old);color:#5b3494}#vs .opt em svg{width:22px;height:22px}#vs .opt em.word{white-space:nowrap;font:700 var(--t-note)/1 var(--plain)}#vs .opt:disabled{cursor:default}#vs .opt:disabled>svg{opacity:.4}#vs .opt em{flex-wrap:wrap;justify-content:flex-end}#vs .opt em i{font:var(--t-note)/1.1 var(--plain);text-align:right;color:var(--soft)}
 #vs .opt.keep{min-height:56px;grid-template-columns:32px 1fr auto}#vs .keep b{font-size:var(--t-m)}#vs .keep svg{width:24px;height:24px}#vs .keep small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* what was chosen is written in full ink, the rest is struck out */
 #vs .opt.ink{color:#160c06}#vs .opt.out :is(b,small){text-decoration:line-through 2px}#vs .opt.out{opacity:.7}
@@ -145,13 +147,13 @@ export function createScreen(ui, hooks) {
   const top = el('div', 'top', root), hull = el('div', 'hull coin', top), xpBar = ring(hull, 29, 3), row = el('p', 'val', hull);
   const cut = xpBar.parentNode; { const c = sv('clipPath', { id: 'vs-hull' }, cut), d = 'M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24z'; sv('path', { d }, c); } const wetIn = sv('g', { 'clip-path': 'url(#vs-hull)' }, cut), water = sv('rect', { class: 'water', x: 8, y: 52, width: 48, height: 30 }, wetIn); sv('path', { class: 'side', d: 'M9 23H55M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24' }, cut);
   pic(ICON.warn, hull).parentNode.classList.add('warn'); const hullNum = el('b', '', row); hull.setAttribute('role', 'img');
-  const wetSign = el('p', 'in', hull); pic(ICON.storm, wetSign); el('span', '', wetSign, 'In the storm');
+  const wetSign = el('p', 'in', hull); pic(ICON.storm, wetSign); el('span', '', wetSign, tr('In the storm'));
   const line = el('div', 'line plate', top), track = el('div', 'track', line); line.setAttribute('role', 'img');
   const foul = el('i', 'foul', track), goal = el('div', 'goal', track), front = el('div', 'front', track), ship = el('div', 'ship', track);
-  const foe = el('div', 'foe', line); el('span', '', foe, 'Ghost ship'); const foeBar = el('i', '', el('div', 'gauge', foe));
+  const foe = el('div', 'foe', line); el('span', '', foe, tr('Ghost ship')); const foeBar = el('i', '', el('div', 'gauge', foe));
   goal.style.left = '100%'; pic(ICON.flag, goal); pic(ICON.storm, front); const own = pic(ICON.boat, ship);
-  const halt = el('button', 'halt coin', top); pic(ICON.pause, halt); onPress(halt, () => hooks.pause()); halt.ariaLabel = 'Pause';
-  const under = el('div', 'low3', top), dials = el('div', 'dials', under), speed = el('p', 'plate', dials), breeze = el('p', 'plate', dials); for (const [e, d, t] of [[speed, ICON.knots, 'Speed'], [breeze, ICON.vane, 'Wind']]) { e.setAttribute('role', 'img'); e.ariaLabel = t; pic(d, e); }
+  const halt = el('button', 'halt coin', top); pic(ICON.pause, halt); onPress(halt, () => hooks.pause()); halt.ariaLabel = tr('Pause');
+  const under = el('div', 'low3', top), dials = el('div', 'dials', under), speed = el('p', 'plate', dials), breeze = el('p', 'plate', dials); for (const [e, d, t] of [[speed, ICON.knots, tr('Speed')], [breeze, ICON.vane, tr('Wind')]]) { e.setAttribute('role', 'img'); e.ariaLabel = t; pic(d, e); }
   const speedNum = el('span', '', speed), breezeNum = el('span', '', breeze), vane = breeze.querySelector('path');
   const grow = el('div', 'grow', under), sh = el('p', 'plate sh', grow); pic(ICON.shards, sh); sh.setAttribute('role', 'img'); const shNum = el('span', '', sh);
   const news = el('div', 'news plate', root); news.setAttribute('role', 'status'); let newsAt = 0;
@@ -166,8 +168,8 @@ export function createScreen(ui, hooks) {
     const icon = pic('', disc), num = el('b', '', disc); el('kbd', '', b, key).ariaHidden = 'true'; onPress(b, f);
     return { b, arc, icon, num, id: '', full: -1, secs: -1, ready: null };
   }
-  const slots = [button('s0', 'J', () => press(0)), button('s1', 'K', () => press(1))], gust = button('d', 'Space', jump);
-  gust.icon.setAttribute('d', ICON.gust); gust.b.ariaLabel = 'Dodge';
+  const slots = [button('s0', 'J', () => press(0)), button('s1', 'K', () => press(1))], gust = button('d', tr('Space'), jump);
+  gust.icon.setAttribute('d', ICON.gust); gust.b.ariaLabel = tr('Dodge');
   function fill(s, cool, max) {
     const left = cool > 0 ? Math.min(100, Math.ceil(cool / max * 100)) : 0, secs = cool > 0 ? Math.ceil(cool) : 0, ready = left === 0;
     if (left !== s.full) { s.full = left; s.arc.style.strokeDashoffset = left; }
@@ -196,7 +198,7 @@ export function createScreen(ui, hooks) {
       for (let j = 0; j < i; j++) { const o = marks[j]; if (!o.on || Math.abs(o.x - x) >= 68 || Math.abs(o.y - y) >= 68) continue; const up = o.y - 68, down = o.y + 68; if (side && down <= floor(x)) y = down; else if (side && up >= area.t) y = up; else { x = o.x + (o.x > cx ? -68 : 68); y = Math.min(y, floor(x)); } }
       let over = false; for (const s of S) if (Math.abs(s.x - x) < s.r + 30 && Math.abs(s.y - y) < s.r + 30) over = true; if (over !== m.over) { m.over = over; m.e.classList.toggle('faint', over); }      // where there is no room, faint
       const a = Math.round(Math.atan2(dy, dx) * 180 / Math.PI), metres = Math.max(5, Math.round(p.metres / 5) * 5);
-      if (p.id !== m.id) { m.id = p.id; m.icon.setAttribute('d', ICON[p.kind] || ICON.yard); m.e.ariaLabel = ISLE[p.kind] || 'Island'; }
+      if (p.id !== m.id) { m.id = p.id; m.icon.setAttribute('d', ICON[p.kind] || ICON.yard); m.e.ariaLabel = ISLE[p.kind] || tr('Island'); }
       if (x !== m.x || y !== m.y) { m.x = x; m.y = y; m.e.style.transform = `translate(${x}px,${y}px)`; }
       if (a !== m.a) { m.a = a; m.tip.style.transform = `rotate(${a}deg)`; }
       if (metres !== m.metres) { m.metres = metres; m.num.textContent = metres + ' m'; }
@@ -214,17 +216,17 @@ export function createScreen(ui, hooks) {
     setTimeout(() => { if (veil === mine) next.pick = v; }, INK);
   }
   function offer(run) {
-    const o = shownOffer = run.offer, [head, line] = TITLE[o.kind], title = head || `Level ${run.level - run.due}`, p = panel('choice page', title), lead = el('div', '', p);
-    el('h2', '', lead, title); el('p', '', lead, o.kind === 'replace' ? `${line} ${CARD[o.id][1]}. Its improvements go with it.` : line || `Voyage ${hooks.nth?.() ?? 1}, ${Math.max(0, Math.round(run.along)).toLocaleString('en')} m out.`);
+    const o = shownOffer = run.offer, [head, line] = TITLE[o.kind], title = head || tr('Level {0}', run.level - run.due), p = panel('choice page', title), lead = el('div', '', p);
+    el('h2', '', lead, title); el('p', '', lead, o.kind === 'replace' ? line.replace('{0}', () => CARD[o.id][1]) : line || tr('Voyage {0}, {1} m out.', hooks.nth?.() ?? 1, nr(Math.max(0, Math.round(run.along)))));
     const list = el('div', 'opts', p), add = (icon, name, text, v, price, off) => {
       const b = el('button', v === 'keep' ? 'opt keep' : 'opt', list), n = opts.length + 1; pic(icon, b); const s = el('span', '', b); el('b', '', s, name); el('small', '', s, text); b.v = v;
-      const e = el('em', typeof price === 'string' ? 'word' : '', b); if (price) { if (typeof price === 'number') { pic(ICON.shards, e); e.setAttribute('role', 'img'); e.ariaLabel = `${price} shards`; } e.append(String(price)); if (off) el('i', '', e, `${price - run.shards} short`); } el('kbd', '', b, n);
+      const e = el('em', typeof price === 'string' ? 'word' : '', b); if (price) { if (typeof price === 'number') { pic(ICON.shards, e); e.setAttribute('role', 'img'); e.ariaLabel = many(price, '{0} shard', '{0} shards'); } e.append(String(price)); if (off) el('i', '', e, tr('{0} short', price - run.shards)); } el('kbd', '', b, n);
       onPress(b, () => { if (!off) choose(v); }); b.disabled = !!off; opts.push(off ? null : v);
     };
     o.cards.forEach((id, i) => { const [icon, name, text] = CARD[id], had = run.up[id];
       if (o.kind === 'trade') add(ICON[icon], name, text, i, TRADES[id], run.shards < TRADES[id]);
-      else add(ICON[icon], name, text, i, o.kind === 'replace' ? '' : isSkill(id) ? 'New skill' : had ? 'Again' : ''); });
-    if (o.kind === 'replace') add(ICON.keep, 'Keep both', 'Back to the page before.', 'keep'); else if (o.kind !== 'level') add(ICON.keep, 'Sail on', 'Take nothing.', 'keep');
+      else add(ICON[icon], name, text, i, o.kind === 'replace' ? '' : isSkill(id) ? tr('New skill') : had ? tr('Again|card') : ''); });
+    if (o.kind === 'replace') add(ICON.keep, tr('Keep both'), tr('Back to the page before.'), 'keep'); else if (o.kind !== 'level') add(ICON.keep, tr('Sail on'), tr('Take nothing.'), 'keep');
     p.focus({ preventScroll: true });
   }
   // the way she went, as it would be pricked on a chart: from the start on the left to the flag, with the storm's reach behind her
@@ -236,14 +238,14 @@ export function createScreen(ui, hooks) {
     const e = pts.at(-1), [x, y] = [X(e[0]), Y(e[1])]; sv('path', { class: 'mark', d: won ? `M${x} ${y}V${y - 22}l-12 5 12 5` : `M${x - 6} ${y - 6}l12 12m0-12l-12 12` }, g); return g;
   }
   function end(run) {
-    const won = run.phase === 'won', title = CAUSE[won ? 'won' : run.cause] || 'Lost at sea', p = panel(won ? 'end page' : 'end page lost', title), tale = hooks.end?.(run), n = Object.values(run.sunk).reduce((a, b) => a + b, 0), l = run.visited.length, s = Math.floor(run.t); el('h2', '', p, title);
-    el('p', '', p, `Voyage ${tale?.n ?? 1}. Afloat for ${Math.floor(s / 60)} min ${s % 60} s. ${n}\u00a0sunk, ${l || 'no'}\u00a0island${l === 1 ? '' : 's'}.`); p.append(chartOf(run, won));
-    if (run.shards) { const e = el('p', 'haul', p); pic(ICON.shards, e); el('span', won ? '' : 'gone', e, `${run.shards} shard${run.shards > 1 ? 's' : ''} ${won ? 'landed' : 'aboard'}`); }
+    const won = run.phase === 'won', title = CAUSE[won ? 'won' : run.cause] || tr('Lost at sea'), p = panel(won ? 'end page' : 'end page lost', title), tale = hooks.end?.(run), n = Object.values(run.sunk).reduce((a, b) => a + b, 0), l = run.visited.length, s = Math.floor(run.t); el('h2', '', p, title);
+    el('p', '', p, tr('Voyage {0}. Afloat for {1} min {2} s. {3} sunk, {4}.', tale?.n ?? 1, Math.floor(s / 60), s % 60, n, l ? many(l, '{0} island', '{0} islands') : tr('no islands')).replace(/(\d) (?=\D)/g, '$1\u00a0')); p.append(chartOf(run, won));
+    if (run.shards) { const e = el('p', 'haul', p); pic(ICON.shards, e); el('span', won ? '' : 'gone', e, won ? many(run.shards, '{0} shard landed', '{0} shards landed') : many(run.shards, '{0} shard aboard', '{0} shards aboard')); }
     if (tale) { if (tale.first) el('p', 'tale first', p, FIRST.ghost); else el('p', 'tale', p, tale.line); }
     const go = el('div', 'go', p), act = f => () => { if (awake()) { answered = true; f(); } }, a = tale?.aim, buys = a && !a.short;
     const add = (name, small, f, main) => { const b = el('button', main ? 'main' : '', go, name); if (small) el('small', '', b, small); onPress(b, act(f)); };
-    const dock = ['Harbour', !a ? '' : buys ? `${tale.total} shards to spend` : `${a.short} shard${a.short > 1 ? 's' : ''} short of ${GOODS[a.id][1].toLowerCase().replace(/^(?!.*s$)/, 'a ')}`, () => hooks.dock?.()];
-    if (won && buys) { add(...dock, true); add('Again', '', () => hooks.again()); } else { add('Again', '', () => hooks.again(), true); add(...dock); } add('Main menu', '', () => hooks.leave()); p.focus({ preventScroll: true });
+    const dock = [tr('Harbour'), !a ? '' : buys ? many(tale.total, '{0} shard to spend', '{0} shards to spend') : many(a.short, '{0} shard short of {1}', '{0} shards short of {1}', WISH[a.id]), () => hooks.dock?.()];
+    if (won && buys) { add(...dock, true); add(tr('Again'), '', () => hooks.again()); } else { add(tr('Again'), '', () => hooks.again(), true); add(...dock); } add(tr('Main menu'), '', () => hooks.leave()); p.focus({ preventScroll: true });
   }
 
   function key(e) {
@@ -272,11 +274,11 @@ export function createScreen(ui, hooks) {
       removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('resize', stale); root.remove(); sheet.remove();
     },
     // the curtain while the islands of a new route rise
-    wait(on, n, line) { curtain.hidden = !on; if (!on) return; const k = Math.min(n, 40); strokes.setAttribute('d', tally(k)); const w = Math.ceil(k / 5) * 44; count.setAttribute('viewBox', `0 0 ${w} 30`); count.style.maxWidth = '100%'; nth.textContent = `Voyage ${n}`; lastOne.textContent = line; },
+    wait(on, n, line) { curtain.hidden = !on; if (!on) return; const k = Math.min(n, 40); strokes.setAttribute('d', tally(k)); const w = Math.ceil(k / 5) * 44; count.setAttribute('viewBox', `0 0 ${w} 30`); count.style.maxWidth = '100%'; nth.textContent = tr('Voyage {0}', n); lastOne.textContent = line; },
     // short news of what was found or gained
     event(e) {
-      if (e.type === 'shards') tell(`${e.amount} shards`); else if (e.type === 'repair') tell(e.amount ? `Hull repaired, ${Math.round(e.amount)}` : 'Your hull is whole'); else if (e.type === 'light') tell(e.amount >= 1 ? `Storm driven back ${Math.round(e.amount)} m` : 'The light holds the storm back'); else if (e.type === 'boss') tell('The ghost ship');
-      else if (e.type === 'loot') tell(e.kind === 'crate' ? `${e.amount} shards` : e.kind === 'barrel' ? (e.amount ? `Hull repaired, ${Math.round(e.amount)}` : 'Your hull is whole') : 'Skills ready sooner');
+      if (e.type === 'shards') tell(many(e.amount, '{0} shard', '{0} shards')); else if (e.type === 'repair') tell(mended(e)); else if (e.type === 'light') tell(e.amount >= 1 ? tr('Storm driven back {0} m', Math.round(e.amount)) : tr('The light holds the storm back')); else if (e.type === 'boss') tell(tr('The ghost ship'));
+      else if (e.type === 'loot') tell(e.kind === 'crate' ? many(e.amount, '{0} shard', '{0} shards') : e.kind === 'barrel' ? mended(e) : tr('Skills ready sooner'));
     },
     input() { out.dodge = next.dodge; out.pick = next.pick; out.cast = casts.length ? casts.shift() : -1; next.dodge = 0; next.pick = null; return out; },
     draw(run, dt, points, read) {
@@ -289,19 +291,19 @@ export function createScreen(ui, hooks) {
       if (was - run.hull >= BLOW) hurtFlash(); was = run.hull;
 
       const h = Math.ceil(run.hull), bar = Math.round(run.hull / run.hullMax * 100), l = h <= LOW;
-      if (h !== nHull) { nHull = h; hullNum.textContent = h; hull.ariaLabel = `Hull ${h}, level ${run.level}`; }
+      if (h !== nHull) { nHull = h; hullNum.textContent = h; hull.ariaLabel = tr('Hull {0}, level {1}', h, run.level); }
       if (bar !== nBar) { nBar = bar; water.style.transform = `translateY(${(bar - 100) * .28}px)`; }
       if (l !== low) { low = l; hull.classList.toggle('low', l); }
       if (run.inStorm !== wet) { wet = run.inStorm; root.classList.toggle('wet', wet); }
 
       const xp = Math.round(run.xp / levelNeed(run.level) * 100), b = run.boss ? Math.round(Math.max(0, run.boss.hp) / run.boss.most * 200) : -1;
-      if (run.level !== nLv) { nLv = run.level; hull.ariaLabel = `Hull ${h}, level ${nLv}`; } if (xp !== nXp) { nXp = xp; xpBar.style.strokeDashoffset = 100 - xp; }
-      if (run.shards !== nSh) { nSh = run.shards; shNum.textContent = nSh; sh.ariaLabel = `${nSh} shards`; }
-      if (!!run.boss !== isBoss) { isBoss = !!run.boss; root.classList.toggle('boss', isBoss); } if (b >= 0 && b !== nFoe) { nFoe = b; foeBar.style.transform = `scaleX(${b / 200})`; line.ariaLabel = `Ghost ship, ${Math.round(b / 2)}% left`; nSay = -1; }
+      if (run.level !== nLv) { nLv = run.level; hull.ariaLabel = tr('Hull {0}, level {1}', h, nLv); } if (xp !== nXp) { nXp = xp; xpBar.style.strokeDashoffset = 100 - xp; }
+      if (run.shards !== nSh) { nSh = run.shards; shNum.textContent = nSh; sh.ariaLabel = many(nSh, '{0} shard', '{0} shards'); }
+      if (!!run.boss !== isBoss) { isBoss = !!run.boss; root.classList.toggle('boss', isBoss); } if (b >= 0 && b !== nFoe) { nFoe = b; foeBar.style.transform = `scaleX(${b / 200})`; line.ariaLabel = tr('Ghost ship, {0}% left', Math.round(b / 2)); nSay = -1; }
       const at = Math.round(Math.min(1, Math.max(0, run.along / ROUTE.length)) * 1000), st = Math.round(Math.min(1, Math.max(0, run.storm / ROUTE.length)) * 1000);
       if (at !== nShip) { nShip = at; ship.style.left = at / 10 + '%'; }
       if (st !== nStorm) { nStorm = st; front.style.left = st / 10 + '%'; foul.style.width = `calc(${st / 10}% + 10px)`; }
-      const say = Math.floor(at / 100) * 11 + Math.floor(st / 100); if (say !== nSay && !run.boss) { nSay = say; line.ariaLabel = `Way to the goal: ship ${Math.floor(at / 100) * 10}%, storm ${Math.floor(st / 100) * 10}%`; }
+      const say = Math.floor(at / 100) * 11 + Math.floor(st / 100); if (say !== nSay && !run.boss) { nSay = say; line.ariaLabel = tr('Way to the goal: ship {0}%, storm {1}%', Math.floor(at / 100) * 10, Math.floor(st / 100) * 10); }
 
       if (read) {
         const k = Math.round(read.knots), w = Math.round(read.wind), a = Math.round(read.turn);
@@ -309,7 +311,7 @@ export function createScreen(ui, hooks) {
         if (w !== nWind || read.from !== nFrom) { nWind = w; nFrom = read.from; breezeNum.textContent = `${w} kn ${read.from}`; }
         if (a !== nTurn) { nTurn = a; vane.setAttribute('transform', `rotate(${a} 12 12)`); }
       }
-      for (let i = 0; i < 2; i++) { const s = slots[i], q = run.spells[i]; const id = q ? q.id : ''; if (id !== s.id || s.id === '' && s.ready === null) { s.id = id; s.icon.setAttribute('d', ICON[id || 'none']); s.b.ariaLabel = q ? CARD[id][1] : 'Empty slot'; s.b.classList.toggle('none', !q); } fill(s, q ? q.cool : 0, q ? q.max : 1); }
+      for (let i = 0; i < 2; i++) { const s = slots[i], q = run.spells[i]; const id = q ? q.id : ''; if (id !== s.id || s.id === '' && s.ready === null) { s.id = id; s.icon.setAttribute('d', ICON[id || 'none']); s.b.ariaLabel = q ? CARD[id][1] : tr('Empty slot'); s.b.classList.toggle('none', !q); } fill(s, q ? q.cool : 0, q ? q.max : 1); }
       fill(gust, run.dodge.cool, dodgeCool(run));
       if (fresh) measure(); point(run, points);
     },

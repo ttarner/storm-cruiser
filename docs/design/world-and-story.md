@@ -47,7 +47,7 @@ Quiet dread with warmth in small places: a lantern, a harbour, a joke from the m
 - Every sinking adds something: a line, a name, a sketch. Losing moves the story on.
 - The log records: a time, a bearing, a depth, a count or a thing, and one fact in it is wrong. It never comments, never says "as if", never gives the sea a mood.
 - Lines come from a bag without repeats. Aim for 40 short lines in the first version.
-- Text must be ready for translation: keep it in one table, not spread through the code.
+- Text must be ready for translation: keep it in one table, not spread through the code. Built: `game/lang/`, see *Languages* in `voyage-code.md`. A translated log line keeps the rules above: the wrong fact stays, and there is no "I" or "we".
 
 **Built:** 51 lines in `game/words.js`, by how the voyage ended, shown at its end and kept in the harbour's log, with a page for the first ghost ship sunk. Until it is chosen who writes the log, no line says "I", "we" or "my"; `tools/harbour.js` checks it.
 

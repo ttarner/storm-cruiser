@@ -1,9 +1,9 @@
-"""Makes log-*.woff2 from Alegreya Sans (npm @fontsource/alegreya-sans): only the characters the game uses, and with figures of one height as the normal ones.
+"""Makes log-*.woff2 from Alegreya Sans (npm @fontsource/alegreya-sans): only the characters the game uses in its languages, and with figures of one height as the normal ones.
     python3 tools/fonts/make.py FOLDER_WITH_THE_WOFF2_FILES        then python3 tools/letters.py puts them into the page"""
 import os, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
-HERE = os.path.dirname(os.path.abspath(__file__)); USED = [*range(0x20, 0x7f), 0xa0, 0xb0, 0xb7, 0xd7, 0x2013, *range(0x2018, 0x201e), 0x2026]
+HERE = os.path.dirname(os.path.abspath(__file__)); USED = [*range(0x20, 0x7f), 0xa0, 0xa1, 0xab, 0xb0, 0xb7, 0xbb, *range(0xbf, 0x100), 0x152, 0x153, 0x2013, *range(0x2018, 0x201f), 0x2026]
 for v in ('400-normal', '700-normal', '400-italic'):
     f = TTFont(os.path.join(sys.argv[1], f'alegreya-sans-latin-{v}.woff2')); g = f['GSUB'].table; level = {}
     for r in g.FeatureList.FeatureRecord:

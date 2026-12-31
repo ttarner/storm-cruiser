@@ -1,6 +1,7 @@
 // What stays between voyages: shards, unlocks, the ship chosen, the log, and a voyage put aside. Pure rules first, then the shelf they are kept on.
 // Anything missing, old or damaged reads as a fresh start, never as an error. Prices and effects are Proposed: docs/design/game-design.md.
 import { LOG } from './words.js';
+import { tr, nr } from './tongue.js';
 
 export const KEY = 'storm-cruiser-save', ASIDE = 'storm-cruiser-voyage', PAGES = 200;    // PAGES: lines the log keeps
 // place: where it is sold; price: one for each time it can be bought
@@ -58,7 +59,10 @@ export function createHarbour(box) {
     bank(run, rnd = Math.random) { this.again(); const b = bank(save, run, rnd); keep(true); put(ASIDE, null); return b; },
     get nth() { return save.voyages + 1; },
     // the last voyage in a few words, for the menu and the curtain
-    past(first = `Voyage ${save.voyages + 1}. The last`) { const e = save.log.at(-1); return !e ? '' : e.how === 'won' ? `${first} sank the ghost ship.` : `${first} got ${e.at.toLocaleString('en')} m out.`; },
+    past(short) {
+      const e = save.log.at(-1), n = save.voyages + 1; if (!e) return ''; if (short) return e.how === 'won' ? tr('The last sank the ghost ship.') : tr('The last got {0} m out.', nr(e.at));
+      return e.how === 'won' ? tr('Voyage {0}. The last sank the ghost ship.', n) : tr('Voyage {0}. The last got {1} m out.', n, nr(e.at));
+    },
     aside: v => put(ASIDE, JSON.stringify(v)), forget: () => put(ASIDE, null),
     // the voyage put aside, or null. `v` must be the shape today's rules know
     kept(v = 3) { try { const o = JSON.parse(get(ASIDE)), r = o.run; return r.v === v && Number.isFinite(r.seed) && Number.isFinite(r.along) && ['sailing', 'choosing'].includes(r.phase) && r.hull > 0 && ['x', 'z', 'h', 'u', 'vx', 'vz'].every(k => Number.isFinite(o.K[k])) ? o : null; } catch { return null; } },

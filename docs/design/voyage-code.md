@@ -74,6 +74,16 @@ Also on `host`: `borrowView(view, tall, lead)` and `borrowQuality(level)` change
 
 `harbour = createHarbour(localStorage)` is made once by the page. `harbour.fleet()` is what `newRun` and `routeOf` start from: `{ craft, planks, bolts, know, light }`; a test can put `__qa.fleet` in its place. `harbour.bank(run)` takes a voyage that has ended, once. `harbour.aside({ run, light, K, left })` keeps one that has not; `harbour.kept()` gives it back or null, and `voyage.start(kept)` goes on with it.
 
+## Languages
+
+English stands in the code and is the key: `tr('Pause')`. `{0}`, `{1}` are filled in and may move in a translation; `many(n, one, more, ...)` picks the form for a number, which is always `{0}`; `all(table)` turns a whole table of words. A word that English uses twice for two things gets a mark that is never shown: `'Again|card'`. All of it is in `game/tongue.js`, and each other language is one file in `game/lang/`. A missing line shows in English.
+
+The page chooses the language before it loads any other file with words, because their tables are filled as they load. That is why a change on the main menu loads the page again. The order is `?lang=it`, then the choice kept in the browser, then the languages of the device, then English.
+
+After any change to words run `node tools/tongues.js`: it finds missing and left over lines, marks that do not agree, characters our letters cannot draw, and "I" or "we" in the log. `TONGUE=it` in front of `tools/screen.js`, `tools/port.js` and `tools/menu.js pictures` checks that the words fit, and `node tools/tongues.js pages it` does it for the settings. German and French are the longest.
+
+To add a language: a file in `game/lang/`, its name in `TONGUES` and `LOCALE` in `game/tongue.js`, its path in `sw.js` with a new version there, and its words for "I" in `tools/tongues.js`.
+
 ## The screen
 
 `game/screen.js` builds everything the player reads and presses in a voyage. It makes its own elements and styles, taking only the shared pages, plates and coins from `index.html` and the shapes in `game/icons.js`, and it knows nothing about the sea.

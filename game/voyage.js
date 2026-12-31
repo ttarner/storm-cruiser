@@ -4,6 +4,7 @@ import { newRun, runStep, makeRnd, routeOf, STEP } from './run.js';
 import { SPELLS } from './spells.js';
 import { createScene } from './scene.js';
 import { createScreen } from './screen.js';
+import { tr } from './tongue.js';
 
 const TALL = 100, AHEAD = 28, EASE = .25, LEVEL = .5, SINK = 3;            // metres of view height; how far ahead of the ship the camera looks, which puts her a third from the bottom; seconds the camera takes to follow; its height; seconds to go down
 const SEEN = 460, DOCK = 12;                                               // metres at which an island gets its arrow; how near a floating market lets her come
@@ -23,7 +24,7 @@ export function createVoyage(host, ui, harbour) {
     if (now - first >= 1e4) { tell(); drawn = took = most = 0; } else if (!told && now - first >= 1e3) tell();
   }
   function tell() {
-    told = `${Math.round((drawn - 1) * 1000 / (last - first))} frames a second, resolution ${Math.round(host.resolution * 100)}%\nGame rules and drawing ${(took / drawn).toFixed(1)} ms, up to ${most} enemies`;
+    told = tr('{0} frames a second, resolution {1}%', Math.round((drawn - 1) * 1000 / (last - first)), Math.round(host.resolution * 100)) + '\n' + tr('Game rules and drawing {0} ms, up to {1} enemies', (took / Math.max(1, drawn)).toFixed(1), most);
   }
   function facts() { if (last - first > 3e3) tell(); drawn = took = most = 0; return told; }
   // upright, a phone shows 23 m to each side: near a special island the view leans over to show what stands on it, and keeps the ship on the screen
@@ -93,7 +94,7 @@ export function createVoyage(host, ui, harbour) {
   function aside() { if (on && run && !raising && (run.phase === 'won' || run.phase === 'sunk')) tale ||= harbour.bank(run); if (on && run && !raising && (run.phase === 'sailing' || run.phase === 'choosing')) harbour.aside({ run, light, K: { x: K.x, z: K.z, h: K.h, u: K.u, vx: K.vx, vz: K.vz }, left: Math.max(0, Math.round(ROUTE.length - run.along)) }); }
   // a new voyage: a new route each time; or `kept`, one that was put aside. The land needs a moment, and the sea waits behind a curtain
   async function begin(kept = null) {
-    const old = kept?.run, fleet = QA.fleet || harbour.fleet(), seed = old ? old.seed : QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start, mine = ++tries; raising++; tale = null; if (!old) harbour.forget(); screen.wait(true, harbour.nth, old ? 'Carried on.' : harbour.past('The last')); host.still = true;
+    const old = kept?.run, fleet = QA.fleet || harbour.fleet(), seed = old ? old.seed : QA.seed ?? Math.random() * 2 ** 32 >>> 0, s = ROUTE.start, mine = ++tries; raising++; tale = null; if (!old) harbour.forget(); screen.wait(true, harbour.nth, old ? tr('Carried on.') : harbour.past(true)); host.still = true;
     try {
       light = old ? !!kept.light : !!fleet.light; route = routeOf(seed, { light }); await host.land?.set(landOf(route)); if (!on || mine !== tries) return;
       run = old || newRun(seed, route, { ...fleet, ...QA.spells && { spells: QA.spells } }); rnd = makeRnd(old ? seed ^ old.t * 60 : seed); acc = over = drawn = took = most = 0; told = '';                      // __qa.spells is for tests: which skills to start with

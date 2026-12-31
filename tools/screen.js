@@ -2,11 +2,11 @@
 //   node tools/screen.js            all checks
 //   node tools/screen.js pictures   tools/out/screen-*.png
 const fs = require('fs'), http = require('http'), path = require('path'), { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', process.env.TONGUE || '');
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), css = src.match(/<style>[\s\S]*?<\/style>/)[0], ui = src.slice(src.indexOf('<div id="ui">'), src.indexOf('<div id="msg"'));
 const html = `<!DOCTYPE html><html lang="en" class="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${css}
 <style>body{background:linear-gradient(#9cc7d8 0 22%,#2a7f92 22%,#0d4256)}.night body{background:linear-gradient(#16222e 0 22%,#0c2a38 22%,#04121a)}#nav,#bar,#hint,#toast,.menu{display:none!important}</style></head><body>${ui}<script type="module">
-import { createScreen } from '/game/screen.js'; import { newRun } from '/game/run.js';
+const tongue = await import('/game/tongue.js'); await tongue.speak('${process.env.TONGUE || 'en'}'); document.documentElement.lang = tongue.tongue(); tongue.page(document.getElementById('ui')); const { createScreen } = await import('/game/screen.js'), { newRun } = await import('/game/run.js');
 const log = window.log = [], hook = n => () => log.push(n);
 window.newRun = newRun; window.screenUi = createScreen(document.getElementById('ui'), { again: hook('again'), leave: hook('leave'), pause: hook('pause'), dock: hook('dock'), nth: () => 5, end: r => ({ n: 5, line: 'Salute of seven guns from the galleon, all of them loaded.', first: !!window.firstWin, total: r.phase === 'won' ? 42 : 12, aim: r.phase === 'won' ? { id: 'planks', price: 15, short: 0 } : { id: 'cruiser', price: 60, short: 48 } }) });
 window.read = { knots: 13.6, wind: 21.4, from: 'S', turn: -90 }; window.steer = 0; const k = document.getElementById('stick'); k.addEventListener('pointerdown', e => k.setPointerCapture(e.pointerId)); k.addEventListener('pointermove', () => steer++);

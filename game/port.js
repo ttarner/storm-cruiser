@@ -4,6 +4,7 @@ import * as W from './words.js';
 import { ICON } from './icons.js';
 import { CHART } from './chart.js';
 import { ROUTE } from './route.js';
+import { tr, nr, many } from './tongue.js';
 
 // each place: what is always drawn, then what stays a faint sketch until it is bought
 const DRAWN = { ships: ['ships', 'yacht', '?cruiser'], skills: ['skills', '?whirl', '?phantom'], isles: ['isles', '?light'], refit: ['refit', '?planks', '?bolts'], log: ['log'] };
@@ -12,7 +13,7 @@ const CSS = `
 #port{inset:0;bottom:calc(0px - var(--gap));z-index:7;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(12px + env(safe-area-inset-bottom,0px)) calc(10px + var(--sl));background:#03090d99;color:var(--ink);--focus:#2a1e17;--shard:#5b3494;outline:none}#port[hidden]{display:none}
 #port .chart{position:relative;box-sizing:border-box;width:100%;max-width:920px;height:100%;max-height:860px;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #port header{display:flex;align-items:center;gap:12px;padding-bottom:6px}#port h2{margin:0;font:400 var(--t-xl)/1 var(--old);flex:1}
-#port .purse{display:flex;align-items:center;gap:5px;font:400 var(--t-xl)/1 var(--old);color:var(--shard)}#port .purse svg{width:28px;height:28px}#port svg{display:block;fill:currentColor}
+#port .under{display:flex;justify-content:space-between;align-items:baseline;gap:14px}#port .purse{display:flex;flex:none;align-items:center;gap:5px;font:400 var(--t-xl)/1 var(--old);color:var(--shard)}#port .purse svg{width:28px;height:28px}#port svg{display:block;fill:currentColor}
 #port .done{border:3px solid var(--ink);padding:0 16px;font:400 var(--t-m)/1 var(--old);min-height:46px}
 #port .places{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:2px 10px;min-height:0;border-top:2px solid var(--line)}
 #port .coast{position:absolute;top:0;left:-8px;width:calc(100% + 30px);height:100%;fill:none!important;stroke-linejoin:round;stroke-linecap:round}#port .coast .water{opacity:.55}#port .deep{stroke:#5f8076}#port .shoal{stroke:#9db3a0}#port .shore{stroke:#3a2412;stroke-width:1.800}#port .faint2{opacity:.35}#port .land{fill:#bf9c66}
@@ -22,7 +23,7 @@ const CSS = `
 #port .can small{color:var(--shard);font-weight:700}
 #port .way{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:4px 0 6px;line-height:1.1}#port .way svg{width:100%;height:100%;overflow:visible;fill:none!important}#port .way .line{stroke:var(--ink);stroke-width:2.200}#port .way .lost{stroke:#8c2f1a;stroke-width:1.800}#port .way b{font:400 var(--t-l)/1 var(--old);margin-top:3px}#port .way small{font-size:var(--t-note);color:var(--soft);min-height:18px}
 #port .over{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#120a04a6;padding:calc(10px + var(--st)) 12px 12px}
-#port .leaf{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;transform:rotate(-.4deg)}#port .leaf>p{margin:0 0 8px;color:var(--soft)}
+#port .leaf{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;transform:rotate(-.4deg)}#port .under p{margin:0 0 8px;min-height:2.3em;color:var(--soft)}
 #port .goods{min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px;-webkit-overflow-scrolling:touch}
 #port .good{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}#port .good>svg{width:44px;height:44px}#port .good b{font:400 var(--t-m)/1 var(--old)}#port .good p{grid-column:2/-1;margin:2px 0 0;font-size:var(--t-text);line-height:1.22}#port .good.far>svg{opacity:.35}#port .good>svg{grid-row:1/3;align-self:start}
 #port .good button{min-width:92px;min-height:46px;font:400 var(--t-m)/1 var(--old);padding:0 4px}#port .good .price{display:inline-flex;align-items:center;gap:4px;justify-content:center}#port .good .price svg{width:22px;height:22px}
@@ -34,25 +35,25 @@ const CSS = `
 @media(min-width:620px) and (min-height:481px){#port .places{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
 @media(max-height:620px){#port h2{font-size:var(--t-xl)}#port :is(.place,.way) b{font-size:var(--t-m)}#port :is(.place,.way) small{font-size:var(--t-note);min-height:16px}}
 @media(max-width:350px){#port h2{font-size:var(--t-m)}#port header{gap:7px}#port .purse{font-size:var(--t-l)}#port .purse svg{width:22px;height:22px}#port .done{padding:0 10px}#port .good{grid-template-columns:1fr auto;gap:0 8px}#port .good p{grid-column:1/-1!important}#port .good>svg{display:none}#port .good button{min-width:74px}#port .good b{font-size:var(--t-m)}#port .good p{font-size:var(--t-note)}}
-@media(max-height:480px){#port .places{grid-template-columns:repeat(5,1fr);grid-template-rows:minmax(0,1fr)}#port .way{display:none}#port .good{padding:6px 0}#port .leaf{max-width:680px}#port .leaf>p{margin-bottom:4px}}
+@media(max-height:480px){#port .places{grid-template-columns:repeat(5,1fr);grid-template-rows:minmax(0,1fr)}#port .way{display:none}#port .good{padding:6px 0}#port .leaf{max-width:680px}#port .under p{margin-bottom:4px}}
 `;
 const NS = 'http://www.w3.org/2000/svg', el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; into?.append(e); return e; };
 const sv = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; }, pic = (d, into) => sv('path', { d }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, into));
 const button = (cls, into, text, f) => { const b = el('button', cls, into, text); b.type = 'button'; b.addEventListener('click', f); return b; };
 
 export function createPort(ui, harbour, { closed }) {
-  const root = document.documentElement, sheet = el('style', '', document.head, CSS), box = el('section', '', null); void sheet; box.id = 'port'; box.hidden = true; box.setAttribute('role', 'dialog'); box.ariaModal = 'true'; box.ariaLabel = 'Harbour'; box.tabIndex = -1; ui.append(box);
+  const root = document.documentElement, sheet = el('style', '', document.head, CSS), box = el('section', '', null); void sheet; box.id = 'port'; box.hidden = true; box.setAttribute('role', 'dialog'); box.ariaModal = 'true'; box.ariaLabel = tr('Harbour'); box.tabIndex = -1; ui.append(box);
   let seen = null, place = '', at = '';                                                    // the place whose page is open; what was just bought
   const has = id => id === 'yacht' || owned(harbour.save, id) > 0;
 
   const sells = p => Object.keys(GOODS).filter(id => GOODS[id].place === p);
   function state(p) {
-    const s = harbour.save; if (p === 'log') return s.voyages ? `${s.voyages} voyage${s.voyages > 1 ? 's' : ''}, ${s.won} won` : 'Empty so far';
-    const next = sells(p).map(id => [W.GOODS[id][1], priceOf(s, id)]).filter(g => g[1] !== null).sort((a, b) => a[1] - b[1])[0]; return next ? `${next[0]}, ${next[1]}` : 'All yours';
+    const s = harbour.save; if (p === 'log') return s.voyages ? many(s.voyages, '{0} voyage, {1} won', '{0} voyages, {1} won', s.won) : tr('Empty so far');
+    const next = sells(p).map(id => [W.GOODS[id][1], priceOf(s, id)]).filter(g => g[1] !== null).sort((a, b) => a[1] - b[1])[0]; return next ? `${next[0]}, ${next[1]}` : tr('All yours');
   }
   function draw() {
     const s = harbour.save, was = document.activeElement?.dataset?.key; box.textContent = '';
-    const chart = el('div', 'chart page', box), head = el('header', '', chart); el('h2', '', head, 'Harbour'); const purse = el('span', 'purse', head); pic(ICON.shards, purse); el('span', '', purse, s.shards); purse.setAttribute('role', 'img'); purse.ariaLabel = `${s.shards} shards`; button('done', head, 'Done', close).dataset.key = 'done';
+    const chart = el('div', 'chart page', box), head = el('header', '', chart); el('h2', '', head, tr('Harbour')); const purse = el('span', 'purse', head); pic(ICON.shards, purse); el('span', '', purse, s.shards); purse.setAttribute('role', 'img'); purse.ariaLabel = many(s.shards, '{0} shard', '{0} shards'); button('done', head, tr('Done'), close).dataset.key = 'done';
     const map = el('div', 'places', chart), coast = sv('svg', { class: 'coast', 'aria-hidden': 'true' }, map);
     for (const p in DRAWN) {
       const can = p !== 'log' && sells(p).some(id => { const v = priceOf(s, id); return v !== null && v <= s.shards; }), b = button('place' + (can ? ' can' : ''), map, undefined, () => open(p)), g = sv('svg', { viewBox: '-4 0 128 94', 'aria-hidden': 'true' }, b); b.dataset.key = p;
@@ -67,7 +68,7 @@ export function createPort(ui, harbour, { closed }) {
     const e = el('div', 'way', map), g = sv('svg', { viewBox: '-4 0 128 94', 'aria-hidden': 'true' }, e), y = at => 84 - Math.min(1, at / ROUTE.length) * 72; let d = '';
     sv('path', { class: 'line', d: 'M60 84C54 66 67 52 60 38 56 28 61 20 60 12' }, g); sv('path', { class: 'line', d: 'M46 88H74M60 12V-2L73 3 60 8' }, g);
     s.log.filter(e => e.how !== 'won').slice(-24).forEach((e, i) => { const x = 60 + ((e.n * 37 + i * 11) % 46 - 23), v = y(e.at); d += `M${x - 3} ${(v - 3).toFixed(1)}l6 6m0-6l-6 6`; }); if (d) sv('path', { class: 'lost', d }, g);
-    el('b', '', e, 'Way out'); el('small', '', e, s.best ? `${Math.min(s.best, ROUTE.length).toLocaleString('en')} m so far` : '');
+    el('b', '', e, tr('Way out')); el('small', '', e, s.best ? tr('{0} m so far', nr(Math.min(s.best, ROUTE.length))) : '');
   }
   // one coast under the places, whatever the shape of the screen: a headland where something stands, a narrow spit between. Its shore is inked firmly where something is yours.
   // The names stay on water or paper, and the log lies beside the coast
@@ -96,20 +97,20 @@ export function createPort(ui, harbour, { closed }) {
   }
   function leaf() {
     const s = harbour.save, over = el('div', 'over', box), page = el('div', 'leaf page', over), head = el('header', '', page); over.addEventListener('click', e => { if (e.target === over) open(''); }); page.setAttribute('role', 'dialog'); page.ariaLabel = W.PLACES[place][0];
-    el('h2', '', head, W.PLACES[place][0]); if (place !== 'log') { const purse = el('span', 'purse', head); pic(ICON.shards, purse); el('span', '', purse, s.shards); } button('done', head, 'Back', () => open('')).dataset.key = 'back'; el('p', '', page, W.PLACES[place][1]);
+    el('h2', '', head, W.PLACES[place][0]); button('done', head, tr('Back'), () => open('')).dataset.key = 'back'; const under = el('div', 'under', page); el('p', '', under, W.PLACES[place][1]); if (place !== 'log') { const purse = el('span', 'purse', under); pic(ICON.shards, purse); el('span', '', purse, s.shards); }
     const list = el(place === 'log' ? 'ol' : 'div', 'goods', page);
     if (place === 'log') {
-      if (!s.log.length) el('li', '', list, 'No voyages yet.');
-      for (const e of [...s.log].reverse()) { const li = el('li', '', list); el('small', '', li, `Voyage ${e.n}. ${W.ENDED[e.how] || W.ENDED.any}${e.how === 'won' ? `, ${e.shards} shards` : `, ${e.at.toLocaleString('en')} m out`}`); li.append(lineOf(e.id)); }
+      if (!s.log.length) el('li', '', list, tr('No voyages yet.'));
+      for (const e of [...s.log].reverse()) { const li = el('li', '', list); el('small', '', li, `${tr('Voyage {0}', e.n)}. ${W.ENDED[e.how] || W.ENDED.any}, ${e.how === 'won' ? many(e.shards, '{0} shard', '{0} shards') : tr('{0} m out', nr(e.at))}`); li.append(lineOf(e.id)); }
       return;
     }
     for (const id of place === 'ships' ? SHIPS : sells(place)) {
       const [icon, name, text] = W.GOODS[id] || W.SHIPS[id], n = owned(s, id), price = id === 'yacht' ? null : priceOf(s, id), row = el('div', 'good' + (has(id) || price <= s.shards ? '' : ' far'), list); pic(ICON[icon], row);
-      const t = el('div', '', row), b = el('b', '', t, name), say = el('p', '', null, text); if (id !== 'yacht' && GOODS[id].price.length > 1) { el('span', 'pips', t, `${n} of ${GOODS[id].price.length}`); } void b;
-      if (price !== null && price <= s.shards) { const c = button('main price', row, undefined, () => { if (harbour.buy(id)) { at = id; draw(); } }); c.dataset.key = id; pic(ICON.shards, c); c.append(String(price)); c.ariaLabel = `Buy ${name} for ${price} shards`; }
-      else if (price !== null) { const h = el('div', 'have', row), v = el('b', '', h); pic(ICON.shards, v); v.append(String(price)); h.append(`${price - s.shards} short`); }
-      else if (place === 'ships' && s.ship !== id) { const c = button('pick', row, 'Sail her', () => { harbour.pickShip(id); at = 'back'; draw(); }); c.dataset.key = id; }
-      else { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(place === 'ships' ? 'Sails next' : 'Yours'); }
+      const t = el('div', '', row), b = el('b', '', t, name), say = el('p', '', null, text); if (id !== 'yacht' && GOODS[id].price.length > 1) { el('span', 'pips', t, tr('{0} of {1}', n, GOODS[id].price.length)); } void b;
+      if (price !== null && price <= s.shards) { const c = button('main price', row, undefined, () => { if (harbour.buy(id)) { at = id; draw(); } }); c.dataset.key = id; pic(ICON.shards, c); c.append(String(price)); c.ariaLabel = tr('Buy: {0}, {1} shards', name, price); }
+      else if (price !== null) { const h = el('div', 'have', row), v = el('b', '', h); pic(ICON.shards, v); v.append(String(price)); h.append(tr('{0} short', price - s.shards)); }
+      else if (place === 'ships' && s.ship !== id) { const c = button('pick', row, tr('Sail her'), () => { harbour.pickShip(id); at = 'back'; draw(); }); c.dataset.key = id; }
+      else { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(tr(place === 'ships' ? 'Sails next' : 'Yours')); }
       row.append(say);
     }
   }

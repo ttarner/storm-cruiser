@@ -1,6 +1,7 @@
 // The ship trial: simple ships sail round the player, to find out how many a phone can draw. Nothing it changes is stored.
 import { createFleet } from './fleet.js';
 import { longboat } from './shapes.js';
+import { tr } from './tongue.js';
 
 const TALL = 100, SPEED = 4, SPAN = 30000;                                        // metres of sea from top to bottom of the screen; m/s; ms measured
 
@@ -13,7 +14,7 @@ export function createTrial(host, out) {
     if (head === tail) since = now; stamps[head] = now; head = (head + 1) % stamps.length; if (head === tail) tail = (tail + 1) % stamps.length;
     while (now - stamps[tail] > SPAN) tail = (tail + 1) % stamps.length;
     if (now - told < 500) return; told = now; const left = Math.ceil((SPAN - (now - since)) / 1000), drawn = (head - tail + stamps.length) % stamps.length - 1;
-    out.textContent = `${n ? n + ' ships' : 'No ships'}\n${left > 0 ? `Measuring, ${left} s left` : `${Math.round(drawn * 1000 / (now - stamps[tail]))} frames a second`}\nResolution ${Math.round(host.resolution * 100)}%${on ? '' : '\nTap to close'}`;
+    out.textContent = [n ? tr('{0} ships', n) : tr('No ships'), left > 0 ? tr('Measuring, {0} s left', left) : tr('{0} frames a second', Math.round(drawn * 1000 / (now - stamps[tail]))), tr('Resolution {0}%', Math.round(host.resolution * 100)), ...on ? [] : [tr('Tap to close')]].join('\n');
   };
   // four loops round the player, long up the screen when that is where the room is. Isometric looks north-east
   const sail = dt => {

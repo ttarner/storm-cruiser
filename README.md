@@ -12,6 +12,8 @@ To install it as an app with its own icon, use the install button in the address
 
 The game opens on its main menu: **Voyage** is the game, **Free sailing** is the open sea with any boat and any weather. Settings are there and in the pause menu.
 
+It speaks English, German, Spanish, French, Italian and Portuguese. It starts in the language of your device; the box beside Settings changes it. Corrections from native speakers are welcome: each language is one file in `game/lang/`.
+
 ## Controls in free sailing
 
 | Action | Keyboard | Touch or mouse |

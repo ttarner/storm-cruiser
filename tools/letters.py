@@ -6,6 +6,7 @@
 A letter is a list of pen lines, y down, 0 on the line the letters stand on, small letters 500 high. An icon is drawn in a box of 24 by 24."""
 import base64, io, json, math, os, random, re, sys
 from shapely.geometry import Polygon, MultiPolygon
+from shapely.affinity import translate
 from shapely.ops import unary_union
 from svgelements import Path, Move, Line, Close
 
@@ -34,11 +35,16 @@ LETTERS = {
  '7': 'M66-610 390-640C270-440 200-240 180 0', '8': 'M230-340C60-380 60-630 230-640 400-630 400-380 230-340 30-310 30-10 230 2 430-10 430-310 230-340',
  '9': 'M376-420C340-270 90-270 86-440 84-650 380-660 384-420 384-200 290-40 130 10',
  '.': 'M66-34 96 2', ',': 'M66-34 92-6 40 90', "'": 'M90-700 66-600', ':': 'M66-34 96 2M66-390 96-354', '-': 'M60-236 240-256', '?': 'M70-560C120-660 330-660 320-510 310-400 200-370 196-210M182-34 212 2', '!': 'M96-700 90-210M70-34 100 2',
+ '¿': 'M330 100C280 200 70 200 80 50 90-60 200-90 204-250M218-426 188-462', '¡': 'M90 180 96-240M80-426 110-462', 'ß': 'M96-10V-520C100-700 330-690 320-560 316-460 220-440 220-380 230-310 390-290 370-130 350 20 220 10 180-40',
 }
+# marks over small letters, centred on 0; over capitals they are lifted. A letter with a mark is the letter and the mark drawn together
+MARKS = {'\u0300': 'M-90-700 40-590', '\u0301': 'M90-720-30-590', '\u0302': 'M-110-590 0-710 110-590', '\u0308': 'M-100-660-70-630M80-660 110-630', '\u0303': 'M-130-600C-80-720 40-560 130-690', '\u030a': 'M0-760C-90-750-90-620 0-616 90-620 90-750 0-760', '\u0327': 'M20-10-10 70C80 70 70 170-50 150'}
+MARKED = 'àáâãäçèéêëìíîïñòóôõöùúûü'
 BIG = {  # capitals that need a shape of their own; the rest are the small letters, larger
  'a': 'M50-6 236-490 410-10M120-176 330-190M150-470 236-490', 'n': 'M100-10V-480L390-20V-490M50-476 100-480',
  's': 'M372-420C330-520 96-520 88-376 90-230 392-280 388-120 380 20 150 40 40-70M372-420 410-300', 'c': 'M396-380C330-510 70-510 70-236 70 20 310 20 410-90M210-430V-60',
  'g': 'M396-380C330-510 70-510 70-236 70 20 330 20 396-100V-240L250-250M210-430V-60', 'o': 'M250-486C0-470 0-4 250 4 500-4 500-470 250-486M200-420V-70',
+ 'j': 'M110-486 400-500M280-490V-90C280 60 150 80 50-20', 'q': 'M250-486C0-470 0-4 250 4 500-4 500-470 250-486M200-420V-70M290-110 470 60',
  'l': 'M110-500V-20L370-24 400-90', 'b': 'M110-486V-10M40-470 230-486C390-470 370-290 220-270 420-270 410 10 220 4L60-4', 'd': 'M130-470V-20M40-476 220-486C450-470 450-10 220 4L50-4',
  'h': 'M100-500V-10M100-270 390-290M390-500V-60L430-6', 'k': 'M100-500V-10M376-480 124-250M190-300 400-10', 'i': 'M110-500V-10M40-486 180-500M40-4 180-16', 'f': 'M110-490V20M60-486 370-486M110-260 300-276', 't': 'M40-460 400-486M220-470C110-270 110 0 260 2 330 2 370-40 400-90',
  'p': 'M110-486V30M40-470 230-486C420-470 410-220 230-210L130-216', 'r': 'M110-486V-10M40-470 230-486C390-470 380-270 220-260L130-256M230-256 420-4', 'y': 'M66-490 236-250M410-490 236-250V10', 'e': 'M390-400C320-510 80-500 76-236 80 20 310 20 406-90M100-250 330-270',
@@ -94,10 +100,20 @@ def font():
                 if r.is_ccw == (k == 0): pts.reverse()
                 q.moveTo(pts[0]); [q.lineTo(a) for a in pts[1:]]; q.closePath()
         glyphs[name] = q.glyph(); widths[name] = (round(x1 - x0 + side * 2), side)
-    glyphs['.notdef'] = TTGlyphPen(None).glyph(); widths['.notdef'] = (300, 0); glyphs['space'] = TTGlyphPen(None).glyph(); widths['space'] = (210, 0); chars[32] = 'space'
+    glyphs['.notdef'] = TTGlyphPen(None).glyph(); widths['.notdef'] = (300, 0); glyphs['space'] = TTGlyphPen(None).glyph(); widths['space'] = (210, 0); chars[32] = chars[160] = 'space'
     for c, d in LETTERS.items():
         n = 'u%04x' % ord(c); add(n, pen(d, 118, 26, .62, 5), 26); chars[ord(c)] = n
-        if c.isalpha(): n = 'u%04x' % ord(c.upper()); big = (Path(BIG.get(c, d)) * 'scale(1.42)').d(); add(n, pen(big, 146, 24, .62, 7), 30); chars[ord(c.upper())] = n
+        if c.isalpha() and c != 'ß': n = 'u%04x' % ord(c.upper()); big = (Path(BIG.get(c, d)) * 'scale(1.42)').d(); add(n, pen(big, 146, 24, .62, 7), 30); chars[ord(c.upper())] = n
+    from unicodedata import normalize
+    def marked(ps, m, up):
+        x0, x1 = min(p.bounds[0] for p in ps), max(p.bounds[2] for p in ps); q = pen(MARKS[m], 100 if up else 92, 26, .62, 5); dx, dy = (x0 + x1) / 2, 0 if m == '\u0327' else min(0, min(p.bounds[1] for p in ps) - max(p.bounds[3] for p in q) - 46)
+        g = unary_union([*ps, *(translate(p, dx, dy) for p in q)]); return list(g.geoms) if isinstance(g, MultiPolygon) else [g]
+    for c in MARKED:
+        l, m = normalize('NFD', c); d = LETTERS[l] if l != 'i' else LETTERS['i'][:LETTERS['i'].index('M', 1)]; n = 'u%04x' % ord(c); add(n, marked(pen(d, 118, 26, .62, 5), m, False), 26); chars[ord(c)] = n
+        n = 'u%04x' % ord(c.upper()); add(n, marked(pen((Path(BIG.get(l, LETTERS[l])) * 'scale(1.42)').d(), 146, 24, .62, 7), m, True), 30); chars[ord(c.upper())] = n
+    for c, (a1, a2) in {'\u0153': 'oe', '\u0152': 'OE'}.items():
+        big = a1 == 'O'; draw = lambda l: pen((Path(BIG[l.lower()]) * 'scale(1.42)').d(), 146, 24, .62, 7) if big else pen(LETTERS[l], 118, 26, .62, 5); A, B = draw(a1), draw(a2); dx = max(p.bounds[2] for p in A) - min(p.bounds[0] for p in B) - 70
+        g = unary_union([*A, *(translate(p, dx, 0) for p in B)]); n = 'u%04x' % ord(c); add(n, list(g.geoms) if isinstance(g, MultiPolygon) else [g], 26); chars[ord(c)] = n
     chars[0x2019] = chars[39]
     b = FontBuilder(1000, isTTF=True); b.setupGlyphOrder(list(glyphs)); b.setupCharacterMap(chars); b.setupGlyf(glyphs); b.setupHorizontalMetrics(widths); b.setupHorizontalHeader(ascent=820, descent=-240)
     b.setupNameTable({'familyName': 'Storm Log', 'styleName': 'Regular'}); b.setupOS2(sTypoAscender=820, sTypoDescender=-240, sTypoLineGap=0, usWinAscent=900, usWinDescent=300, sxHeight=500, sCapHeight=720); b.setupPost(keepGlyphNames=False)
@@ -106,13 +122,15 @@ def chart(): return {k: svg(pen(v, 3.2, .9, .7, .15)) for k, v in json.load(open
 def icons(): return {k: svg(pen(v, 3, .9, .7, .12)) for k, v in ICONS.items()}
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['has']:                                              # every character our font can draw, for tools/tongues.js
+        from fontTools.ttLib import TTFont; print(''.join(chr(c) for c in TTFont(io.BytesIO(font())).getBestCmap() if c > 32 and c != 160)); sys.exit()
     F, I = font(), icons(); uri = 'data:font/woff2;base64,' + base64.b64encode(F).decode()
     # Alegreya Sans, for everything read as a sentence: a plain face drawn with a broad pen too. Only the characters the game uses, inside the page, so it is there without a network. Made by tools/fonts/make.py
     face = lambda f, w, s: f'@font-face{{font-family:"Alegreya Sans";font-weight:{w};font-style:{s};src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(HERE, "fonts", f), "rb").read()).decode()}) format("woff2")}}'
     plain = face('log-400-normal.woff2', 400, 'normal') + face('log-700-normal.woff2', 700, 'normal') + face('log-400-italic.woff2', 400, 'italic')
     if sys.argv[1:] == ['sheet']:
         os.makedirs(os.path.join(HERE, 'out'), exist_ok=True); face = f'<style>@font-face{{font-family:SL;src:url({uri})}}body{{margin:24px;background:#d8c59b;color:#2a1e17;font:30px SL;width:900px}}svg{{fill:currentColor;margin:4px}}div{{margin:8px 0}}</style>'
-        t = ''.join(f'<div style="font-size:{s}px">{x}</div>' for s, x in [(110, 'Storm Cruiser'), (56, 'The ghost ship is sunk'), (40, 'Paused Settings Voyage Free sailing'), (30, 'Level 12 Your ship is lost'), (24, 'Floating market. Cursed island: replace which skill?'), (30, 'abcdefghijklmnopqrstuvwxyz 0123456789'), (30, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')])
+        t = ''.join(f'<div style="font-size:{s}px">{x}</div>' for s, x in [(110, 'Storm Cruiser'), (56, 'The ghost ship is sunk'), (40, 'Paused Settings Voyage Free sailing'), (30, 'Journal Jarcia Quale Qual Level 12 Your ship is lost'), (24, 'Floating market. Cursed island: replace which skill?'), (30, 'abcdefghijklmnopqrstuvwxyz 0123456789'), (30, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), (44, 'Città però più Réglages île Où œuvre'), (44, 'Zurück Größe Schließen Übungen Äste Öl'), (44, '¿Qué? ¡Señal! Atrás Configurações Ação Útil'), (30, 'àáâãäçèéêëìíîïñòóôõöùúûüß ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜ')])
         for s in (64, 28, 19): t += '<div>' + ''.join(f'<svg width={s} height={s} viewBox="0 0 24 24"><path d="{d}"/></svg>' for d in I.values()) + '</div>'
         t += '<div>' + ''.join(f'<svg width=200 height=140 viewBox="0 0 120 84"><path d="{d}"/></svg>' for d in chart().values()) + '</div>'
         open(os.path.join(HERE, 'out', 'letters.html'), 'w').write(face + t); print(len(F), 'bytes of font,', sum(map(len, I.values())), 'of icons')

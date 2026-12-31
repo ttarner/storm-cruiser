@@ -115,6 +115,7 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Page title, description, app icon | The sail with the count, going into the storm | Sweep 2, icon not looked at again | ours |
 | End of the route | A chain of mooring buoys: four lanterns burning, the fifth dark | Sweep 2 | ours |
 | Everything heard | Wood, iron and breath are theirs, glass and water ours, paper and pen the log's; four strokes and a fifth | #64 | made to this; to be judged by ear |
+| Languages | The code of the language in our letters, in the frame of a button; accents drawn with the same pen | Languages | ours |
 | README | What the game is, before how it is made | Sweep 1 | ours |
 
 ## Kept on purpose

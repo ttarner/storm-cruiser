@@ -43,7 +43,13 @@ Shards, harbour, unlocks, saving, the motor ship as a second playable ship with 
 
 **Goal: a stranger recognises the game from one picture.**
 
-The cursed log interface, ship and enemy models, the storm's wall of cloud, spell effects, warnings, storm sound, first music. One painted style (Agreed). Built; the sound still has to be judged by ear, and the look on a phone.
+The cursed log interface, ship and enemy models, the storm's wall of cloud, spell effects, warnings, storm sound, first music. One painted style (Agreed). Built, and approved by ear and on a phone.
+
+## Before M5. Languages
+
+**Goal: a player reads the game in their own language.**
+
+English, German, Spanish, French, Italian and Portuguese (Brazil), chosen on the main menu or taken from the device. Built. Each of the five translations still needs a reading by somebody who grew up with it. A language in another script needs letters of our own first.
 
 ## M5. The whole sea
 
@@ -55,7 +61,7 @@ Rammer, predator pack and sea serpent; tide witch, leviathan and the storm; the 
 
 **Goal: a stranger can play it, understand it and help build it.**
 
-Teaching the first voyage without a wall of text, balance from real players, accessibility, languages, credits, contributor guide, store and trade mark check of the name.
+Teaching the first voyage without a wall of text, balance from real players, accessibility, credits, contributor guide, store and trade mark check of the name.
 
 ## Order of the first tickets
 
