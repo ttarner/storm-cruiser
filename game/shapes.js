@@ -55,11 +55,11 @@ export function longboat(T) {
     if (rnd(c * 7 + r * 13) > .93 && r > 1 || r === rows - 1 && c % 3 === 1) continue;                                                                             // holes and missing strips
     const k = .75 + .35 * rnd(c + r * 11), red = Math.floor(c / 2) % 2 ? [.10 * k, .010 * k, .016 * k, .05] : [.36 * k, .014 * k, .014 * k, .16], q = [S(c, r), S(c + 1, r), S(c + 1, r + 1), S(c, r + 1)]; if (r === rows - 1) { const m = lerp(q[2], q[3], .3 + .4 * rnd(c)); m[1] -= .35; f.push([red, q[0], q[1], m]); } else f.push([red, ...q]);
   }
-  // on the sail a count, daubed in fives: the ships this one has helped to sink. Three, five or seven, by the boat's number, see pick in fleet.js. Every stroke is short pieces laid on the cloth, a hand in front of it
+  // on the sail a count, daubed in fives: the ships this one has helped to sink. Three, five or six, by the boat's number, see pick in fleet.js. Every stroke is short pieces laid on the cloth, a hand in front of it
   const on = (z, y) => { const u = (z / 4.5 + .5) * cols, c = Math.min(cols - 1, Math.max(0, Math.floor(u))), e = r => lerp(S(c, r), S(c + 1, r), u - c), top = e(0)[1], v = (top - y) / (top - e(rows)[1]) * rows, r = Math.min(rows - 1, Math.max(0, Math.floor(v))), p = lerp(e(r), e(r + 1), v - r); return [p[0] + .15, y, z]; };
   const daub = (pick, z, y, Z, Y, w, n = 5) => { const l = Math.hypot(Z - z, Y - y), a = (Y - y) / l, b = -(Z - z) / l, at = (i, s) => { const t = i / n, k = w * (1 - .3 * t + .22 * (rnd(z * 9 + i * 2 + s) - .5)) * s; return on(mix(z, Z, t) + a * k, mix(y, Y, t) + b * k); }; for (let i = 0; i < n; i++) f.push([[.72, .64, .47, .30, pick], at(i, -1), at(i, 1), at(i + 1, 1), at(i + 1, -1)]); };
-  for (const [pick, w, all] of [[1, .22, [-1.1, 0, 1.1]], [2, .19, [-1.25, -.42, .42, 1.25]], [3, .14, [1.75, 1.22, .69, .16, -.95, -1.6]]]) all.forEach((z, i) => daub(pick, z - .06, 4.95 + .12 * (i % 2), z + .08, 3.15 - .16 * rnd(i + pick), w));
-  daub(2, -2.05, 3.45, 2.05, 4.65, .19, 6); daub(3, 2.15, 3.5, -.3, 4.65, .14, 6);
+  for (const [pick, w, all] of [[1, .22, [-1.1, 0, 1.1]], [2, .19, [-1.25, -.42, .42, 1.25]], [3, .17, [1.8, 1.05, .3, -.45, -1.7]]]) all.forEach((z, i) => daub(pick, z - .06, 4.95 + .12 * (i % 2), z + .08, 3.15 - .16 * rnd(i + pick), w));
+  daub(2, -2.05, 3.45, 2.05, 4.65, .19, 6); daub(3, 2.15, 3.5, -.9, 4.65, .17, 6);
   return facets(T, f);
 }
 

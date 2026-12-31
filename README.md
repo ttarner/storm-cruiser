@@ -22,7 +22,7 @@ The game opens on its main menu: **Voyage** is the game, **Free sailing** is the
 | Next boat | B | Boat button |
 | Next weather | G | Weather button |
 | Trim the sail yourself, on or off | T | Settings, Sailing |
-| Sound on or off | N | Settings, General |
+| Sound on or off | N | Settings, Sound |
 | Enlarge the chart | M | Tap the chart |
 | Pause menu | P or Esc | Pause button |
 | Hide the interface | H | Pause menu |

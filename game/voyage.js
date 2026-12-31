@@ -12,7 +12,7 @@ const WEATHER = 'Trade wind', GUST = 17, MOST = 12, SAILS = 4;             // a 
 export function createVoyage(host, ui, harbour) {
   const { T, K, camera, magic, wind, aim } = host, QA = window.__qa || {}, root = document.documentElement;
   const scene = createScene(host), screen = createScreen(ui, { again: () => begin(), leave: () => leave(), dock: () => { leave(); host.dock?.(); }, nth: () => harbour.nth, end: run => tale ||= harbour.bank(run), pause: () => host.pause() });
-  const act = { x: 0, z: 0, h: 0, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null }, points = [], v = new T.Vector3();
+  const act = { x: 0, z: 0, h: 0, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null }, points = Object.assign([], { ships: [] }), v = new T.Vector3();
   const slope = Math.asin(1 / Math.sqrt(3)), sin = Math.sin(slope), cos = Math.cos(slope);                                      // as in the isometric view, but looking along the lane
   const read = { knots: 0, wind: 0, from: '', turn: 0 };                      // speed over the ground and the wind where she is, as in free sailing
   let on = false, run = null, route = ROUTE, raising = 0, tries = 0, seaTo = 0, helm = 0, rnd = null, acc = 0, over = 0, first = 0, last = 0, drawn = 0, took = 0, most = 0, told = '', tale = null, light = false, cx = 0, cz = 0, saved = null;
@@ -62,6 +62,7 @@ export function createVoyage(host, ui, harbour) {
     for (const i of route.islands) if (i.kind === 'merchant') { const dx = K.x - i.x, dz = K.z - i.z, d = Math.hypot(dx, dz) || 1; if (d < DOCK) { K.x = i.x + dx / d * DOCK; K.z = i.z + dz / d * DOCK; } }
   }
   // arrows: the islands still ahead, and the ghost ship
+  function hull(n, x, z, r) { const s = points.ships[n] ||= { x: 0, y: 0, r: 0 }, w = innerWidth; v.set(x + r, 3, z).project(camera); const e = v.x; v.set(x, 3, z).project(camera); s.x = (v.x + 1) / 2 * w; s.y = (1 - v.y) / 2 * w / camera.aspect; s.r = Math.abs(e - v.x) / 2 * w; }
   function aims() {
     const w = innerWidth, h = w / camera.aspect; let n = 0;
     const put = (id, kind, x, z, ring) => {
@@ -72,7 +73,8 @@ export function createVoyage(host, ui, harbour) {
     const busy = run.islands.some(i => i.stay > 0 && !i.done);                                                                  // inside a ring the view leans over, and another arrow would lie on the ship
     for (let i = 0; i < run.islands.length && !busy; i++) { const o = route.islands[i], ahead = K.z - o.z; if (!run.islands[i].done && !run.boss && ahead < SEEN && ahead > -o.ring) put(o.id, o.kind, o.x, o.z, o.ring); }
     if (run.boss) for (const f of run.foes) if (f.kind === 'ghost') put('ghost', 'skull', f.x, f.z, 8);
-    points.length = n;
+    points.length = n; let m = 0;                                                                                                  // and the ships no arrow may cover
+    hull(m++, K.x, K.z, 5); if (run.phantom.left > 0 || run.phantom.ram > 0) hull(m++, run.phantom.x, run.phantom.z, 6); for (const f of run.foes) if (f.kind === 'galleon') hull(m++, f.x, f.z, 9); points.ships.length = m;
   }
   function frame(dt, now) {
     if (raising) return;

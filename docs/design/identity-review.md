@@ -92,25 +92,26 @@ Each thing the player meets, what it is in this world, and its last look review.
 
 | What | The thing it is | Last review | Result |
 | --- | --- | --- | --- |
-| Main menu | The log lying open over the live sea | Sweep 1 | ours |
-| Harbour, chart | A chart being drawn: one coast, inked where something is yours | Sweep 1 | ours |
-| Harbour, pages | A bill from the harbour | Sweep 1 | ours |
-| Level up, trade, curse | Today's entry, not yet decided | Sweep 1 | ours |
-| End of a voyage | The last page, with her real track, wet if the ship sank | Sweep 1 | ours |
-| Pause | The same page of the log | Sweep 1 | ours |
-| Settings | A page of the log | Sweep 1 | ours |
-| Instruments in a voyage | Brass at the helm; the hull in section takes in water | Sweep 1 | ours |
-| Helm, skills, dodge | A ship's wheel with a king spoke, and brass buttons | Sweep 1 | ours |
+| Main menu | The log lying open over the live sea | Sweep 2 | ours |
+| Harbour, chart | A chart being drawn: one coast, inked where something is yours | Sweep 2 | ours |
+| Harbour, pages | A bill from the harbour | Sweep 2 | ours |
+| Level up, trade, curse | Today's entry, not yet decided | Sweep 2 | ours |
+| End of a voyage | The last page, with her real track, wet if the ship sank | Sweep 2 | ours |
+| Pause | The same page of the log | Sweep 2 | ours |
+| Settings | A page of the log | Sweep 2 | ours |
+| Instruments in a voyage | Brass at the helm; the hull in section takes in water | Sweep 2 | ours |
+| Helm, skills, dodge | A ship's wheel with a king spoke, and brass buttons | Sweep 2 | ours |
 | Free sailing | The same brass, and a chart | Sweep 1 | ours |
 | Curtain while a route rises | The log turned to a new page, one stroke for each voyage | Sweep 1 | ours |
-| Icons and letters | One broad pen | Sweep 1 | ours |
+| Icons and letters | One broad pen | Sweep 2 | ours |
 | Type | Storm Log for names, Alegreya Sans for sentences, seven sizes | Sweep 1 | ours |
-| Sea, storm, sky | Oil painting, dark | Sweep 1 | sea ours; the storm's front is due |
-| Ships, enemies, islands | Ships the storm has taken, and one it has not | Sweep 1 | ours |
-| Skill effects and warnings | Green is ours, red is theirs | Sweep 1 | shots ours; whirlpool, phantom ship and lighthouse are due |
+| Sea, storm, sky | Oil painting, dark; the storm's front is weather with embers under it | Sweep 2 | ours |
+| Ships, enemies, islands | Ships the storm has taken, and one it has not; each sail carries its own count | Sweep 2 | ours |
+| Skill effects and warnings | Green and round is ours, red and pointed is theirs; the whirlpool opens on ships already lost | Sweep 2 | ours |
 | Words in the game | The log's plain hand | Sweep 1 | ours |
 | Log lines | The ship's log: it records, and one fact is wrong | Sweep 1 | ours |
-| Page title, description, app icon | The sail with the count, going into the storm | Sweep 1 | ours |
+| Page title, description, app icon | The sail with the count, going into the storm | Sweep 2, icon not looked at again | ours |
+| End of the route | A chain of mooring buoys: four lanterns burning, the fifth dark | Sweep 2 | made to this; second look due |
 | Everything heard | Wood, iron and breath are theirs, glass and water ours, paper and pen the log's; four strokes and a fifth | #64 | made to this; to be judged by ear |
 | README | What the game is, before how it is made | Sweep 1 | ours |
 
@@ -125,5 +126,7 @@ Each thing the player meets, what it is in this world, and its last look review.
 ## History
 
 What each sweep found and what was done about it, newest first.
+
+**Sweep 2, end of Milestone 4.** Two rounds on the skill effects and the storm's front. Round 1 found five: a whirlpool like a galaxy symbol, a geyser's ring cut off, a glowing hoop round the lighthouse, a phantom ship like frosted glass, a count on the sails that read as letters. All were remade. The sweep then found four small ones: a settings tab called General that held only sound, a tornado as the whirlpool's icon, a count of seven that ran together on wide screens, edge markers lying over ships. All changed. New tells: an evenly spaced spiral as a spell, an upright glowing ring for "something good happened", a ghost as one flat tint of see-through mint, speed lines, a tab called General.
 
 **Sweep 1, before Milestone 3 went live.** 18 findings in everything built so far. The heaviest: a clean white motor yacht behind the menu, level up as three cards, parchment without a reason, log lines as wit. All changed, except the edge of the storm's front, which has its own ticket. A second look found seven more, five of them in the type: figures of uneven height, prices too faint to read, text squeezed into a narrow column. New tells: the same stain at the same place on every sheet, paper torn on all four sides, a round health ring with a level badge on its corner, a dashed line to an X, a plain statement followed by a short twist, loading texts about the engine.
