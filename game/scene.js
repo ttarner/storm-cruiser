@@ -45,7 +45,7 @@ const MORE = {
   fog: `
     let r = length(p.xz)/33.0; let n = fxCloud(p.xz*0.10+vec2f(t*0.35, -t*0.2)); let m = fxCloud(p.xz*0.23-vec2f(t*0.3, t*0.12)+n*1.5); let a = smoothstep(0.12, 0.60, r)*smoothstep(1.0, 0.74, r+(n-0.5)*0.30)*(0.35+0.75*m); let rim = smoothstep(0.25, 0.05, abs(r+(n-0.5)*0.30-0.86));
     return vec4f(mix(vec3f(0.16,0.24,0.23), vec3f(0.44,0.60,0.55), m)*a+vec3f(0.05,0.55,0.30)*rim*0.28, clamp(a, 0.0, 0.86))*B.z;`,
-  // the cursed wind in her sails: long streaks that overtake the ship
+  // the cursed wind in her sails: torn spray that overtakes the ship
   gustline: `
     let q = vec2f(p.x*0.16-t*2.6, p.z*0.62+0.5*sin(p.x*0.21-t*1.7)); let n = fxCloud(q); let m = fxCloud(q*2.3+vec2f(-t*1.9, 4.0)); let s = smoothstep(0.56, 0.74, n*0.72+m*0.34);
     let fade = smoothstep(17.0, 7.0, abs(p.x))*smoothstep(8.5, 3.5, abs(p.z))*smoothstep(1.6, 3.4, length(p.xz*vec2f(0.45, 1.0))); return vec4f(mix(vec3f(0.05,0.42,0.26), vec3f(0.42,0.95,0.66), m)*s, s*0.55)*fade*B.z;`,
