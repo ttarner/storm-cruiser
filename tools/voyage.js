@@ -1,6 +1,7 @@
 // The voyage with the real boat on the real sea, in the page. One test per run, about a minute each.
 //   node tools/voyage.js start      two thumbs and a third finger, keys, camera, the dodge
 //   node tools/voyage.js again      Again ten times, each on a new route and with nothing left over
+//   node tools/voyage.js keyboard   from the menu to the next voyage without a pointer
 //   node tools/voyage.js pause      a pause, a hidden tab and an open choice change nothing
 //   node tools/voyage.js leave      every craft and setting comes back
 //   node tools/voyage.js resume     a voyage put aside goes on after closing the game, in the ship the harbour chose, and its end reaches the harbour
@@ -70,6 +71,15 @@ const tests = {
       const z = await p.evaluate(() => __qa.K.z); await frames(p, 6); if (await p.evaluate(z => z - __qa.K.z < 1, z)) left ||= 'does not sail';
     }
     check(worst < 12000, `ten times in a row, each on a new route; at worst ${(worst / 1000).toFixed(1)} s, most of it land drawn in software, so it says nothing about a phone`); check(!left, 'nothing left over from the last voyage ' + left); check(await p.evaluate(() => document.querySelectorAll('#vs').length === 1), 'one screen'); return g;
+  },
+  async keyboard() {
+    const g = await boot(), p = g.p, until = (f, t) => p.waitForFunction(f, null, { timeout: 25000, polling: 50 }).then(() => check(true, t), () => check(false, t));
+    const press = async (re, what) => { let t = ''; for (let i = 0; i < 30 && !re.test(t); i++) { t = await p.evaluate(() => { const e = document.activeElement; return e.matches('button') ? (e.ariaLabel || e.textContent).trim() : ''; }); if (!re.test(t)) await p.keyboard.press('Tab'); } check(re.test(t), `Tab finds ${what}`); await p.keyboard.press('Enter'); };
+    await p.evaluate(() => __qa.home()); await p.waitForTimeout(800); await press(/^Voyage/, 'the voyage'); await until(() => __qa.voyage?.()?.run?.phase === 'sailing', 'Enter starts it'); await frames(p, 2);
+    await p.keyboard.press('Escape'); await until(() => document.getElementById('on').checkVisibility(), 'Esc pauses'); await press(/^Continue/, 'Continue'); await until(() => !document.getElementById('on').checkVisibility(), 'Enter sails on'); await frames(p, 2);
+    await p.evaluate(() => { __qa.voyage().run.due = 1; }); await until(() => document.querySelector('#vs .choice') && __qa.voyage().run.phase === 'choosing', 'a level lays out its cards'); await p.waitForTimeout(800);
+    await press(/./, 'a card'); await until(() => __qa.voyage().run.phase === 'sailing' && !document.querySelector('#vs .choice') && Object.keys(__qa.voyage().run.up).length + __qa.voyage().run.spells.filter(Boolean).length > 1, 'Enter takes it'); await frames(p, 2);
+    await p.evaluate(() => { __qa.voyage().run.hull = .01; __qa.voyage().run.storm = 900; }); await until(() => document.querySelector('#vs .end'), 'the storm takes her'); await p.waitForTimeout(2500); await press(/^Again/, 'Again'); await until(() => __qa.voyage?.()?.run?.phase === 'sailing' && __qa.voyage().run.hull > 50, 'Enter sails again'); return g;
   },
   async pause() {
     const g = await boot(), p = g.p; await go(p); await frames(p, 10); const all = () => p.evaluate(() => JSON.stringify([__qa.voyage().run, __qa.K.x, __qa.K.z, __qa.K.h]));
