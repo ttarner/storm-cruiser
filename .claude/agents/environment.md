@@ -53,7 +53,7 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 - **`tools/physics.js` runs the page's own `sail()`** by cutting it out between `const FEEL =` and `const drive = dt`, with stand-ins for `K`, `rig`, the wind, `groundAt`, `QA` and `T.MathUtils`. That stretch also holds `magic`. If `sail()` starts using something new, add it there.
 - **Uniform layouts:** `dSea`, `brush` and `skyData` are filled by index and must match the structs in WGSL.
 - **One art style, painted**, by the WGSL in `wgsl-paint`: `mood()` gives every colour for day, dusk, dawn, gale and thunderstorm, `paintSky` the sky, haze and reflections, `paintLit` the light on solid things. The uniform `ink` feeds it: `ink.x` 2 to 2.5 as the sun nears the horizon, light level, low sun, storm. Sea, sky, land, plants, haze, boats and `fleetColor` in `game/fleet.js` all use it, and `wgsl-brush` turns the finished picture into dabs. Check any change to colour or light in all five moods. When a shader function that `game/fleet.js` calls changes its arguments, raise the version in `sw.js`, so that offline copies match.
-- **Sound** reads wind, wave height, rain, speed, throttle and sail luffing in `listen()`. If you change what those mean, change it too.
+- **Sound** is made in `game/sound.js`, see `docs/design/audio.md`. It reads wind, wave height, rain, speed, throttle and sail luffing in `listen()`. If you change what those mean, change it too.
 - **A new craft** touches: `CRAFTS`, `#crafts`, `recraft`, `boatPts`, `FEEL` or `drive`, grounding depths and the buoy collision, `U.cr` and its branches in `wgsl-frag`, camera distances, the wake `brush`, spray, and sound.
 
 ## Traps already met

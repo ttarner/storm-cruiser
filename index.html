@@ -206,7 +206,7 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
     <div id="tabs" role="tablist" aria-label="Settings"><button id="t-snd" type="button" role="tab" aria-controls="p-snd" aria-selected="true">General</button><button id="t-gfx" type="button" role="tab" aria-controls="p-gfx" aria-selected="false" tabindex="-1">Graphics</button><button id="t-boat" type="button" role="tab" aria-controls="p-boat" aria-selected="false" tabindex="-1">Sailing</button><button id="t-keys" type="button" role="tab" aria-controls="p-keys" aria-selected="false" tabindex="-1">Keys</button></div>
     <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="sailset"><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
       <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
-    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd"><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
+    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd"><label class="row" for="sndon">Sound<input type="checkbox" id="sndon" checked></label><label class="row" for="vol">Volume<output id="vol-out" for="vol"></output><input type="range" id="vol" min="0" max="100" step="5"></label><label class="row" for="v-sea">Sea and weather<output id="o-sea" for="v-sea"></output><input type="range" id="v-sea" min="0" max="100" step="5"></label><label class="row" for="v-fx">Ship and fight<output id="o-fx" for="v-fx"></output><input type="range" id="v-fx" min="0" max="100" step="5"></label><label class="row" for="v-music">Music<output id="o-music" for="v-music"></output><input type="range" id="v-music" min="0" max="100" step="5"></label>
       <div class="act"><button id="install" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
     <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><div id="trialbox"><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
@@ -1143,64 +1143,8 @@ const windStep = (w, S, d, rnd = Math.random) => {
 
 const wind = newWind(S.from);
 
-/* ---------- sound: every layer is made here from filtered noise and a few oscillators, no recordings ---------- */
-const makeSound = (cx, master) => {
-  // less boom and more detail, so it holds up on phone speakers, then two stages that keep loud moments from clipping
-  const stage = (th, ra, at, re, to) => { const c = cx.createDynamicsCompressor(); c.threshold.value = th; c.ratio.value = ra; c.attack.value = at; c.release.value = re; c.knee.value = 4; c.connect(to); return c; }, shelf = (type, f, v, to) => { const b = cx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = v; b.connect(to); return b; };
-  const trim = cx.createGain(); trim.gain.value = .62; trim.connect(master); const out = shelf('lowshelf', 190, -7, shelf('highshelf', 1400, 6, stage(-16, 4, .006, .25, stage(-5, 20, .001, .12, trim))));
-  const R = cx.sampleRate, clamp = v => Math.max(0, Math.min(1, v)), ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-  const buf = (sec, f, ch = 2) => { const b = cx.createBuffer(ch, sec * R | 0, R); for (let c = 0; c < ch; c++) f(b.getChannelData(c)); return b; };
-  const seamless = (d, n = R * .4 | 0) => { const m = d.length - n; for (let i = 0; i < n; i++) { const k = i / n; d[i] = d[i] * Math.sqrt(k) + d[m + i] * Math.sqrt(1 - k); } };
-  const white = buf(5.3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }), brown = buf(9.4, d => { let v = 0; for (let i = 0; i < d.length; i++) { v = v * .996 + (Math.random() * 2 - 1) * .09; d[i] = v; } seamless(d); });
-  const drops = buf(3.7, d => { for (let n = 0; n < 420; n++) { const at = Math.random() * (d.length - 2600) | 0, f = (700 + Math.random() ** 2 * 4200) * 6.283 / R, a = .05 + Math.random() ** 5 * .8, q = 45 + Math.random() * 200; for (let i = 0; i < 2400; i++) d[at + i] += Math.sin(i * f * (1 + i * 6e-5)) * a * Math.exp(-i / q); } });
-  const G = (v = 0, to = out) => { const g = cx.createGain(); g.gain.value = v; g.connect(to); return g; }, F = (type, f, q, to) => { const n = cx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
-  const loop = (b, to, rate = 1, end = 0) => { const n = cx.createBufferSource(); n.buffer = b; n.loop = true; if (end) n.loopEnd = b.duration - end; n.playbackRate.value = rate; n.connect(to); n.start(0, Math.random() * 2); return n; };
-  const wob = (f, depth, p) => { const o = cx.createOscillator(), g = cx.createGain(); o.frequency.value = f; g.gain.value = depth; o.connect(g).connect(p); o.start(); return g; };
-  // sea: a low body that heaves, and the hiss of breaking crests over it
-  const sea = G(), seaM = G(.7, sea); wob(.11, .22, seaM.gain); wob(.173, .16, seaM.gain); const seaF = F('lowpass', 420, .4, seaM); loop(brown, seaF, 1, .4);
-  const hiss = G(), hissM = G(.5, hiss); wob(.137, .28, hissM.gain); wob(.23, .2, hissM.gain); const hissF = F('bandpass', 1500, .45, hissM); loop(white, hissF, .8);
-  // surf rolling up a beach close by
-  const surfP = cx.createStereoPanner(); surfP.connect(out); const surf = G(0, surfP), surfM = G(.42, surf); wob(.16, .4, surfM.gain); loop(white, F('lowpass', 2600, .3, F('highpass', 180, .3, surfM)), .7); loop(brown, F('lowpass', 300, .5, G(1.4, surfM)), 1.2, .4);
-  // wind in the ears, and a thin whistle in the rigging
-  const air = G(), airM = G(.75, air); wob(.31, .16, airM.gain); wob(.083, .2, airM.gain); const airF = F('bandpass', 380, .7, airM); wob(.19, 70, airF.frequency); loop(white, airF, .6);
-  const rig = G(), rigF = F('bandpass', 760, 16, rig), rigG = F('bandpass', 1130, 20, rig); wob(.27, 90, rigF.frequency); wob(.21, 120, rigG.frequency); { const n = loop(white, rigF, .9); n.connect(rigG); }
-  const rain = G(); loop(white, F('highpass', 2400, .3, F('lowpass', 8200, .3, G(.34, rain)))); const patter = G(); loop(drops, F('lowpass', 5200, .4, patter)); loop(drops, F('lowpass', 3000, .4, patter), .71);
-  // water along the hull, sharper as it gets faster
-  const rush = G(), rushF = F('bandpass', 700, .5, rush); loop(white, rushF, .9); const gurgle = G(), gurM = G(.5, gurgle); wob(2.3, .25, gurM.gain); wob(3.7, .2, gurM.gain); loop(brown, F('bandpass', 420, 1.6, gurM), 1.7, .4);
-  // diesel: firing pulses through an exhaust, with a rough half-order beat
-  const eng = G(), engF = F('lowpass', 260, .8, eng), body = F('peaking', 105, 1.4, engF); body.gain.value = 9; const shape = cx.createWaveShaper(); shape.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6)); shape.connect(body);
-  const fire = cx.createOscillator(), half = cx.createOscillator(), off = cx.createOscillator(); fire.type = 'sawtooth'; half.type = 'triangle'; off.type = 'sine'; fire.connect(G(.55, shape)); half.connect(G(.4, shape)); off.connect(G(.3, shape)); const puff = G(0, body), puffD = cx.createGain(); puffD.gain.value = .9; fire.connect(puffD).connect(puff.gain); loop(brown, puff, 2.2, .4); for (const o of [fire, half, off]) { o.frequency.value = 25; o.start(); }
-  // sail shaking when the wind is not filling it
-  const flap = G(), flapM = G(0, flap), beat = cx.createOscillator(), beatD = cx.createGain(), shut = cx.createWaveShaper(); beat.type = 'triangle'; beat.frequency.value = 9; shut.curve = Float32Array.from({ length: 129 }, (_, i) => Math.max(0, i / 64 - 1) ** 5); beat.connect(shut).connect(beatD).connect(flapM.gain); beatD.gain.value = 1.6; beat.start(); wob(1.7, 2.6, beat.frequency); loop(white, F('lowpass', 1500, .5, F('highpass', 130, .5, flapM)), .7); loop(brown, F('lowpass', 260, .7, flapM), 2, .4);
-  const hit = (b, type, f, q, v, a, d, pan = 0, at = cx.currentTime, rate = 1) => {
-    const n = cx.createBufferSource(), g = cx.createGain(), p = cx.createStereoPanner(), fl = F(type, f, q, g); n.buffer = b; n.playbackRate.value = rate; p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(fl); g.connect(p).connect(out); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(1e-4, at); g.gain.exponentialRampToValueAtTime(Math.max(2e-4, v), at + a); g.gain.exponentialRampToValueAtTime(1e-4, at + a + d); n.start(at, Math.random() * 2); n.stop(at + a + d + .05); return [g, fl];
-  };
-  const set = (g, v, t = .18) => g.setTargetAtTime(v, cx.currentTime, t);
-  return {
-    // w wind at the boat, hs wave height, u speed, thr throttle 0..1, luff 0..1, shore 0..1
-    update: o => {
-      const rough = ss(.3, 4.5, o.hs), sail = o.craft !== 'cruiser', near = o.deck ? 1 : .72;
-      set(sea.gain, .10 + .62 * rough, .6); set(seaF.frequency, 260 + 420 * rough, .6); set(hiss.gain, (.012 + .17 * rough) * (.4 + .6 * Math.min(1.4, o.foam)) , .6); set(hissF.frequency, 1900 - 800 * rough, .6);
-      set(surf.gain, .30 * o.shore ** 1.5 * (.45 + .55 * rough), .5); set(surfP.pan, o.pan * .8, .4);
-      const v = clamp((o.w - 1.5) / 21); set(air.gain, .75 * v ** 1.35 * near, .5); set(airF.frequency, 260 + 520 * v, .5); set(rig.gain, .85 * ss(8, 21, o.w) * (sail ? 1 : .45) * near, .6);
-      set(rain.gain, .34 * o.rain ** .8, .5); set(patter.gain, .20 * o.rain ** .7 * (o.deck ? 1.5 : .7), .5);
-      const sp = Math.abs(o.u); set(rush.gain, (sail ? .13 : .17) * ss(.6, sail ? 8 : 13, sp) * near); set(rushF.frequency, 520 + 95 * sp); set(gurgle.gain, .5 * ss(.2, 2.2, sp) * (1 - .6 * ss(3, 9, sp)) * near);
-      const th = o.craft === 'cruiser' ? clamp(Math.abs(o.thr)) : 0, hz = 21 + 58 * th + sp * .9; set(eng.gain, o.craft === 'cruiser' ? (.050 + .125 * th) * (o.deck ? 1.15 : .85) : 0, .25); for (const [n, k] of [[fire, 1], [half, .5], [off, 1.507]]) set(n.frequency, hz * k, .22); set(engF.frequency, 210 + 620 * th, .25);
-      set(flap.gain, sail ? .95 * o.luff * ss(1.5, 10, o.w) * (o.craft === 'yacht' ? 1 : .8) : 0, .12); set(beat.frequency, (o.craft === 'yacht' ? 5 : 7.5) + .32 * o.w, .3);
-    },
-    slap: (v, big) => { hit(brown, 'lowpass', big ? 170 : 330, .8, Math.min(1.5, .5 + v * 1.6), .012, big ? .42 : .25, 0, undefined, 1.6); hit(white, 'bandpass', 1300, .5, Math.min(.24, .05 + v * .22), .03, .55); },
-    snap: big => { hit(white, 'bandpass', 900, .5, 1.6, .003, .13); hit(brown, 'lowpass', big ? 190 : 300, 1, 3.2, .006, .3, 0, undefined, 1.8); },
-    bell: (v, pan) => { const t = cx.currentTime, p = cx.createStereoPanner(); p.pan.value = pan; p.connect(out); for (const [f, a, d] of [[1, 1, 2.6], [2.02, .55, 1.7], [2.74, .5, 1.2], [4.1, .3, .7], [5.43, .22, .4]]) { const o = cx.createOscillator(), g = cx.createGain(); o.frequency.value = 438 * f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a * .16, t + .003); g.gain.exponentialRampToValueAtTime(1e-5, t + d); o.connect(g).connect(p); o.start(t); o.stop(t + d); } },
-    // the flash is seen first; sound takes about three seconds to cover a kilometre
-    thunder: (km, pan) => {
-      const t = cx.currentTime + km * 2.94, c = Math.exp(-km * 1.1), long = 3.2 + km * 1.7 + Math.random() * 1.5;
-      if (km < 1) { hit(white, 'highpass', 900, .4, 1.9 * c, .004, .13, pan, t); hit(white, 'bandpass', 1300, .4, 2.2 * c, .02, .8, pan, t + .03); }
-      const [g, fl] = hit(brown, 'lowpass', 150 + 1100 * c, .5, 1.6 / (1 + km * .45), .05 + km * .22, long, pan * .7, t, .8); fl.frequency.setTargetAtTime(90, t + .3, .9);
-      for (let i = 0, a = t + .25; i < 6; i++) { a += .22 + Math.random() * long * .2; hit(brown, 'lowpass', 120 + 420 * c * Math.random(), .7, (.5 + Math.random() * .9) / (1 + km * .5) * (1 - i * .12), .06 + Math.random() * .2, .6 + Math.random() * 1.1, pan * .5 + (Math.random() - .5) * .7, a, .9); }
-    },
-  };
-};
-const sound = { on: true, vol: 70, cx: null, bus: null, kit: null, live: false };
+/* ---------- sound: made in game/sound.js, which is fetched at the first touch; here is only what turns it on and off ---------- */
+const sound = { on: true, vol: 70, parts: { sea: 70, fx: 70, music: 70 }, cx: null, bus: null, kit: null };
 
 /* ---------- interface ---------- */
 const root = document.documentElement;
@@ -1305,22 +1249,26 @@ const setCraft = (v, keep = true) => {
 };
 const nextCraft = () => { setCraft(CRAFTS[craft][0]); toast(CRAFTS[craft][1]); }; $('swap').onclick = nextCraft; $('trim').onchange = e => setTrim(e.target.checked);
 // browsers only allow sound after a click, tap or key
-const fade = (t = .25) => { if (sound.bus) sound.bus.gain.setTargetAtTime(sound.on && playing && !document.hidden ? (sound.vol / 100) ** 1.7 * 1.5 : 0, sound.cx.currentTime, t); };
+const fade = (t = .25) => { if (sound.bus) sound.bus.gain.setTargetAtTime(sound.on && !document.hidden ? (sound.vol / 100) ** 1.7 * 1.5 : 0, sound.cx.currentTime, t); };
 const wake = () => {
   if (!sound.on || QA.manual) return;
   try {
-    if (!sound.cx) { const cx = sound.cx = new (window.AudioContext || window.webkitAudioContext)(), bus = cx.createGain(); bus.connect(cx.destination); sound.bus = bus; bus.gain.value = 0; sound.kit = makeSound(cx, sound.bus); }
+    if (!sound.cx) { const cx = sound.cx = new (window.AudioContext || window.webkitAudioContext)(), bus = cx.createGain(); bus.connect(cx.destination); sound.bus = bus; bus.gain.value = 0; import('./game/sound.js').then(m => { sound.kit = m.createSound(cx, bus); sound.kit.volumes(sound.parts); }).catch(e => { sound.on = false; console.warn('sound:', e.message); }); }
     if (sound.cx.state !== 'running' && !document.hidden) sound.cx.resume().then(() => fade(.6), () => {}); else fade();
   } catch { sound.on = false; }
 };
 const setSound = (on, vol = sound.vol, keep = true) => {
   sound.on = on; sound.vol = vol; $('sndon').checked = on; $('vol').value = vol; $('vol').style.setProperty('--p', vol + '%'); $('vol-out').textContent = vol + '%';
-  if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol])); } catch { /* storage blocked */ } wake(); } fade();
+  if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol, sound.parts])); } catch { /* storage blocked */ } wake(); } fade();
 };
 for (const n of ['click', 'pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.cx.state !== 'running') wake(); }, { capture: true, passive: true });
+// brass clicks, pages turn, a tick is drawn with the pen, and what is bought is paid. The choices in a voyage have sounds of their own
+addEventListener('click', e => { const b = e.target.closest?.('button,input,summary'); if (!b || b.type === 'range' || b.closest('#vs') || !sound.on) return; sound.kit?.play(b.matches('.price') ? 'coin' : b.matches('input,.pick,.seg *') ? 'pen' : b.closest('.page') ? 'page' : 'tick'); });
 document.addEventListener('visibilitychange', () => { if (!sound.cx) return; fade(.05); if (document.hidden) setTimeout(() => { if (document.hidden) sound.cx.suspend().catch(() => {}); }, 300); else wake(); });
 $('sndon').onchange = e => setSound(e.target.checked); $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
-{ let v = null; try { v = JSON.parse(localStorage.getItem('open-ocean-sound')); } catch { /* storage blocked */ } setSound(v ? !!v[0] : true, v ? Math.max(0, Math.min(100, +v[1] || 0)) : 70, false); }
+const setPart = (k, v) => { sound.parts[k] = v; const s = $('v-' + k); s.value = v; s.style.setProperty('--p', v + '%'); $('o-' + k).textContent = v ? v + '%' : 'Off'; sound.kit?.volumes({ [k]: v }); };
+for (const k in sound.parts) $('v-' + k).oninput = e => { setPart(k, +e.target.value); setSound(sound.on, sound.vol); };
+{ let v = null; try { v = JSON.parse(localStorage.getItem('open-ocean-sound')); } catch { /* storage blocked */ } const q = v?.[2] || {}; for (const k in sound.parts) setPart(k, q[k] === undefined ? 70 : Math.max(0, Math.min(100, +q[k] || 0))); setSound(v ? !!v[0] : true, v ? Math.max(0, Math.min(100, +v[1] || 0)) : 70, false); }
 // keep a copy for offline play, and offer to install where the browser allows it
 {
   const own = !window.claude && self === top && /^https?:$/.test(location.protocol), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask = null;
@@ -2423,7 +2371,7 @@ async function main() {
     get craft() { return craft; }, get view() { return view; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
     setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
     land,                                                                     // a voyage's own islands, see above
-    magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false,   // place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
+    magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false, hear: (e, run, mid) => { if (sound.on && sound.cx?.state === 'running') sound.kit?.hear(e, run, mid); },   // hear: an event of the voyage for the ears. place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
     frame: null,                                                              // frame(dt, now), once for each frame drawn: dt in seconds, 0 while paused
   };
   let trial = null;
@@ -2459,21 +2407,21 @@ async function main() {
   host.dock = $('dock').onclick = () => attempt($('dock'), 'harbour', async () => { port ??= (await import('./game/port.js' + (tries ? '?' + tries : ''))).createPort($('ui'), harbour, { closed() { entries(); $('dock').focus({ preventScroll: true }); } }); port.open(); });
   fetchHarbour().then(entries, () => {});                                    // small, and the menu needs to know
   host.home = home; home(); if (QA.mode === 'free') setOut(); QA.home = home;
-  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; QA.maps = () => ({ dev, land: nLand.value.sourceTexture, vis: nVis.value.sourceTexture, mid: U.lz.value, home: tLand, isles: wayIsles }); }
+  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.kit = () => sound.kit && { takes: sound.kit.takes, ...sound.kit.count }; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; QA.maps = () => ({ dev, land: nLand.value.sourceTexture, vis: nVis.value.sourceTexture, mid: U.lz.value, home: tLand, isles: wayIsles }); }
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
   // what the scene is doing, told to the sound about ten times a second
   let heard = 0, slamNow = 0, slapAt = 0, bellAt = 0, side = 0, tiltWas = 0, shore = 0, shoreP = 0, shoreAt = 0;
   const listen = () => {
-    const k = sound.kit, t = performance.now(); if (!k || !sound.on || !playing || sound.cx.state !== 'running') { bang = false; side = rig.s; slamNow = 0; return; }
+    const k = sound.kit, t = performance.now(); if (!k || !sound.on || sound.cx.state !== 'running') { bang = false; side = rig.s; slamNow = 0; return; } const go = playing && !host.still;
     const c = camera.position, e = camera.matrixWorld.elements, panOf = (x, z) => { const d = Math.hypot(x, z) || 1; return (x * e[0] + z * e[2]) / d; }, sails = craft !== 'cruiser';
     if (bang) { bang = false; const f = U.fl.value, look = Math.atan2(e[10], e[8]) + Math.PI; k.thunder(f.w ? .25 + Math.random() * 1.1 : .9 + Math.random() * 2.2, Math.sin(f.y - look)); }
     if (slamNow > .10 && t - slapAt > 420) { slapAt = t; k.slap(slamNow, !sails); } slamNow = 0;
     if (sails && side && rig.s !== side && rig.over && rig.tw > 3) setTimeout(() => k.snap(craft === 'yacht'), craft === 'yacht' ? 1300 : 550); side = rig.s;
-    const tilt = B.tx + B.tz, far = Math.hypot(c.x, c.z); if (far < 170 && tilt * tiltWas < 0 && t - bellAt > 900) { bellAt = t; k.bell(Math.min(1, Hs * .45) / (1 + (far / 38) ** 2), panOf(-c.x, -c.z) * .8); } tiltWas = tilt;
+    const tilt = B.tx + B.tz, far = Math.hypot(c.x, c.z); if (far < 170 && tilt * tiltWas < 0 && t - bellAt > 900) { bellAt = t; go && !root.classList.contains('voyage') && k.bell(Math.min(1, Hs * .45) / (1 + (far / 38) ** 2), panOf(-c.x, -c.z) * .8); } tiltWas = tilt;
     if (t - heard < 100) return; heard = t;
     if (t - shoreAt > 400) { shoreAt = t; shore = 0; for (const r of [14, 32, 60, 100, 150]) for (let i = 0; i < 8 && !shore; i++) { const x = Math.cos(i * .7854), z = Math.sin(i * .7854); if (groundAt(c.x + x * r, c.z + z * r) > -.6) { shore = 1 - r / 170; shoreP = panOf(x, z); } } }
-    k.update({ craft, w: sails ? rig.aws || rig.tw : windAt(K.x, K.z), hs: Hs * lull(K.x, K.z), foam: S.foam, rain: S.rain, u: K.u * magic.boost, thr: magic.pace ? K.thr * (toss ? 1 : .35) : K.thr /* full power all the voyage long would be tiring to hear */, luff: Math.min(1, 1 - (rig.fill || 0)), shore, pan: shoreP, deck });
+    k.update({ craft, w: sails ? rig.aws || rig.tw : windAt(K.x, K.z), hs: Hs * lull(K.x, K.z), foam: S.foam, rain: S.rain, u: K.u * magic.boost, thr: magic.pace ? K.thr * (toss ? 1 : .4) : K.thr /* full power all the voyage long would be tiring to hear */, luff: Math.min(1, 1 - (rig.fill || 0)), shore, pan: shoreP, deck, roll: K.rol, veil: go ? 0 : playing ? .7 : .9, mood: voyage?.on ? 'voyage' : root.classList.contains('title') ? 'menu' : 'free', ...voyage?.story() });
   };
   const frame = now => {
     if (lost || building || busy > (QA.dt ? 0 : 2)) return;
@@ -2481,7 +2429,7 @@ async function main() {
     const raw = now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
     if (dirtySky) { dirtySky = false; runSky(); }
     stepHi(); if (QA.n && !frames) { while (fresh) stepHi(); U.ready.value = 1; }
-    const go = playing && !host.still; if (go || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); if (!QA.rest || frames % QA.rest === 0) sim(dt, time); fly(dt); } else moveCam(real);
+    const go = playing && !host.still; if (go || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); if (!QA.rest || frames % QA.rest === 0) sim(dt, time); fly(dt); } else { listen(); moveCam(real); }
     if (deck) deckCam();
     else if (dirtySea) sim(0, time);
     meter(); expo += (expoT * (iso ? 1.5 - .4 * T.MathUtils.smoothstep(groundAt(K.x, K.z), -16, -4) : 1) - expo) * (frames > 4 ? Math.min(1, real * 2) : 1); renderer.toneMappingExposure = expo; if (glow) glow.threshold.value = 1.35 / expo;

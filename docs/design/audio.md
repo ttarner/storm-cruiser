@@ -1,55 +1,63 @@
 # Audio
 
-The game already makes every sound in code with Web Audio: sea, surf, wind, rigging, rain, hull, engine, sail, bell and thunder. No recordings. **Proposed:** the roguelite keeps it that way.
+Every sound is made in code, from what is on board and what is under it: wood, rope, iron, skin, paper, glass, water, breath. No recordings. **Built, Proposed:** the roguelite keeps it that way.
 
-## What sound has to do
+## The idea
 
-1. **Say how close the storm is** without looking at the bar.
-2. **Warn** before an attack.
-3. **Reward** a well-timed spell or dodge.
-4. Sound right on a phone speaker, and never be needed: every signal is also visible.
+- **Ours** is glass and water. **Theirs** is wood, iron and breath. The interface is paper and a pen on the pages, brass at the helm. Nothing chimes like an app.
+- **Somebody is counting.** Four strokes and a fifth across them: the drum in the storm, the oars of the longboats, the ports of a galleon before it fires, the mallet at a shipyard, the beat of the music.
+- **You sit on an old ship.** Waves come one by one and pass from side to side, timber creaks when she really rolls, each boat has a voice of her own.
+- Every signal is also visible. The game can be played without sound.
+
+## How it is built
+
+| File | Holds |
+| --- | --- |
+| `game/synth.js` | The takes: each sound as numbers, from bubbles, struck wood and iron, sticking joints, throats, strings. Pure, made once in a worker |
+| `game/sound.js` | The mix: three buses, the space they share, beds, voices, what each event sounds like. `MIX` is the whole balance in one table |
+| `game/music.js` | The song: time, bass, tune, layers, endings |
+| `index.html` | Turns it on at the first touch, and tells it ten times a second how sea, wind and boat are |
+
+`host.hear(event, run, mid)` sends an event of a voyage, `voyage.story()` gives the storm's distance. An event without a sound must be in `SILENT`; the tool checks it.
 
 ## The storm
 
 | Distance behind | What you hear |
 | --- | --- |
-| Over 60 boat-seconds | A distant rumble now and then |
-| 30 to 60 | Steady low wind, thunder closer |
-| 10 to 30 | A deep drone, the rigging whistles |
-| Under 10 | Everything else is pushed down; wood creaks |
-| Inside | A roar, with a pulse for each hit to the hull |
-
-Today thunder and wind follow the weather. The storm needs a layer of its own, so a calm sea with the storm close behind still sounds dangerous.
+| Over 36 boat-seconds | Thunder far off, now and then |
+| 14 to 36 | A low roar, many throats near one note, and the count: slow and dull |
+| 3 to 14 | The count is quick and clear, the sea and the wind are pushed down |
+| Inside | The roar opens, thunder overhead, a blow against the hull for each point it takes |
 
 ## Signals
 
 | Event | Sound |
 | --- | --- |
-| Monster about to surface | Bubbles and a falling note, at least 0.9 s before |
-| Galleon about to fire | A row of clicks along its side |
-| Rammer taking aim | A rising creak that stops when it charges |
-| Spell ready | One soft chime, a different note for each slot |
-| Dodge | A gust, a throttle burst or oars, by ship |
-| Hull hit | Dull wood or metal, deeper for bigger hits |
+| Tentacle about to rise | Bubbles and a falling note, when the ship is 32 m away |
+| Galleon about to fire | Four ports swing up and a fifth, louder |
+| Ghost ship about to charge | A creak that rises and stops |
+| Ghost ship about to fire all round | A breath drawn in |
+| Skill ready | One glass, a different note for each slot |
+| Dodge | A gust and a sail, or the engine |
+| Hull hit | Wood, or iron on the motor ship; deeper for bigger hits |
 | Hull under 25% | A slow bell |
-| Special island in range | Its own short motif |
-| Level up | Paper tearing and a chord |
-
-## Spells
-
-Each has a start, a body and an end, and is known with eyes closed. Player magic sounds like glass and water; enemy attacks sound like wood, iron and breath.
+| Ship lost | The sea closes: everything goes dull, and the tune goes down with her |
 
 ## Music (Proposed)
 
-Sparse, and made in code like the rest: low strings, a slow drum, a few notes of a sea song. Layers come in with danger and leave when it is quiet. Each boss adds one instrument. No tune should loop more often than every 90 seconds.
+A work song that nobody is singing any more, in five. The pump, the drum and the rope keep time; a string, a glass, a bow and an old reed organ carry what is left of the tune. Eight pieces of two bars, in D. Layers come with danger and are slow to leave. The ghost ship brings a chain and a horn. A piece does not return in the same form within 90 seconds. Free sailing and the menu get a few notes, with long rests.
 
-**Open:** if generated music is not good enough, recorded music needs a licence and breaks the rule that nothing is fetched. Ask first.
+**Open:** whether the game should have recorded music instead. It would need a licence and break the rule that nothing is fetched. Ask first.
 
 ## Limits
 
-- At most 24 voices at once. When full, drop the quietest, never a warning.
-- Swarms share one voice that grows with their number.
-- Separate volumes for music, effects and sea. Phones need a tap before any sound; the start button already handles this.
-- Keep the two compressor stages in `makeSound`: they stop loud moments from clipping.
+- At most 24 single sounds at once. The least important goes first, a warning never.
+- Many boats share one sound, which grows with their number.
+- Sea and weather, ship and fight, and music have their own volume. 70% is as it was mixed.
+- Loudness, in LUFS at the mix's own level: calm sea about -26, gale -18, a voyage -18, the ghost ship -14. Nothing clips.
 
-The test tools cannot hear. Every change to sound needs a person to listen, on a phone and on headphones.
+## Checking
+
+`node tools/sound.js` renders seas and voyages faster than they last and measures takes, events, loudness, peaks, voices and script time. `node tools/sound.js play voyage 90` writes `tools/out/sound-voyage.wav`; add `sea`, `fx` or `music` for one bus alone.
+
+The tools cannot hear. Every change needs a person to listen, on a phone and on headphones.

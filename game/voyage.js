@@ -1,5 +1,5 @@
 // Joins the rules, the drawing, the screen and the boat of index.html into a playable voyage. Everything it changes in the page it gives back. What stays between voyages is the harbour's.
-import { ROUTE, place, landOf } from './route.js';
+import { ROUTE, place, landOf, acrossOf } from './route.js';
 import { newRun, runStep, makeRnd, routeOf, STEP } from './run.js';
 import { SPELLS } from './spells.js';
 import { createScene } from './scene.js';
@@ -51,7 +51,7 @@ export function createVoyage(host, ui, harbour) {
     const i = screen.input(), was = run.phase; if (was !== 'sailing' && was !== 'choosing') return;
     act.x = K.x; act.z = K.z; act.h = K.h; act.vx = K.vx * magic.boost; act.vz = K.vz * magic.boost; act.u = K.u * magic.boost; act.aground = !!K.aground; act.cast = i.cast; act.pick = i.pick; act.dodge = i.dodge ? side() : 0;
     runStep(run, act, STEP, rnd, route);
-    for (const e of run.events) { if (e.type === 'dodge') { if (run.craft === 'cruiser') magic.burst?.(); else magic.gust(e.side); } scene.event(e); screen.event(e); if (e.type === 'boss') { seaTo = wind.sea; helm = K.h; } }
+    for (const e of run.events) { if (e.type === 'dodge') { if (run.craft === 'cruiser') magic.burst?.(); else magic.gust(e.side); } scene.event(e); screen.event(e); host.hear?.(e, run, cx); if (e.type === 'boss') { seaTo = wind.sea; helm = K.h; } }
     if (run.phase === was) return; if (was === 'choosing') aside();
     host.still = run.phase === 'choosing'; drawn = took = most = 0; if (run.phase === 'won' || run.phase === 'sunk') { over = 0; magic.idle = true; magic.pace = 0; }
   }
@@ -117,5 +117,8 @@ export function createVoyage(host, ui, harbour) {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden || !on) return; aside(); if (host.playing && run?.phase === 'sailing') host.pause(); });   // nobody should come back into the middle of a fight
   addEventListener('pagehide', aside);
-  return { start, leave, begin, frame, facts, scene, act, points, snap: () => look(1), get on() { return on; }, get run() { return raising ? null : run; }, get route() { return route; } };
+  return { start, leave, begin, frame, facts, scene, act, points, snap: () => look(1),
+    // for the sound: the voyage, seconds until the storm is here (less than nothing inside it), and the x in the middle of the screen
+    story() { if (!on || !run || raising) return null; const a = ROUTE.arena; return { run, mid: cx, behind: (run.boss ? run.boss.wall - Math.hypot(run.along - a.along, acrossOf(run.ship.x, run.ship.z) - a.across) : run.along - run.storm) / ROUTE.vref }; },
+    get on() { return on; }, get run() { return raising ? null : run; }, get route() { return route; } };
 }
