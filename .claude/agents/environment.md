@@ -25,7 +25,13 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 **Wind.** `windStep` (pure function) turns `wind.dir`, `wind.gust` and the slower `wind.sea`. `vane()` applies it each frame and asks for a new spectrum when the sea has turned. `windAt(x, z)` is the wind at a place, with gusts and the calm behind islands. `S.from` is the compass bearing the wind comes from, in degrees; `wind.dir` is where it blows towards, in radians. Never hard-code a wind direction.
 
-**Islands.** `wgsl-land` builds a 1024 m square height map once at start. `groundAt(x, z)` reads it on the CPU, `buildLand` meshes it, the plants are scattered from it, `castIsles` makes the shadow map. The chart draws from the same heights.
+**Islands.** `ISL` in the JavaScript is the only list: x, z, radius, hill height, seed. `wgsl-land` turns a list, sent as a buffer, into a 1024 m square height map. `groundAt(x, z)` reads the heights on the CPU, `raise` meshes them, `plantOut` scatters the plants, `castIsles` makes the shadow map. The chart draws free sailing's map only (`homeAt`).
+
+**A voyage's islands.** `host.land` replaces the islands for a while, and free sailing's map waits untouched beside them.
+- `await set(list, z = 640)`: up to 64 islands `{ x, z, r, h, seed }` anywhere along z, for a ship that starts at `z`. `groundAt` is then right on the whole route, and -30 elsewhere. Gives false if a later `set` or `free` overtook it. Along x the map still ends at 512 m, so keep `|x| + 1.4 r + 95` below 500.
+- `follow(z)`: each frame. The textures hold 1024 m round the ship and repeat along z (world row z is texture row z + 512 mod 1024), so every 32 m only the rows that come in are drawn, and in the next frame their shadows. `U.lz` is the middle of that window, 0 in free sailing; every shader that asks whether a place is on the map measures z from it.
+- `free()`: free sailing's islands again. Safe at any time.
+- Heights on the CPU are whole numbers of 1/512 m, `route.h`. `node tools/land.js check` compares them with the map in the shaders all along a route.
 
 **Boats.** Models are built in code: the cruiser section, the windsurfer section (`poseSurfer`) and the sailing boat section (`poseYacht`). Nobody is on board, at the user's request: do not add people. `drive()` moves the cruiser and hands both sailing craft to `sail()`, whose handling constants are in `FEEL`. Sail forces are the pure functions `sailStep`, `sailSet`, `boardSpec`, `yachtSpec`, `boardDrag` and `hullDrag`. `recraft()` resets things when the boat changes.
 
@@ -39,7 +45,8 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 ## Things that must stay in step
 
-- **Islands are listed twice:** `ISL` in `wgsl-land` (x, z, radius, hill height, with the count in the array type and in the loop) and `ISL` in the JavaScript (x, z, radius). The map reaches 512 m from the centre along x and along z, so keep each island and its shallows inside that, and clear of the start (-22, 9) and the buoy (0, 0).
+- **Free sailing's islands** (`ISL`): the map reaches 512 m from the centre along x and along z, so keep each island and its shallows inside that, and clear of the start (-22, 9) and the buoy (0, 0).
+- **The land map's edge** is tested in `wgsl-vert`, `wgsl-frag` (depth, shadow and the walk for reflections), `wgsl-drift`, `solid` in `wgsl-vis`, and `fleetSeat` in `game/fleet.js`. Each takes `lz`. A new shader that reads the map needs the same.
 - **Hull shapes exist twice:** cruiser `HL` with `hullHalf`, sailing boat `YL` with `yachtHalf`. The WGSL side keeps the sea out of the hull, shapes the foam along it, and is what reflections hit. `boatSolid` adds the cabins.
 - **Shallow water calms the waves** by the same curve in `lull` and `wgsl-vert`, scaled by `shelf`, which grows with `Hs` so that a trough never uncovers the sea bed.
 - **`tools/physics.js` runs the page's own `sail()`** by cutting it out between `const FEEL =` and `const drive = dt`, with stand-ins for `K`, `rig`, the wind, `groundAt`, `QA` and `T.MathUtils`. That stretch also holds `magic`. If `sail()` starts using something new, add it there.
@@ -71,6 +78,7 @@ node tools/sail.js tack yacht
 - `physics.js`: speed at each angle to the wind with automatic and hand trim, the no-sail wedge, tacking and turning out of it, the wind over time, then the pace and the dodge in a voyage. Run it after any change to sails, drag or wind. Its limits describe today's intended behaviour, so change one only when the task changes that behaviour, and say so.
 - `shoot.js`: writes `tools/out/<name>.png`. Always open the picture with Read. The options are at the top of the file. `"orbit":3.14` looks from ahead, `1.57` from the side, but a long `warm` lets the camera swing back behind the boat. Start speed is capped at 5 m/s for the windsurfer and 4 for the sailing boat. `PAGE=/path/copy.html` renders an experiment without touching `index.html`.
 - `voyage.js`: the real boat in a voyage, a test a run, listed at its top. `shoot.js` takes `"voyage":"fight"` and other moments.
+- `land.js`: `check` (heights, sliding map, `free`), `grow` (repeated `set` leaves nothing behind), `pictures` of a voyage's islands far north. `check` and `grow` take up to two minutes. Run them after any change to the land, its shaders or `host.land`.
 - `sail.js`: `tack` and `gybe` for the two sailing craft, `drive` for any of the three, `gust` for the sailing boat's dodge in Gale (over a minute), with the page really running. Run it after any change to handling or waves, for each craft affected. It uses the Golden hour sea unless you add settings, such as `'{"swell":13,"wind":24}'`, so test rough water too.
 
 For a visual change, look at the case you changed, one calm and one rough weather, and the other two styles. For the boats, look from ahead and from the side as well as from behind, because reflections and waterlines fail there first. To judge a fix, render the case that showed the fault before and after.

@@ -777,12 +777,15 @@ fn boatAO(p: vec3f) -> f32 {
 }
 </script>
 <script type="text/wgsl" id="wgsl-land">
-// height of the islands and sea bed, 1024 m square, 1 m texels: height, normal xz, bare rock
-const ISL = array<vec4f, 12>(vec4f(205.0,-135.0,82.0,15.0), vec4f(300.0,165.0,108.0,25.0), vec4f(88.0,92.0,19.0,0.6), vec4f(-265.0,-60.0,104.0,19.0),
-  vec4f(-60.0,-335.0,66.0,13.0), vec4f(-325.0,-325.0,58.0,22.0), vec4f(320.0,-345.0,52.0,10.0), vec4f(-120.0,285.0,60.0,15.0), vec4f(-345.0,262.0,60.0,24.0), vec4f(125.0,352.0,42.0,5.0), vec4f(-88.0,-165.0,15.0,0.6), vec4f(390.0,345.0,36.0,9.0));
+// height of the islands and sea bed, 1 m texels: height, normal xz, bare rock. The map is 1024 m square and repeats: row z of the world lies at row z+512 mod 1024
+struct Isle { at: vec4f, seed: vec4f };                                        // x, z, radius, hill height; the seed in its x
+struct Part { z0: i32, lo: i32, hi: i32, x0: i32, row: i32, wide: i32, a: i32, b: i32 };   // first row and column to work out, in metres; the islands that reach it, lo up to hi; for oRoute, the row and width of the output
 @group(0) @binding(0) var oLand: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(1) var<storage, read_write> oH: array<f32>;
 @group(0) @binding(2) var oGrain: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(3) var<storage, read> ISL: array<Isle>;
+@group(0) @binding(4) var<uniform> part: Part;
+@group(0) @binding(5) var<storage, read_write> oRoute: array<u32>;
 fn h2(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx)*0.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 fn vn(p: vec2f) -> f32 { let i = floor(p); let f = fract(p); let u = f*f*f*(f*(f*6.0-15.0)+10.0);
   return mix(mix(h2(i), h2(i+vec2f(1.0,0.0)), u.x), mix(h2(i+vec2f(0.0,1.0)), h2(i+vec2f(1.0,1.0)), u.x), u.y); }
@@ -790,8 +793,8 @@ fn fbm(p0: vec2f, n: i32) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (va
 fn ridge(p0: vec2f) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (var i = 0; i < 5; i++) { s += a*(1.0-abs(vn(p)*2.0-1.0)); p = mat2x2<f32>(1.6,1.2,-1.2,1.6)*p + 3.1; a *= 0.5; } return s; }
 fn land(p: vec2f) -> vec2f {
   var H = -30.0; var rk = 0.0;
-  for (var i = 0; i < 12; i++) {
-    let I = ISL[i]; if (distance(p, I.xy) > I.z*1.9+125.0) { continue; } let sd = f32(i)*17.7+3.0; let r = I.z; var q = p-I.xy; let a = sd; q = vec2f(q.x*cos(a)-q.y*sin(a), q.x*sin(a)+q.y*cos(a))*vec2f(1.0, 1.35);
+  for (var i = part.lo; i < part.hi; i++) {                                    // beyond 1.375 r + 93 m the sea bed is at its deepest
+    let I = ISL[i].at; if (distance(p, I.xy) > I.z*1.4+95.0) { continue; } let sd = ISL[i].seed.x; let r = I.z; var q = p-I.xy; let a = sd; q = vec2f(q.x*cos(a)-q.y*sin(a), q.x*sin(a)+q.y*cos(a))*vec2f(1.0, 1.35);
     let x = (length(q)/r - 1.0 + (fbm(p/(r*0.62)+sd, 5)-0.5)*0.75)*r;                                    // metres offshore
     let s = max(-x, 0.0); let o = max(x, 0.0);
     var h = 2.5*(1.0-exp(-s/19.0)) - o*0.075 - o*o*0.0030 + (fbm(p/9.0, 3)-0.5)*smoothstep(3.0, 20.0, o)*1.4;
@@ -803,10 +806,17 @@ fn land(p: vec2f) -> vec2f {
   }
   return vec2f(max(H, -30.0), rk);
 }
-@compute @workgroup_size(8,8) fn height(@builtin(global_invocation_id) g: vec3u) {
-  let p = vec2f(g.xy)+0.5-512.0; let h = land(p); let e = 0.8;
+fn texel(g: vec2u) -> f32 {
+  let z = part.z0+i32(g.y); let p = vec2f(f32(g.x), f32(z+512))+0.5-512.0; let h = land(p); let e = 0.8;
   let n = normalize(vec3f(land(p-vec2f(e,0.0)).x-land(p+vec2f(e,0.0)).x, 2.0*e, land(p-vec2f(0.0,e)).x-land(p+vec2f(0.0,e)).x));
-  oH[g.y*1024u+g.x] = h.x; textureStore(oLand, g.xy, vec4f(h.x, n.x, n.z, h.y));
+  textureStore(oLand, vec2i(i32(g.x), (z+512) & 1023), vec4f(h.x, n.x, n.z, h.y)); return h.x;
+}
+@compute @workgroup_size(8,8) fn height(@builtin(global_invocation_id) g: vec3u) { oH[g.y*1024u+g.x] = texel(g.xy); }
+@compute @workgroup_size(8,8) fn strip(@builtin(global_invocation_id) g: vec3u) { _ = texel(g.xy); }
+// heights alone for a whole voyage, two to a word, in 1/512 m
+@compute @workgroup_size(8,8) fn route(@builtin(global_invocation_id) g: vec3u) {
+  let p = vec2f(f32(part.x0+i32(g.x)*2)+0.5, f32(part.z0+i32(g.y))+0.5); let h = vec2i(round(clamp(vec2f(land(p).x, land(p+vec2f(1.0,0.0)).x), vec2f(-60.0), vec2f(60.0))*512.0));
+  oRoute[(part.row+i32(g.y))*(part.wide/2)+i32(g.x)] = u32(h.x & 0xffff) | (u32(h.y & 0xffff) << 16u);
 }
 // tiling surface grain: height, slope x, slope z, cracks
 fn pn(p: vec2f, w: f32) -> f32 { let i = floor(p); let f = fract(p); let u = f*f*(3.0-2.0*f); let a = (i%w+w)%w; let b = (i+1.0+w)%w;
@@ -820,20 +830,21 @@ fn gr(p: vec2f) -> f32 { return pn(p*8.0,8.0)*0.42+pn(p*16.0+3.0,16.0)*0.26+pn(p
 </script>
 <script type="text/wgsl" id="wgsl-vis">
 // what the sun reaches: at the ground or sea, solid height with trees, at crown height
-@group(0) @binding(0) var<uniform> sun: vec4f;
+struct Light { sun: vec4f, at: vec4f };                                       // towards the sun, z of the middle of the land map; first row to work out, in metres from -512
+@group(0) @binding(0) var<uniform> light: Light;
 @group(0) @binding(1) var dst: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(2) var sm: sampler;
 @group(0) @binding(3) var land: texture_2d<f32>;
 @group(0) @binding(4) var can: texture_2d<f32>;
-fn solid(p: vec2f) -> vec2f { let u = p/1024.0+0.5; if (any(u < vec2f(0.002)) || any(u > vec2f(0.998))) { return vec2f(-30.0); } let h = textureSampleLevel(land, sm, u, 0.0).x; return vec2f(h, h+step(0.5, h)*5.5*smoothstep(0.05, 0.6, textureSampleLevel(can, sm, u, 0.0).r)); }
+fn solid(p: vec2f) -> vec2f { let u = p/1024.0+0.5; let e = vec2f(u.x, (p.y-light.sun.w)/1024.0+0.5); if (any(e < vec2f(0.002)) || any(e > vec2f(0.998))) { return vec2f(-30.0); } let h = textureSampleLevel(land, sm, u, 0.0).x; return vec2f(h, h+step(0.5, h)*5.5*smoothstep(0.05, 0.6, textureSampleLevel(can, sm, u, 0.0).r)); }
 fn march(p: vec2f, y0: f32, own: f32) -> f32 {
-  var v = 1.0; let k = sun.y/max(length(sun.xz), 1e-3); let d = normalize(sun.xz+vec2f(1e-5)); var t = 1.5;
+  let sun = light.sun; var v = 1.0; let k = sun.y/max(length(sun.xz), 1e-3); let d = normalize(sun.xz+vec2f(1e-5)); var t = 1.5;
   for (var i = 0; i < 44; i++) { let y = y0+t*k; if (y > 34.0 || t > 420.0) { break; } let s = solid(p+d*t); v = min(v, clamp(0.5+(y-mix(s.x, s.y, smoothstep(own, own+6.0, t)))/(0.35+t*0.045), 0.0, 1.0)); t += 1.2+t*0.085; }
   return smoothstep(0.0, 1.0, v);
 }
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) g: vec3u) {
-  let p = (vec2f(g.xy)+0.5)*2.0-512.0; let h = solid(p);
-  textureStore(dst, g.xy, vec4f(march(p, max(h.x, 0.0)+0.5, 5.0), h.y, march(p, max(h.x, 0.0)+6.5, 9.0), 1.0));
+  let p = (vec2f(g.xy)+0.5)*2.0-512.0+vec2f(0.0, light.at.x); let h = solid(p);
+  textureStore(dst, vec2i(i32(g.x), (i32(g.y)+i32(light.at.x)/2) & 511), vec4f(march(p, max(h.x, 0.0)+0.5, 5.0), h.y, march(p, max(h.x, 0.0)+6.5, 9.0), 1.0));
 }
 </script>
 <script type="text/wgsl" id="wgsl-landf">
@@ -962,10 +973,10 @@ fn plantColor(G: texture_2d<f32>, vis: texture_2d<f32>, sky: texture_2d<f32>, sm
 </script>
 <script type="text/wgsl" id="wgsl-drift">
 // spray torn off the crests: each puff looks upwind for a breaking crest and streams away from it
-fn drift(c: vec2f, s: vec4f, d0: texture_2d<f32>, d1: texture_2d<f32>, m0: texture_2d<f32>, m1: texture_2d<f32>, land: texture_2d<f32>, sm: sampler, L: vec4f, W: vec4f, cam: vec3f, mid: vec4f, nn: f32, amt: f32, hs: f32) -> vec4f {
+fn drift(c: vec2f, s: vec4f, d0: texture_2d<f32>, d1: texture_2d<f32>, m0: texture_2d<f32>, m1: texture_2d<f32>, land: texture_2d<f32>, sm: sampler, L: vec4f, W: vec4f, cam: vec3f, mid: vec4f, nn: f32, amt: f32, hs: f32, lz: f32) -> vec4f {
   let hide = vec4f(0.0, -1e4, 0.0, 0.0); let sp = max(length(W.zw), 0.1); let w = W.zw/sp; let h = 0.5/nn; let ph = W.y*(0.55+0.5*s.w)+s.z*9.0; let age = fract(ph); let cyc = floor(ph)%97.0;
   let B = 260.0; let e = fract(s.xy*vec2f(37.7,51.3)+cyc*vec2f(0.6180,0.7549))*B; let q = floor((mid.xy-e)/B+0.5)*B+e;
-  if (max(abs(q.x), abs(q.y)) < 500.0 && textureSampleLevel(land, sm, q/1024.0+0.5, 0.0).x > -20.0) { return hide; }
+  if (max(abs(q.x), abs(q.y-lz)) < 500.0 && textureSampleLevel(land, sm, q/1024.0+0.5, 0.0).x > -20.0) { return hide; }
   let a = textureSampleLevel(d0, sm, q/L.x+h, 0.0).xyz+textureSampleLevel(d1, sm, q/L.y+h, 0.0).xyz; let f = q+w*7.0; let b = textureSampleLevel(d0, sm, f/L.x+h, 0.0).y+textureSampleLevel(d1, sm, f/L.y+h, 0.0).y;
   let fo = textureSampleLevel(m0, sm, q/L.x+h, 1.0).w+0.8*textureSampleLevel(m1, sm, q/L.y+h, 1.0).w;
   let on = smoothstep(0.06, 0.26, a.y/hs)*smoothstep(0.0, 0.7, a.y-b)*(0.28+0.72*smoothstep(0.03, 0.30, fo))*step(0.35, fract(sin(dot(floor(q/11.0), vec2f(12.99,78.23)))*437.5))*amt; if (on < 0.02) { return hide; }
@@ -975,10 +986,10 @@ fn drift(c: vec2f, s: vec4f, d0: texture_2d<f32>, d1: texture_2d<f32>, m0: textu
 }
 </script>
 <script type="text/wgsl" id="wgsl-vert">
-fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, xz: vec2f, r: f32, L: vec4f, rc: vec2f, land: texture_2d<f32>, nn: f32, gap: f32, t: f32, shelf: f32) -> vec3f {
+fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, xz: vec2f, r: f32, L: vec4f, rc: vec2f, land: texture_2d<f32>, nn: f32, gap: f32, t: f32, shelf: f32, lz: f32) -> vec3f {
   let sp = max(gap*(r+0.8), 0.01); let l = log2(sp*nn/L.xyz); let h = 0.5/nn;
   var d = textureSampleLevel(d0, sm, xz/L.x+h, max(l.x,0.0)).xyz + textureSampleLevel(d1, sm, xz/L.y+h, max(l.y,0.0)).xyz + textureSampleLevel(d2, sm, xz/L.z+h, max(l.z,0.0)).xyz;
-  let lu = xz/1024.0; if (max(abs(lu.x), abs(lu.y)) < 0.49) { let a = 0.1*min(1.0, 9.0/shelf)+(1.0-0.1*min(1.0, 9.0/shelf))*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); d = d*a; d.y += (1.0-a)*0.11*sin(t*0.85+(xz.x+xz.y)*0.045); }   // waves shrink over the shallows, swash runs up the sand
+  let lu = xz/1024.0; if (max(abs(lu.x), abs(lu.y-lz/1024.0)) < 0.49) { let a = 0.1*min(1.0, 9.0/shelf)+(1.0-0.1*min(1.0, 9.0/shelf))*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); d = d*a; d.y += (1.0-a)*0.11*sin(t*0.85+(xz.x+xz.y)*0.045); }   // waves shrink over the shallows, swash runs up the sand
   let q = xz + d.xz; let u = q-rc;
   if (max(abs(u.x), abs(u.y)) < 63.8) { d.y += textureSampleLevel(rip, sm, u/128.0+0.5, 0.0).x; }
   return vec3f(q.x, d.y - r*r/12742000.0, q.y);
@@ -987,7 +998,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
 <script type="text/wgsl" id="wgsl-frag">fn oceanColor(v0: texture_2d<f32>, v1: texture_2d<f32>, v2: texture_2d<f32>, v3: texture_2d<f32>,
   m0: texture_2d<f32>, m1: texture_2d<f32>, m2: texture_2d<f32>, m3: texture_2d<f32>,
   sky: texture_2d<f32>, rip: texture_2d<f32>, lace: texture_2d<f32>, sm: sampler,
-  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, scat: vec3f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32, land: texture_2d<f32>, nn: f32, isl: f32, ink: vec4f, vis: texture_2d<f32>, cr: f32, sA: vec3f, sB: vec3f, sC: vec3f) -> vec3f {
+  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, scat: vec3f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32, land: texture_2d<f32>, nn: f32, isl: f32, ink: vec4f, vis: texture_2d<f32>, cr: f32, sA: vec3f, sB: vec3f, sC: vec3f, lz: f32) -> vec3f {
   let h = 0.5/nn;
   let a0 = textureSample(v0, sm, xz/L.x+h); let a1 = textureSample(v1, sm, xz/L.y+h);
   let a2 = textureSample(v2, sm, xz/L.z+h); let a3 = textureSample(v3, sm, xz/L.w+h);
@@ -995,7 +1006,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
   let b2 = textureSample(m2, sm, xz/L.z+h); let b3 = textureSample(m3, sm, xz/L.w+h);
   let la = textureSample(lace, sm, xz/3.1); let lb = textureSample(lace, sm, xz.yx/11.7+0.37); let lc = textureSample(lace, sm, xz/67.0);
   let ru = (wp.xz-rc)/128.0+0.5; let rp = textureSample(rip, sm, ru);
-  let lt = textureSample(land, sm, wp.xz/1024.0+0.5); let dep = select(30.0, wp.y-lt.x, max(abs(wp.x), abs(wp.z)) < 500.0); let shoal = 1.0-smoothstep(0.0, 9.0, dep);
+  let lt = textureSample(land, sm, wp.xz/1024.0+0.5); let dep = select(30.0, wp.y-lt.x, max(abs(wp.x), abs(wp.z-lz)) < 500.0); let shoal = 1.0-smoothstep(0.0, 9.0, dep);
   let inR = step(max(abs(wp.x-rc.x), abs(wp.z-rc.y)), 63.6);
   let lp = (inv*vec4f(wp, 1.0)).xyz; let sl = (inv*vec4f(sun, 0.0)).xyz;
   let brd = cr > 0.5 && cr < 1.5; let yac = cr > 1.5; let bq = vec2f(lp.x/1.24, lp.z/0.30);
@@ -1015,7 +1026,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
     if (eggHit(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)).x > -0.5) { sh = eggSoft(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)); }
     if (eggHit(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35)).x > -0.5) { sh = max(sh, eggSoft(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35))); }
   }
-  let vs = select(1.0, textureSample(vis, sm, wp.xz/1024.0+0.5).r, max(abs(wp.x), abs(wp.z)) < 505.0);
+  let vs = select(1.0, textureSample(vis, sm, wp.xz/1024.0+0.5).r, max(abs(wp.x), abs(wp.z-lz)) < 505.0);
   let sE = sunE*(1.0-0.94*sh)*vs;
   var hd = select(length(vec2f(max(abs(lp.x)-4.6, 0.0), max(abs(lp.z)-max(hullHalf(clamp(lp.x, -4.6, 4.6), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))), max(length(bq)-1.0, 0.0)*0.9, brd);
   if (yac) { hd = length(vec2f(max(abs(lp.x-0.1)-4.0, 0.0), max(abs(lp.z)-max(yachtHalf(clamp(lp.x, -3.95, 4.1), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))); }
@@ -1067,7 +1078,7 @@ fn oceanVertex(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, ri
       let st = select(1.62, 1.42, isl > 0.5); var q = 2.5;
       for (var i = 0; i < 13; i++) {
         let p = wp+R*q; if (p.y > 34.0 || q > 260.0) { break; }
-        let u = p.xz/1024.0+0.5; if (max(abs(p.x), abs(p.z)) < 505.0) { let s = textureSampleLevel(vis, sm, u, clamp(log2(q*0.12), 0.0, 3.0)).g; let cv = smoothstep(-0.5, 0.5, (s-p.y)/(0.8+q*(0.03+sig*0.9)))*smoothstep(0.0, 0.8, s); if (cv > hitc) { hitc = cv; t = q; if (cv > 0.97) { break; } } }
+        let u = p.xz/1024.0+0.5; if (max(abs(p.x), abs(p.z-lz)) < 505.0) { let s = textureSampleLevel(vis, sm, u, clamp(log2(q*0.12), 0.0, 3.0)).g; let cv = smoothstep(-0.5, 0.5, (s-p.y)/(0.8+q*(0.03+sig*0.9)))*smoothstep(0.0, 0.8, s); if (cv > hitc) { hitc = cv; t = q; if (cv > 0.97) { break; } } }
         q *= st;
       }
     }
@@ -1588,21 +1599,28 @@ async function main() {
   };
 
   /* ---------- islands ---------- */
+  // x, z, radius, hill height, seed
+  const ISL = [[205, -135, 82, 15], [300, 165, 108, 25], [88, 92, 19, .6], [-265, -60, 104, 19], [-60, -335, 66, 13], [-325, -325, 58, 22], [320, -345, 52, 10], [-120, 285, 60, 15], [-345, 262, 60, 24], [125, 352, 42, 5], [-88, -165, 15, .6], [390, 345, 36, 9]].map((l, i) => [...l, Math.fround(i * Math.fround(17.7)) + 3]);
+  const isleBuf = l => { const b = buf(Math.max(1, l.length) * 32, STORAGE | COPY_DST); dev.queue.writeBuffer(b, 0, new Float32Array(l.flatMap(i => [...i, 0, 0, 0]))); return b; };
+  const mLand = mod('wgsl-land'), uPart = buf(32, UNIFORM | COPY_DST), part = (...v) => { dev.queue.writeBuffer(uPart, 0, new Int32Array([...v, 0, 0, 0, 0, 0, 0, 0].slice(0, 8))); };
   const LN = 1024, tLand = tex(LN, LN), tGrain = tex(512, 512), H = new Float32Array(LN * LN);
   {
-    const m = mod('wgsl-land'), [pH, pG] = await Promise.all([pipe(m, 'height'), pipe(m, 'grain')]), hb = buf(H.byteLength, STORAGE | COPY_SRC), rbk = buf(H.byteLength, MAP_READ | COPY_DST);
-    const e = dev.createCommandEncoder(), ps = e.beginComputePass();
-    ps.setPipeline(pH); ps.setBindGroup(0, bind(pH.getBindGroupLayout(0), [lvl(tLand, 0), hb])); ps.dispatchWorkgroups(LN / 8, LN / 8);
+    const [pH, pG] = await Promise.all([pipe(mLand, 'height'), pipe(mLand, 'grain')]), ib = isleBuf(ISL), hb = buf(H.byteLength, STORAGE | COPY_SRC), rbk = buf(H.byteLength, MAP_READ | COPY_DST);
+    part(-LN / 2, 0, ISL.length); const e = dev.createCommandEncoder(), ps = e.beginComputePass();
+    ps.setPipeline(pH); ps.setBindGroup(0, bind(pH.getBindGroupLayout(0), [lvl(tLand, 0), hb, null, ib, uPart])); ps.dispatchWorkgroups(LN / 8, LN / 8);
     ps.setPipeline(pG); ps.setBindGroup(0, bind(pG.getBindGroupLayout(0), [null, null, lvl(tGrain, 0)])); ps.dispatchWorkgroups(64, 64);
     mips(ps, tLand); mips(ps, tGrain); ps.end(); e.copyBufferToBuffer(hb, 0, rbk, 0, H.byteLength); dev.queue.submit([e.finish()]);
-    await rbk.mapAsync(GPUMapMode.READ); H.set(new Float32Array(rbk.getMappedRange())); rbk.destroy(); hb.destroy();
+    await rbk.mapAsync(GPUMapMode.READ); H.set(new Float32Array(rbk.getMappedRange())); rbk.destroy(); hb.destroy(); ib.destroy();
   }
-  const groundAt = (x, z) => {
+  const homeAt = (x, z) => {
     const u = x + LN / 2 - .5, v = z + LN / 2 - .5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > LN - 2 || j > LN - 2) return -30;
     const a = u - i, b = v - j, o = j * LN + i; return (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + LN] * (1 - a) + H[o + LN + 1] * a) * b;
   };
-  const tVis = tex(512, 512), uVis = buf(16, UNIFORM | COPY_DST), tCan = dev.createTexture({ size: [LN, LN], format: 'r8unorm', usage: TU.TEXTURE_BINDING | TU.COPY_DST }), pVis = await pipe(mod('wgsl-vis'), 'main');
-  plotter.survey(groundAt); loaded(55, 'Building waves and sky');
+  // the height of the ground: free sailing's map, or the voyage's own while there is one
+  let route = null;
+  const groundAt = (x, z) => route ? route.at(x, z) : homeAt(x, z);
+  const tVis = tex(512, 512), uVis = buf(32, UNIFORM | COPY_DST), tCan = dev.createTexture({ size: [LN, LN], format: 'r8unorm', usage: TU.TEXTURE_BINDING | TU.COPY_DST }), pVis = await pipe(mod('wgsl-vis'), 'main');
+  plotter.survey(homeAt); loaded(55, 'Building waves and sky');
   let shelf = 9; const lull = (x, z) => { const t = Math.min(1, Math.max(0, -groundAt(x, z) / shelf)), lo = .9 / shelf; return lo + (1 - lo) * t * t * (3 - 2 * t); };   // waves shrink over shallow ground, same curve as the vertex shader
 
   /* waves and ripples, at the resolution the graphics settings ask for */
@@ -1670,10 +1688,11 @@ async function main() {
   const ext = (t, aniso = 1) => { const x = new T.ExternalTexture(t); x.type = T.HalfFloatType; x.wrapS = x.wrapT = T.RepeatWrapping; x.minFilter = t.mipLevelCount > 1 ? T.LinearMipmapLinearFilter : T.LinearFilter; x.magFilter = T.LinearFilter; x.anisotropy = aniso; x.generateMipmaps = false; x.image = { width: t.width, height: t.height }; return x; };
   X = casc.map(c => c.t.map((t, i) => texture(ext(t, i ? Q.an : 1))));
   const clampT = t => { const e = ext(t); e.wrapT = T.ClampToEdgeWrapping; return e; }; let xHi = tHi.map(clampT);
-  const nVis = texture(ext(tVis, 4)), nLand = texture(ext(tLand, 4)), nLo = texture((() => { const e = ext(tLo); e.wrapT = T.ClampToEdgeWrapping; return e; })()), nHa = texture(xHi[0]), nHb = texture(xHi[1]), nRip = texture(ext(tRip, 4)), nLace = texture(ext(lace, 8));
+  const xVis = ext(tVis, 4), xLand = ext(tLand, 4), nVis = texture(xVis), nLand = texture(xLand), nLo = texture((() => { const e = ext(tLo); e.wrapT = T.ClampToEdgeWrapping; return e; })()), nHa = texture(xHi[0]), nHb = texture(xHi[1]), nRip = texture(ext(tRip, 4)), nLace = texture(ext(lace, 8));
   const U = {
     off: uniform(new T.Vector2()), sun: uniform(new T.Vector3(0, 1, 0)), sunE: uniform(new T.Vector3()), L: uniform(new T.Vector4(...LS)),
     k: uniform(new T.Vector4()), scat: uniform(new T.Vector3(.0026, .0170, .0215)), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), clip: uniform(-1e5), ink: uniform(new T.Vector4(0, 4, 0, 0)), nf: uniform(new T.Vector4(.4, 60000, 1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), gap: uniform(.017), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
+    lz: uniform(0),                                                           // z of the middle of the land map, which moves only in a voyage
   };
   const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1);
   const lib = wgsl(src('wgsl-lib') + src('wgsl-ink'));
@@ -1687,8 +1706,8 @@ async function main() {
   };
   const xz = positionLocal.xz.add(U.off), gridXZ = varying(attribute('position', 'vec3').xz.add(U.off));
   const wm = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); wm.toneMapped = true; wm.fog = false;
-  wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.add(U.off), r: attribute('rad', 'float'), L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y, shelf: U.shelf });
-  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, scat: U.scat, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, land: nLand, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC });
+  wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.add(U.off), r: attribute('rad', 'float'), L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y, shelf: U.shelf, lz: U.lz });
+  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, scat: U.scat, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, land: nLand, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC, lz: U.lz });
   const water = new T.Mesh(seaMesh(QA.rings || Q.rings, QA.segs || Q.segs), wm); water.frustumCulled = false; scene.add(water);
 
   const dm = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false }); dm.fog = false;
@@ -1997,7 +2016,7 @@ async function main() {
   const rnM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), rainC = uniform(new T.Vector3());
   { const c = attribute('position', 'vec3').xy, q = varying(c); rnM.positionNode = wgslFn(src('wgsl-rain'))({ c, s: attribute('seed', 'vec4'), cam: cameraPosition, W: U.W, mid: U.mid, lens: U.lens }); rnM.colorNode = rainC; rnM.opacityNode = smoothstep(.5, .1, q.x.abs()).mul(smoothstep(.5, .1, q.y.abs())).mul(.27); }
   const drG = quad(3600); drG.setAttribute('seed', new T.InstancedBufferAttribute(new Float32Array(3600 * 4).map(() => Math.random()), 4)); const drM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), drA = uniform(0);
-  { const c = attribute('position', 'vec3').xy, q = varying(c), v = wgslFn(src('wgsl-drift'))({ c, s: attribute('seed', 'vec4'), d0: X[0][0], d1: X[1][0], m0: X[0][2], m1: X[1][2], land: nLand, sm: sampler(X[0][0]), L: U.L, W: U.W, cam: cameraPosition, mid: vec4(U.off, 0, 0), nn: U.nn, amt: drA, hs: U.k.w }), a = varying(v.w), sd = varying(attribute('seed', 'vec4').x), puff = mx_noise_float(vec3(q.mul(vec2(5, 4)).add(sd.mul(40)), sd.mul(9))).mul(.8).add(mx_noise_float(vec3(q.mul(vec2(13, 9)).add(sd.mul(70)), sd.mul(5))).mul(.6)).add(.55).clamp(0, 1); drM.positionNode = v.xyz; drM.colorNode = spC; drM.opacityNode = smoothstep(.5, .06, length(q)).mul(puff).mul(a); }
+  { const c = attribute('position', 'vec3').xy, q = varying(c), v = wgslFn(src('wgsl-drift'))({ c, s: attribute('seed', 'vec4'), d0: X[0][0], d1: X[1][0], m0: X[0][2], m1: X[1][2], land: nLand, sm: sampler(X[0][0]), L: U.L, W: U.W, cam: cameraPosition, mid: vec4(U.off, 0, 0), nn: U.nn, amt: drA, hs: U.k.w, lz: U.lz }), a = varying(v.w), sd = varying(attribute('seed', 'vec4').x), puff = mx_noise_float(vec3(q.mul(vec2(5, 4)).add(sd.mul(40)), sd.mul(9))).mul(.8).add(mx_noise_float(vec3(q.mul(vec2(13, 9)).add(sd.mul(70)), sd.mul(5))).mul(.6)).add(.55).clamp(0, 1); drM.positionNode = v.xyz; drM.colorNode = spC; drM.opacityNode = smoothstep(.5, .06, length(q)).mul(puff).mul(a); }
   const drift3 = new T.Mesh(drG, drM); drift3.frustumCulled = false; drift3.renderOrder = 5; drift3.visible = false; scene.add(drift3);
   const rainM = new T.Mesh(rnG, rnM); rainM.frustumCulled = false; rainM.renderOrder = 6; rainM.visible = false; scene.add(rainM);
 
@@ -2089,7 +2108,7 @@ async function main() {
   // the throw moves the boat but not its own speed, so the course and pace are still there when it ends. It stops short of ground or the buoy, unless that lies behind
   const slide = d => {
     const p = t => { t = Math.min(1, t / .35); return t * t * (3 - 2 * t); }, m = 17 * (p(toss.t + d) - p(toss.t)), c = Math.cos(K.h), s = Math.sin(K.h); if ((toss.t += d) > .8) return void (toss = null); if (!m) return;
-    const near = (x, z) => { let g = -99; for (const a of [3.7, 1.2, -.4, -3.6]) for (const b of [0, 1.6]) g = Math.max(g, groundAt(x + a * c + b * toss.x, z + a * s + b * toss.z) + (a > 3 ? .6 : a < -3 ? 1.1 : 1.8) - Math.min(0, K.wl || 0)); const a = T.MathUtils.clamp(-(x * c + z * s), -3.8, 3.6); return Math.max(g, 2.9 - Math.hypot(x + a * c, z + a * s)); };
+    const near = (x, z) => { let g = -99; for (const a of [3.7, 1.2, -.4, -3.6]) for (const b of [0, 1.6]) g = Math.max(g, groundAt(x + a * c + b * toss.x, z + a * s + b * toss.z) + (a > 3 ? .6 : a < -3 ? 1.1 : 1.8) - Math.min(0, K.wl || 0)); const a = T.MathUtils.clamp(-(x * c + z * s), -3.8, 3.6); return buoy.visible ? Math.max(g, 2.9 - Math.hypot(x + a * c, z + a * s)) : g; };
     const x = K.x + toss.x * m, z = K.z + toss.z * m, n = near(x, z); if (n > 0 && n > near(K.x, K.z)) toss.t = Math.max(toss.t, .35); else { K.x = x; K.z = z; }
   };
   const sail = (dt, thr, rud, hb, hs, avg, sp, sr, dw) => {
@@ -2130,9 +2149,9 @@ async function main() {
       K.wr += (18 * (-sr * .8 + K.r * u * .026 - K.rol) - 3.6 * K.wr) * d; K.rol += K.wr * d;
       slam = Math.max(slam, hb - (K.y + Math.sin(K.pit) * 3.4) - .14 - K.wp * .25);
     }
-    // bump against the buoy
+    // bump against the buoy, which a voyage takes away
     const c = Math.cos(K.h), s = Math.sin(K.h), along = T.MathUtils.clamp(-(K.x * c + K.z * s), surf ? -1.1 : -3.8, surf ? 1.1 : 3.6), nx = K.x + along * c, nz = K.z + along * s, gap = Math.hypot(nx, nz), lim = 1.25 + (surf ? .32 : yot ? .5 + .75 * T.MathUtils.smoothstep(3.6 - along, 0, 3) : along > 2 ? 1 : 1.55);
-    if (gap < lim) { const ax = nx / (gap || 1), az = nz / (gap || 1), vn = K.vx * ax + K.vz * az; K.x += ax * (lim - gap); K.z += az * (lim - gap); if (vn < 0) { K.vx -= ax * vn * 1.3; K.vz -= az * vn * 1.3; B.wx += az * vn * .5; B.wz -= ax * vn * .5; } }
+    if (gap < lim && buoy.visible) { const ax = nx / (gap || 1), az = nz / (gap || 1), vn = K.vx * ax + K.vz * az; K.x += ax * (lim - gap); K.z += az * (lim - gap); if (vn < 0) { K.vx -= ax * vn * 1.3; K.vz -= az * vn * 1.3; B.wx += az * vn * .5; B.wz -= ax * vn * .5; } }
     // run aground: the keel meets the sand and slides back down the slope
     if (dt) K.aground = false;
     for (const a of surf ? [1.1, 0, -1.1] : yot ? [3.7, 1.2, -.4, -3.6] : [4, 1.5, -2, -4.4]) {
@@ -2174,22 +2193,23 @@ async function main() {
   for (const g of [boat, buoy]) g.traverse(o => { if (!o.userData.noMirror) o.layers.enable(1); });
 
   /* ---------- islands: ground, palms, trees, shrubs, grass, boulders ---------- */
-  const ISL = [[205, -135, 82], [300, 165, 108], [88, 92, 19], [-265, -60, 104], [-60, -335, 66], [-325, -325, 58], [320, -345, 52], [-120, 285, 60], [-345, 262, 60], [125, 352, 42], [-88, -165, 15], [390, 345, 36]], nGrain = texture(ext(tGrain, 4)), hazeL = wgsl(src('wgsl-haze')), landF = wgslFn(src('wgsl-landf'), [lib, hazeL]), plantF = wgslFn(src('wgsl-plantf'), [lib, hazeL]), plantV = wgslFn(src('wgsl-plantv'));
-  const rnd = (s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(20), rr = (a, b) => a + rnd() * (b - a);
-  const shade = new Uint8Array(LN * LN), tShade = new T.DataTexture(shade, LN, LN, T.RedFormat); tShade.minFilter = T.LinearMipmapLinearFilter; tShade.magFilter = T.LinearFilter; tShade.generateMipmaps = true;
+  const nGrain = texture(ext(tGrain, 4)), hazeL = wgsl(src('wgsl-haze')), landF = wgslFn(src('wgsl-landf'), [lib, hazeL]), plantF = wgslFn(src('wgsl-plantf'), [lib, hazeL]), plantV = wgslFn(src('wgsl-plantv'));
+  let dice = 20; const rnd = () => { const s = dice = dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rr = (a, b) => a + rnd() * (b - a);
+  const shade = new Uint8Array(LN * LN), tShade = new T.DataTexture(shade, LN, LN, T.RedFormat); tShade.minFilter = T.LinearMipmapLinearFilter; tShade.magFilter = T.LinearFilter; tShade.generateMipmaps = true; const nShade = texture(tShade);
   const gm = new T.MeshBasicNodeMaterial(); gm.fog = false;
-  gm.colorNode = landF({ T: nLand, G: nGrain, can: texture(tShade), vis: nVis, sky: nLo, sm: sampler(nGrain), wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, W: U.W, fl: U.fl, kz: U.k.z, lens: U.lens, clip: U.clip, ink: U.ink });
-  const isles = new T.Group(); scene.add(isles);
-  const buildLand = step => {
-    for (const m of isles.children) m.geometry.dispose(); isles.clear();
-    for (const [cx, cz, r] of ISL) {
+  gm.colorNode = landF({ T: nLand, G: nGrain, can: nShade, vis: nVis, sky: nLo, sm: sampler(nGrain), wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, W: U.W, fl: U.fl, kz: U.k.z, lens: U.lens, clip: U.clip, ink: U.ink });
+  const isles = new T.Group(), wayIsles = new T.Group(); scene.add(isles, wayIsles);   // free sailing's, and the voyage's
+  const raise = (group, list, at, step) => {
+    for (const m of group.children) { m.geometry.dispose(); m.visible = false; m.userData.half = -1e9; }       // used again: three.js would hold on to a mesh that was thrown away
+    for (const [k, [cx, cz, r]] of list.entries()) {
       const n = Math.ceil((r * 1.55 + 34) * 2 / step), o = n * step / 2, p = new Float32Array((n + 1) ** 2 * 3), ix = [];
-      for (let j = 0, v = 0; j <= n; j++) for (let i = 0; i <= n; i++, v += 3) { const x = cx - o + i * step, z = cz - o + j * step; p[v] = x; p[v + 1] = groundAt(x, z); p[v + 2] = z; }
+      for (let j = 0, v = 0; j <= n; j++) for (let i = 0; i <= n; i++, v += 3) { const x = cx - o + i * step, z = cz - o + j * step; p[v] = x; p[v + 1] = at(x, z); p[v + 2] = z; }
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; if (Math.max(p[a * 3 + 1], p[a * 3 + 4], p[b * 3 + 1], p[b * 3 + 4]) > -3.2) ix.push(a, b, a + 1, a + 1, b, b + 1); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(ix), 1)); g.computeBoundingSphere();
-      isles.add(new T.Mesh(g, gm));
+      const m = group.children[k] || new T.Mesh(g, gm); if (!m.parent) group.add(m); m.geometry = g; m.visible = true; m.userData.z = cz; m.userData.half = o;
     }
   };
+  const buildLand = step => { raise(isles, ISL, homeAt, step); if (route) raise(wayIsles, route.isles, groundAt, step); };
 
   // plant geometry is real leaves, no cut-out cards: position, normal, and lf = sway, kind, openness, tone
   const sprout = () => {
@@ -2249,29 +2269,35 @@ async function main() {
   };
 
   // where things grow: palms along the beach, forest inland, scrub between, boulders by the headlands
-  const slopeAt = (x, z) => [(groundAt(x + 1.5, z) - groundAt(x - 1.5, z)) / 3, (groundAt(x, z + 1.5) - groundAt(x, z - 1.5)) / 3];
-  const flora = { palm: [], tree: [], bush: [], grass: [], rock: [] }, taken = new Map();
-  const sow = (k, tries, fit, gap, size, lean = 0, dark = 0) => {
-    for (const [cx, cz, r] of ISL) for (let i = 0, n = Math.ceil(tries * (r / 100) ** 2); i < n; i++) {
-      const x = cx + rr(-1.35, 1.35) * r, z = cz + rr(-1.35, 1.35) * r, h = groundAt(x, z), [gx, gz] = slopeAt(x, z), st = Math.hypot(gx, gz); if (rnd() > fit(h, st, r)) continue;
-      if (gap) { let ok = true; const c = 4, a = Math.floor(x / c), b = Math.floor(z / c); for (let u = -2; u <= 2 && ok; u++) for (let v = -2; v <= 2 && ok; v++) for (const t of taken.get(`${a + u},${b + v}`) || []) if (Math.hypot(t[0] - x, t[1] - z) < Math.max(gap, t[2])) { ok = false; break; } if (!ok) continue; const key = `${a},${b}`; taken.set(key, [...(taken.get(key) || []), [x, z, gap]]); }
-      const s = size(), a = Math.atan2(-gz, -gx) + rr(-.9, .9), l = lean * rnd() ** 1.5; flora[k].push(new Float32Array([x, h - .06, z, rr(0, 6.28), s, Math.cos(a) * l, Math.sin(a) * l, rnd()]));
-      if (dark) { const R = dark * s, m = Math.ceil(R), ix = Math.round(x + LN / 2 - .5), iz = Math.round(z + LN / 2 - .5); for (let v = -m; v <= m; v++) for (let u = -m; u <= m; u++) { const o = (iz + v) * LN + ix + u, w = 1 - Math.hypot(u, v) / R; if (w > 0 && o >= 0 && o < shade.length) shade[o] = Math.min(255, shade[o] + 255 * Math.min(1, w * 1.5) * (k === 'palm' ? .6 : .85)); } }
-    }
+  const slopeAt = (x, z, at = groundAt) => [(at(x + 1.5, z) - at(x - 1.5, z)) / 3, (at(x, z + 1.5) - at(x, z - 1.5)) / 3];
+  // bed: the islands, their heights at(x, z), and the map the crowns darken: w by l metres from its corner x0, z0
+  const plantOut = ({ isles, at, shade, w, l, x0, z0 }) => {
+    const flora = { palm: [], tree: [], bush: [], grass: [], rock: [] }, taken = new Map();
+    const sow = (k, tries, fit, gap, size, lean = 0, dark = 0) => {
+      for (const [cx, cz, r] of isles) for (let i = 0, n = Math.ceil(tries * (r / 100) ** 2); i < n; i++) {
+        const x = cx + rr(-1.35, 1.35) * r, z = cz + rr(-1.35, 1.35) * r, h = at(x, z), [gx, gz] = slopeAt(x, z, at), st = Math.hypot(gx, gz); if (rnd() > fit(h, st, r)) continue;
+        if (gap) { let ok = true; const c = 4, a = Math.floor(x / c), b = Math.floor(z / c); for (let u = -2; u <= 2 && ok; u++) for (let v = -2; v <= 2 && ok; v++) for (const t of taken.get(`${a + u},${b + v}`) || []) if (Math.hypot(t[0] - x, t[1] - z) < Math.max(gap, t[2])) { ok = false; break; } if (!ok) continue; const key = `${a},${b}`; taken.set(key, [...(taken.get(key) || []), [x, z, gap]]); }
+        const s = size(), a = Math.atan2(-gz, -gx) + rr(-.9, .9), b = lean * rnd() ** 1.5; flora[k].push(new Float32Array([x, h - .06, z, rr(0, 6.28), s, Math.cos(a) * b, Math.sin(a) * b, rnd()]));
+        if (dark) { const R = dark * s, m = Math.ceil(R), ix = Math.round(x - x0 - .5), iz = Math.round(z - z0 - .5); for (let v = -m; v <= m; v++) for (let u = -m; u <= m; u++) { const o = (iz + v) * w + ix + u, c = 1 - Math.hypot(u, v) / R; if (c > 0 && o >= 0 && o < w * l) shade[o] = Math.min(255, shade[o] + 255 * Math.min(1, c * 1.5) * (k === 'palm' ? .6 : .85)); } }
+      }
+    };
+    sow('palm', 2600, (h, s, r) => h > 1.25 && h < 5.5 && s < .4 ? (r < 30 ? 1 : h < 3.2 ? .3 : .09) : 0, 2.6, () => rr(.72, 1.2), .5, 3.1);
+    sow('tree', 6500, (h, s) => h > 2.9 && s < 1.15 ? .85 : 0, 2.7, () => rr(.6, 1.3), .1, 2.6);
+    sow('bush', 6000, (h, s) => h > 1.8 && s < 1.3 ? (h < 3.8 ? .55 : .4) : 0, 1.0, () => rr(.7, 2.1), 0, 1.1);
+    sow('grass', 6000, (h, s) => h > 1.65 && h < 9 && s < .7 ? (h < 3.2 ? .75 : .3) : 0, 0, () => rr(.7, 1.5));
+    sow('rock', 2600, (h, s) => h > -1.4 && h < 3 ? (s > .28 ? .55 : .012) : 0, 0, () => rr(.35, 1) ** 2 * 2.6, 0, .9);
+    return flora;
   };
-  sow('palm', 2600, (h, s, r) => h > 1.25 && h < 5.5 && s < .4 ? (r < 30 ? 1 : h < 3.2 ? .3 : .09) : 0, 2.6, () => rr(.72, 1.2), .5, 3.1);
-  sow('tree', 6500, (h, s) => h > 2.9 && s < 1.15 ? .85 : 0, 2.7, () => rr(.6, 1.3), .1, 2.6);
-  sow('bush', 6000, (h, s) => h > 1.8 && s < 1.3 ? (h < 3.8 ? .55 : .4) : 0, 1.0, () => rr(.7, 2.1), 0, 1.1);
-  sow('grass', 6000, (h, s) => h > 1.65 && h < 9 && s < .7 ? (h < 3.2 ? .75 : .3) : 0, 0, () => rr(.7, 1.5));
-  sow('rock', 2600, (h, s) => h > -1.4 && h < 3 ? (s > .28 ? .55 : .012) : 0, 0, () => rr(.35, 1) ** 2 * 2.6, 0, .9);
+  const flora = plantOut({ isles: ISL, at: homeAt, shade, w: LN, l: LN, x0: -LN / 2, z0: -LN / 2 });
   tShade.needsUpdate = true; dev.queue.writeTexture({ texture: tCan }, shade, { bytesPerRow: LN }, [LN, LN]);
   const gVis = bind(pVis.getBindGroupLayout(0), [uVis, lvl(tVis, 0), repeat, tLand.createView(), tCan.createView()]);
-  castIsles = d => { dev.queue.writeBuffer(uVis, 0, new Float32Array([d.x, d.y, d.z, 0])); const e = dev.createCommandEncoder(), ps = e.beginComputePass(); ps.setPipeline(pVis); ps.setBindGroup(0, gVis); ps.dispatchWorkgroups(64, 64); mips(ps, tVis); ps.end(); dev.queue.submit([e.finish()]); };
+  const castHome = d => { dev.queue.writeBuffer(uVis, 0, new Float32Array([d.x, d.y, d.z, 0, 0, 0, 0, 0])); const e = dev.createCommandEncoder(), ps = e.beginComputePass(); ps.setPipeline(pVis); ps.setBindGroup(0, gVis); ps.dispatchWorkgroups(64, 64); mips(ps, tVis); ps.end(); dev.queue.submit([e.finish()]); };
+  const leafAt = (x, z) => { if (!route) return shade[Math.round(z + LN / 2 - .5) * LN + Math.round(x + LN / 2 - .5)] || 0; const i = Math.round(x - route.x0 - .5), j = Math.round(z - route.z0 - .5); return i >= 0 && j >= 0 && i < route.w && j < route.l ? route.shade[j * route.w + i] : 0; };
   // the same test for one point, for the boat
-  sunAt = (x, y, z, d) => { const l = Math.hypot(d.x, d.z) || 1e-3, k = d.y / l; let v = 1, t = 2; for (let i = 0; i < 40 && t < 420; i++) { const h = y + t * k; if (h > 34) break; const u = x + d.x / l * t, w = z + d.z / l * t, g = groundAt(u, w), o = Math.round(w + LN / 2 - .5) * LN + Math.round(u + LN / 2 - .5); v = Math.min(v, Math.max(0, Math.min(1, .5 + (h - g - (g > .5 ? 5.5 * T.MathUtils.smoothstep((shade[o] || 0) / 255, .05, .6) : 0)) / (.35 + t * .045)))); t += 1.2 + t * .085; } return v; };
-  const kinds = [];
+  sunAt = (x, y, z, d) => { const l = Math.hypot(d.x, d.z) || 1e-3, k = d.y / l; let v = 1, t = 2; for (let i = 0; i < 40 && t < 420; i++) { const h = y + t * k; if (h > 34) break; const u = x + d.x / l * t, w = z + d.z / l * t, g = groundAt(u, w); v = Math.min(v, Math.max(0, Math.min(1, .5 + (h - g - (g > .5 ? 5.5 * T.MathUtils.smoothstep(leafAt(u, w) / 255, .05, .6) : 0)) / (.35 + t * .045)))); t += 1.2 + t * .085; } return v; };
+  const kinds = [], shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };        // so a lower density thins evenly
   const plant = (k, tint, hi, lo, dot, far) => {
-    const list = flora[k]; for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }        // shuffled, so a lower density thins evenly
+    const list = shuffle(flora[k]);
     const lods = [hi, lo, dot].map(g => {
       if (!g) return null; const d = new T.InstancedInterleavedBuffer(new Float32Array(list.length * 8), 8); d.setUsage(T.DynamicDrawUsage); g.setAttribute('iA', new T.InterleavedBufferAttribute(d, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(d, 4, 4)); g.instanceCount = 0;
       const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }), A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), lf = attribute('lf', 'vec4'); m.fog = false;
@@ -2289,17 +2315,91 @@ async function main() {
   // pick what is in view, near ones in full detail
   const fr = new T.Frustum(), ball = new T.Sphere(), pm = new T.Matrix4();
   const cull = () => {
-    fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem); const c = camera.position, l = U.lens.value;
+    fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem); const c = camera.position, l = U.lens.value, lz = U.lz.value;
     for (const { k, list, lods, far } of kinds) {
       const n = [0, 0, 0], m = Math.ceil(list.length * (k === 'rock' ? 1 : Q.plants)), near = Q.near * (k === 'rock' ? .6 : 1), reach = Math.min(far, k === 'grass' ? Q.near * 1.1 : 1e9);
       for (let i = 0; i < m; i++) {
-        const a = list[i], d = Math.hypot(a[0] - c.x, a[1] - c.y, a[2] - c.z) * l; if (d > reach) continue;
+        const a = list[i]; if (Math.abs(a[2] - lz) > 500) continue; const d = Math.hypot(a[0] - c.x, a[1] - c.y, a[2] - c.z) * l; if (d > reach) continue;
         ball.center.set(a[0], a[1] + 3, a[2]); ball.radius = 9 + d / l * .12; if (!fr.intersectsSphere(ball)) continue;
-        const q = !lods[1] || d < near ? 0 : !lods[2] || d < near + 75 ? 1 : 2; lods[q].d.array.set(a, n[q]++ * 8);
+        const q = !lods[1] || d < near ? 0 : !lods[2] || d < near + 75 ? 1 : 2; if (n[q] * 8 < lods[q].d.array.length) lods[q].d.array.set(a, n[q]++ * 8);   // there is room for free sailing's plants, far more than a voyage has in view
       }
       lods.forEach((x, i) => { if (!x) return; x.g.instanceCount = n[i]; x.o.visible = n[i] > 0; if (n[i]) { x.d.clearUpdateRanges(); x.d.addUpdateRange(0, n[i] * 8); x.d.needsUpdate = true; } x.o.layers[Q.mirror === 'all' && k !== 'grass' ? 'enable' : 'disable'](1); });
     }
-    for (const m of isles.children) m.layers[Q.mirror === 'all' ? 'enable' : 'disable'](1);
+    for (const g of [isles, wayIsles]) for (const m of g.children) m.layers[Q.mirror === 'all' ? 'enable' : 'disable'](1);
+  };
+
+  /* ---------- a voyage's own islands. Free sailing's map, ground and plants wait untouched beside them ----------
+     The heights of the whole route are worked out once and kept for the CPU. The textures hold 1024 m of it round the ship and repeat along z, so
+     as she sails on only the rows that come in are drawn, over those left behind. U.lz is the middle of that window; beyond it all is open sea. */
+  const MOST = 64, ROWS = 32, LEAD = 138, SEEN = 448, HALF = LN / 2;          // the most islands; metres drawn at a time; how far ahead of the ship the middle is; rows this far inside the window know all that can shade them
+  const reach = r => r * 1.4 + 95, wayAt = ({ w, l, x0, z0, h }) => (x, z) => {
+    const u = x - x0 - .5, v = z - z0 - .5, i = Math.floor(u), j = Math.floor(v); if (!(i >= 0 && j >= 0 && i <= w - 2 && j <= l - 2)) return -30;
+    const a = u - i, b = v - j, o = j * w + i; return ((h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + w] * (1 - a) + h[o + w + 1] * a) * b) / 512;
+  };
+  let way = null, turn = 0, late = [];                                        // the voyage's textures, made once; counts the calls, so that the last one wins; rows whose shadows are still to be drawn
+  const sunNow = new T.Vector3(), sunHome = new T.Vector3();
+  const compute = f => { const e = dev.createCommandEncoder(), ps = e.beginComputePass(); f(ps); ps.end(); dev.queue.submit([e.finish()]); };
+  const wayMaps = async () => {
+    const [pStrip, pRoute] = await Promise.all([pipe(mLand, 'strip'), pipe(mLand, 'route')]), land = tex(LN, LN), vis = tex(HALF, HALF), can = dev.createTexture({ size: [LN, LN], format: 'r8unorm', mipLevelCount: 6, usage: TU.TEXTURE_BINDING | TU.COPY_DST });
+    const ib = buf(MOST * 32, STORAGE | COPY_DST), ub = buf(32, UNIFORM | COPY_DST);
+    return { pStrip, pRoute, land, vis, can, ib, ub, xLand: ext(land, 4), xVis: ext(vis, 4), xCan: ext(can), rows: Array.from({ length: 6 }, (_, i) => new Uint8Array((LN >> i) * (ROWS >> i))),
+      gStrip: bind(pStrip.getBindGroupLayout(0), [lvl(land, 0), null, null, ib, uPart]), gVis: bind(pVis.getBindGroupLayout(0), [ub, lvl(vis, 0), repeat, land.createView(), can.createView()]) };
+  };
+  // which islands, sorted by z, can reach the rows from z to z + n: from the first up to, not including, the second number
+  const near = (l, z, n) => { let lo = 0, hi = l.length; while (lo < hi && l[lo][1] + reach(l[lo][2]) < z - 2) lo++; while (hi > lo && l[hi - 1][1] - reach(l[hi - 1][2]) > z + n + 2) hi--; return [lo, hi]; };
+  // the heights of a whole route in 1/512 m, w by l metres from its corner x0, z0. Only as wide and long as the islands need
+  const survey = async (isles, pRoute) => {
+    if (!isles.length) return { isles, w: 0, l: 0, x0: 0, z0: 0, h: new Int16Array(0) };
+    const edge = (d, s) => s * Math.max(...isles.map(i => s * i[d] + reach(i[2]))), x0 = Math.max(-HALF, Math.floor(edge(0, -1) / 16) * 16), w = Math.max(16, Math.min(HALF, Math.ceil(edge(0, 1) / 16) * 16) - x0), z0 = Math.floor(edge(1, -1) / 8) * 8, l = Math.ceil((edge(1, 1) - z0) / 8) * 8;
+    const size = w * l * 2, ib = isleBuf(isles), out = buf(size, STORAGE | COPY_SRC), rbk = buf(size, MAP_READ | COPY_DST);
+    try {
+      const g = bind(pRoute.getBindGroupLayout(0), [null, null, null, ib, uPart, out]);
+      for (let j = 0; j < l; j += 256) { const n = Math.min(256, l - j); part(z0 + j, ...near(isles, z0 + j, n), x0, j, w); compute(ps => { ps.setPipeline(pRoute); ps.setBindGroup(0, g); ps.dispatchWorkgroups(w / 16, n / 8); }); }
+      const e = dev.createCommandEncoder(); e.copyBufferToBuffer(out, 0, rbk, 0, size); dev.queue.submit([e.finish()]);
+      await rbk.mapAsync(GPUMapMode.READ); return { isles, w, l, x0, z0, h: new Int16Array(rbk.getMappedRange()).slice() };
+    } finally { for (const b of [ib, out, rbk]) b.destroy(); }
+  };
+  // draw n rows from z on, both multiples of ROWS: the ground, the crowns above it, then what the sun reaches
+  const drawGround = (z, n) => { part(z, ...near(route.isles, z, n)); compute(ps => { ps.setPipeline(way.pStrip); ps.setBindGroup(0, way.gStrip); ps.dispatchWorkgroups(LN / 8, n / 8); mips(ps, way.land); }); };
+  const drawCrowns = (z, n) => {
+    const { w, l, x0, z0, shade } = route, R = way.rows;
+    for (const end = z + n; z < end; z += ROWS) {
+      R[0].fill(0); for (let j = 0; j < ROWS; j++) { const k = z + j - z0; if (k >= 0 && k < l) R[0].set(shade.subarray(k * w, k * w + w), j * LN + x0 + HALF); }
+      for (let i = 0; i < 6; i++) {
+        const W = LN >> i, H = ROWS >> i, a = R[i], up = R[i - 1]; if (i) for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o++) { const q = (y * W * 2 + x) * 2; a[o] = up[q] + up[q + 1] + up[q + W * 2] + up[q + W * 2 + 1] + 2 >> 2; }
+        dev.queue.writeTexture({ texture: way.can, mipLevel: i, origin: [0, (z + HALF & LN - 1) >> i] }, a, { bytesPerRow: W }, [W, H]);
+      }
+    }
+  };
+  const drawLight = (z, n) => { dev.queue.writeBuffer(way.ub, 0, new Float32Array([...sunNow, U.lz.value, z + HALF, 0, 0, 0])); compute(ps => { ps.setPipeline(pVis); ps.setBindGroup(0, way.gVis); ps.dispatchWorkgroups(HALF / 8, n / 16); mips(ps, way.vis); }); };
+  const shown = () => { for (const m of wayIsles.children) m.visible = Math.abs(m.userData.z - U.lz.value) < HALF + m.userData.half; };
+  const midOf = z => Math.round((z - LEAD) / ROWS) * ROWS;
+  const drawAll = mid => { U.lz.value = mid; late = []; drawGround(mid - HALF, LN); drawCrowns(mid - HALF, LN); drawLight(mid - HALF, LN); shown(); };
+  castIsles = d => { sunNow.copy(d); if (route) { late = []; drawLight(U.lz.value - HALF, LN); } else { sunHome.copy(d); castHome(d); } };
+  const land = {
+    // list: [{ x, z, r, h, seed }], in metres; z: where the ship will start. True once they are there, false if a later call to set or free overtook it
+    async set(list, z = 640) {
+      const mine = ++turn; if (list.length > MOST) throw new Error(`at most ${MOST} islands`);
+      const maps = await (wayMaps.made ??= wayMaps().catch(e => { wayMaps.made = null; throw e; })); if (mine !== turn) return false;
+      const map = await survey(list.map(i => [i.x, i.z, i.r, i.h, i.seed]).sort((a, b) => a[1] - b[1]), maps.pRoute); if (mine !== turn) return false;
+      // from here to the end in one go, so the sea never sees half of it
+      way = maps; map.shade = new Uint8Array(map.w * map.l); map.at = wayAt(map); route = map;
+      dice = map.isles.reduce((a, i) => Math.imul(a ^ i[0] * 8 + i[1] * 1024 + i[4] * 64 | 0, 0x01000193), 20);                       // the same islands always grow the same plants
+      const grown = plantOut(map); for (const k of kinds) k.list = shuffle(grown[k.k]);
+      if (map.isles.length) dev.queue.writeBuffer(way.ib, 0, new Float32Array(map.isles.flatMap(i => [...i, 0, 0, 0])));
+      raise(wayIsles, map.isles, groundAt, Q.step); isles.visible = buoy.visible = false; drawAll(midOf(z)); nLand.value = way.xLand; nVis.value = way.xVis; nShade.value = way.xCan; cull();
+      await dev.queue.onSubmittedWorkDone(); return mine === turn;
+    },
+    // each frame, with the ship's z. Most calls do nothing; every 32 m one draws the rows that come in and the next one their light
+    follow(z) {
+      if (!route) return; for (const [a, n] of late) drawLight(a, n); late = [];
+      const mid = U.lz.value; if (Math.abs(z - LEAD - mid) < ROWS) return; const to = midOf(z), n = Math.abs(to - mid), north = to < mid; if (n > 4 * ROWS) return drawAll(to);
+      const a = north ? to - HALF : mid + HALF; U.lz.value = to; drawGround(a, n); drawCrowns(a, n); late = [[a, n], [north ? to - HALF + SEEN : to + HALF - SEEN - n, n]]; shown();     // the second: rows that now see all the ground which can shade them
+    },
+    free() {
+      turn++; if (!route) return; route = null; late = []; U.lz.value = 0; nLand.value = xLand; nVis.value = xVis; nShade.value = tShade; for (const k of kinds) k.list = flora[k.k];
+      raise(wayIsles, [], homeAt, 1); isles.visible = buoy.visible = true; if (!sunHome.equals(sunNow)) { sunHome.copy(sunNow); castHome(sunNow); } cull();
+    },
   };
 
   /* post */
@@ -2422,7 +2522,7 @@ async function main() {
     if (!settled && h) { B.y = h; settled = true; }
     const rel = B.v; for (let i = 0; i < 4; i++) { const d = dt / 4; B.v += (30 * (h - B.y) - 5.5 * B.v) * d; B.y += B.v * d; B.wx += (14 * (sz * .75 - B.tx) - 2.2 * B.wx) * d; B.tx += B.wx * d; B.wz += (14 * (-sx * .75 - B.tz) - 2.2 * B.wz) * d; B.tz += B.wz * d; }
     buoy.position.set(0, B.y - .08, 0); rot.rotation.set(T.MathUtils.clamp(B.tx, -.6, .6), t * .02 + .4, T.MathUtils.clamp(B.tz, -.6, .6), 'XZY');
-    brush.set([0, 0, 1.25, T.MathUtils.clamp((B.v - (h - hOld) / Math.max(dt, .004)) * -.05 + (B.wx + B.wz) * .02, -.12, .12)], 4); hOld = h;
+    brush.set([0, 0, 1.25, !buoy.visible ? 0 : T.MathUtils.clamp((B.v - (h - hOld) / Math.max(dt, .004)) * -.05 + (B.wx + B.wz) * .02, -.12, .12)], 4); hOld = h;
     rot.updateWorldMatrix(true, false);
     const a = new T.Vector3(0, .2, 0).applyMatrix4(rot.matrixWorld), b = new T.Vector3(0, 3.55, 0).applyMatrix4(rot.matrixWorld);
     U.ba.value.set(a.x, a.y, a.z, U.ba.value.w); U.bb.value.set(b.x, b.y, b.z, T.MathUtils.smoothstep(K.u * magic.boost, 1.5, 9) * (craft === 'sail' ? .3 : 1));
@@ -2459,6 +2559,7 @@ async function main() {
     T, tsl, scene, camera, K, U, S, presets, groundAt, windAt, windFrom: () => compass(bearing(wind.dir)), src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip, sky: nLo },
     get craft() { return craft; }, get view() { return view; }, get style() { return style; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
     setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, borrowView, borrowQuality: borrowGfx,
+    land,                                                                     // a voyage's own islands, see above
     magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false,   // place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
     frame: null,                                                              // frame(dt, now), once for each frame drawn: dt in seconds, 0 while paused
   };
@@ -2487,7 +2588,7 @@ async function main() {
     b.disabled = false;
   };
   host.home = home; home(); if (QA.mode === 'free') setOut(); QA.home = home;
-  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; }
+  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; QA.maps = () => ({ dev, land: nLand.value.sourceTexture, vis: nVis.value.sourceTexture, mid: U.lz.value, home: tLand, isles: wayIsles }); }
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
   // what the scene is doing, told to the sound about ten times a second

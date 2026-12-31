@@ -15,11 +15,11 @@ fn fleetUnder(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, sm:
 `;
 // A = x, z, heading, size; ride: 0 upright, 1 leans with the waves, 2 every vertex lies on the water. Gives the height, and the water's slope along x and z
 export const SEAT = `
-fn fleetSeat(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, land: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, A: vec4f, p: vec3f, foot: vec2f, ride: f32, L: vec4f, nn: f32, gap: f32, shelf: f32, t: f32, off: vec2f, rc: vec2f) -> vec4f {
+fn fleetSeat(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, land: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, A: vec4f, p: vec3f, foot: vec2f, ride: f32, L: vec4f, nn: f32, gap: f32, shelf: f32, t: f32, off: vec2f, rc: vec2f, lz: f32) -> vec4f {
   let f = vec2f(cos(A.z), sin(A.z)); let s = vec2f(-f.y, f.x); let b = foot*A.w; var q = A.xy; if (ride > 1.5) { q += (f*p.x+s*p.z)*A.w; }
   let sp = max(gap*(distance(q, off)+0.8), b.x*0.4); let l = max(log2(sp*nn/L.xyz), vec3f(0.0)); let h = 0.5/nn;
   var a = 1.0; var swash = 0.0; let lu = q/1024.0;                                                           // waves shrink over the shallows, as in wgsl-vert
-  if (max(abs(lu.x), abs(lu.y)) < 0.49) { let lo = 0.1*min(1.0, 9.0/shelf); a = lo+(1.0-lo)*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); swash = (1.0-a)*0.11*sin(t*0.85+(q.x+q.y)*0.045); }
+  if (max(abs(lu.x), abs(lu.y-lz/1024.0)) < 0.49) { let lo = 0.1*min(1.0, 9.0/shelf); a = lo+(1.0-lo)*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); swash = (1.0-a)*0.11*sin(t*0.85+(q.x+q.y)*0.045); }
   let x = fleetUnder(d0, d1, d2, sm, q, L, h, l, a);
   if (ride < 0.5 || ride > 1.5) {
     var y = fleetWave(d0, d1, d2, sm, x, L, h, l).y*a+swash; let u = q-rc;
@@ -63,6 +63,7 @@ const NOISE = `
 fn fxHash(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx)*0.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 fn fxNoise(p: vec2f) -> f32 { let i = floor(p); let f = p-i; let u = f*f*(3.0-2.0*f); return mix(mix(fxHash(i), fxHash(i+vec2f(1.0,0.0)), u.x), mix(fxHash(i+vec2f(0.0,1.0)), fxHash(i+1.0), u.x), u.y); }
 fn fxCloud(p: vec2f) -> f32 { return fxNoise(p)*0.55+fxNoise(p*2.13+17.7)*0.29+fxNoise(p*4.31+5.2)*0.16; }
+fn ringColor(k: f32) -> vec3f { if (k < 0.5) { return vec3f(1.15,0.62,0.16); } if (k < 1.5) { return vec3f(0.62,0.40,1.45); } if (k < 2.5) { return vec3f(0.12,0.80,0.75); } return vec3f(0.62,0.85,0.06); }
 fn fxLine(p: vec2f, a: vec2f, b: vec2f) -> f32 { let q = p-a; let d = b-a; return length(q-d*clamp(dot(q,d)/max(dot(d,d),1e-5), 0.0, 1.0)); }
 `;
 const SWAY = 'fn fleetSway(p: vec3f, A: vec4f, t: f32, much: f32) -> vec3f { let k = max(p.y, 0.0); let s = much*k*k*0.012; let q = t*1.9+A.x*0.7+atan2(p.z, p.x)*1.3-k*0.35; return p+vec3f(sin(q)*s, sin(q*0.7)*s*0.35, cos(q*0.83)*s); }';
@@ -104,4 +105,4 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
   };
 }
 let water = null; export const waterOf = tsl => water ??= tsl.wgsl(WATER);                                          // one node, or a shader that uses it twice declares it twice
-export const seatOf = ({ tsl, U, sea }, A, p, foot, ride) => tsl.wgslFn(SEAT, [waterOf(tsl)])({ d0: sea.d[0], d1: sea.d[1], d2: sea.d[2], land: sea.land, rip: sea.wakes, sm: tsl.sampler(sea.d[0]), A, p, foot, ride, L: U.L, nn: U.nn, gap: U.gap, shelf: U.shelf, t: U.W.y, off: U.off, rc: U.rc });
+export const seatOf = ({ tsl, U, sea }, A, p, foot, ride) => tsl.wgslFn(SEAT, [waterOf(tsl)])({ d0: sea.d[0], d1: sea.d[1], d2: sea.d[2], land: sea.land, rip: sea.wakes, sm: tsl.sampler(sea.d[0]), A, p, foot, ride, L: U.L, nn: U.nn, gap: U.gap, shelf: U.shelf, t: U.W.y, off: U.off, rc: U.rc, lz: U.lz });

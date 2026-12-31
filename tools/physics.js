@@ -4,7 +4,7 @@ const part = (a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 
 eval(part('const sailArea =', '/* ---------- wind:')); eval(part('const TURN =', 'const wind = newWind'));
 // the page's own sail(), on flat water with a steady wind; the angle is off the true wind, as the dial shows it
 const MU = { clamp: (v, a, b) => Math.max(a, Math.min(b, v)), smoothstep: (x, a, b) => { x = MU.clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); } }, T = { MathUtils: MU }, WX = -1, WZ = 0;
-let craft, wind0, K, rig, rigTrim; const QA = {}, windAt = () => wind0; let groundAt = () => -30; const sail = eval(`(() => { ${part('  const FEEL =', '  const drive = dt')} return sail; })()`), magic = QA.magic;
+let craft, wind0, K, rig, rigTrim; const QA = {}, buoy = { visible: true }, windAt = () => wind0; let groundAt = () => -30; const sail = eval(`(() => { ${part('  const FEEL =', '  const drive = dt')} return sail; })()`), magic = QA.magic;
 const start = (c, w, deg, u = 0, sheet) => { const h = -deg * Math.PI / 180; craft = c; wind0 = w; rigTrim = sheet !== undefined; K = { x: 0, z: 0, h, vx: u * Math.cos(h), vz: u * Math.sin(h), u, y: 0, pit: 0, rol: 0, thr: 0, rud: 0, r: 0, vy: 0, wp: 0, wr: 0 }; rig = Object.assign(newRig(), { tw: w, sheet: sheet ?? .6 }); };
 const go = (sec, rud, done = () => false) => { for (let i = 0; i < sec * 10; i++) { sail(.1, rigTrim ? 0 : 1, rud, 0, 0, 0, 0, 0, 0); if (done()) return i / 10; } return Infinity; };
 const knots = (...a) => { start(...a); go(90, 0); return K.u * 1.944; }, off = () => rig.from * 180 / Math.PI;
