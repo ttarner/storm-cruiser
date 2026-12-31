@@ -51,11 +51,14 @@ function takesFrom(cx, got, make) {
 const FIRST = ['plank', 'page', 'tick', 'pen', 'deep', 'crests', 'air', 'lap'], LAST = ['drowned', 'roar', 'ghost', 'galleon', 'under', 'curse', 'lamp', 'horn', 'chain'], place = n => FIRST.includes(n) ? 0 : LAST.includes(n) ? 2 : 1;
 
 // make is given by tools/sound.js, which wants every take at once
-export function createSound(cx, out, { make, space } = {}) {
+// small: a phone, whose own speaker plays next to nothing under 250 Hz
+export function createSound(cx, out, { make, space, small } = {}) {
   const now = () => cx.currentTime, G = (v, to) => { const g = cx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to, db) => { const n = cx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (db) n.gain.value = db; n.connect(to); return n; };
   const press = (th, ra, at, re, knee, to) => { const c = cx.createDynamicsCompressor(); c.threshold.value = th; c.ratio.value = ra; c.attack.value = at; c.release.value = re; c.knee.value = knee; c.connect(to); return c; };
   // the end of the chain: rumble no speaker can play is cut, loud moments are held, nothing clips
-  const last = G(.80, out), limit = press(-7, 20, .002, .16, 3, last), glue = press(-20, 2.6, .012, .3, 10, limit), low = F('highpass', 42, .7, glue), mix = F('highshelf', 3200, .7, low, 1.5);
+  const last = G(.80, out), limit = press(-7, 20, .002, .16, 3, last), glue = press(-20, 2.6, .012, .3, 10, limit), low = F('highpass', 42, .7, glue), mix = F('highshelf', 3200, .7, small ? F('lowshelf', 130, .7, low, -4) : low, 1.5);
+  // the ear hears a deep note from its overtones alone, so a phone is given those: the leviathan is not lost on it, and headphones keep most of the bass
+  if (small) { const s = cx.createWaveShaper(), n = 1025, c = new Float32Array(n), f = x => Math.tanh(5 * x + .5), k = 5 * (1 - f(0) ** 2); for (let i = 0; i < n; i++) { const x = i / 512 - 1; c[i] = (f(x) - f(0) - k * x) / 4; } s.curve = c; s.oversample = '2x'; mix.connect(F('lowpass', 210, .6, s)); s.connect(F('highpass', 230, .8, F('lowpass', 950, .6, G(1.6, low)))); }
   // under water, or behind a page: everything but the music goes dull
   const veil = F('lowpass', 19000, .4, mix), room = cx.createConvolver(), roomIn = G(1), roomOut = G(.9, mix); roomIn.connect(room); room.connect(roomOut); room.normalize = false; const setRoom = R => { const b = cx.createBuffer(2, R[0].length, cx.sampleRate); R.forEach((d, c) => b.copyToChannel(d, c)); room.buffer = b; };
   if (space) setRoom(space(cx.sampleRate)); else import('./synth.js').then(m => setTimeout(() => setRoom(m.space(cx.sampleRate)), 200)).catch(() => {});

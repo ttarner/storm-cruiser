@@ -8,7 +8,7 @@ import { isSkill, TRADES, levelNeed } from './growth.js';
 import { ICON } from './icons.js';
 import { FIRST, WISH, ROUTES, BOSS, noteOf } from './words.js';
 import { pointOf } from './notes.js';
-import { tr, nr, many, all } from './tongue.js';
+import { tr, nr, many, all, cap } from './tongue.js';
 
 // [icon, name, what it does]. lose: what giving a skill up costs
 const CARD = all({
@@ -178,7 +178,7 @@ export function createScreen(ui, hooks) {
   const nail = el('p', 'nail in', root), sign = pic('', nail), scratch = el('span', '', nail); nail.setAttribute('role', 'status'); let noted = '', noteAt = 0; const thumb = matchMedia('(pointer:coarse)');
   function scratchIn(id) {
     if (id === noted) return; const was = noted; noted = id; clearTimeout(noteAt);
-    if (was) { nail.classList.add('worn'); noteAt = setTimeout(() => { nail.classList.add('in'); noteAt = setTimeout(() => { scratch.textContent = ''; if (noted) lay(noted); }, 260); }, 420); } else lay(id);
+    if (was) { nail.classList.add('worn'); noteAt = setTimeout(() => { nail.classList.add('in'); noteAt = setTimeout(() => { scratch.textContent = ''; fresh = true; if (noted) lay(noted); }, 260); }, 420); } else lay(id);
   }
   function lay(id) {
     scratch.textContent = noteOf(id, thumb.matches); const at = pointOf(id), its = { storm: ICON.storm, helm: ICON.helm, dodge: ICON.gust, shards: ICON.shards, skill0: pad.querySelector('.s0 .disc svg:not(.dial) path')?.getAttribute('d'), skill1: pad.querySelector('.s1 .disc svg:not(.dial) path')?.getAttribute('d') }[at] || ''; sign.setAttribute('d', its); const R = root.getBoundingClientRect(), stick = document.getElementById('stick')?.getBoundingClientRect(), box = at === 'helm' && stick?.width ? stick : /skill|dodge/.test(at) ? pad.getBoundingClientRect() : null, st = nail.style;
@@ -186,6 +186,7 @@ export function createScreen(ui, hooks) {
     if (box && R.height < 480) { st.bottom = Math.round(R.bottom - box.bottom + 14) + 'px'; if (box.left < R.width / 2) st.left = Math.round(box.right - R.left + under) + 'px'; else st.right = Math.round(R.right - box.left + under) + 'px'; }      // on a low screen beside it, where no arrow comes
     else if (box) { const near = box.left + box.width / 2 < R.left + R.width / 2, o = stick === box ? pad.getBoundingClientRect() : null; st.bottom = Math.round(R.bottom - box.top + (stick === box ? 4 : under)) + 'px'; st[near ? 'left' : 'right'] = '14px'; if (o && o.top < box.top - 10) st.maxWidth = Math.round((near ? o.left : R.width - o.right) - 24) + 'px'; }
     else { const line = top.querySelector('.track').parentNode.getBoundingClientRect(); st.top = Math.round(top.getBoundingClientRect().bottom - R.top - 5) + 'px'; st.left = Math.round(line.left - R.left + (at === 'hull' ? 0 : 6)) + 'px'; st.setProperty('--from', '0 -34px'); }
+    fresh = true;
     nail.classList.remove('worn'); nail.getBoundingClientRect(); nail.classList.remove('in');
   }
 
@@ -198,7 +199,7 @@ export function createScreen(ui, hooks) {
     const icon = pic('', disc), num = el('b', '', disc); el('kbd', '', b, key).ariaHidden = 'true'; onPress(b, f);
     return { b, arc, icon, num, id: '', full: -1, secs: -1, ready: null };
   }
-  const slots = [button('s0', 'J', () => press(0)), button('s1', 'K', () => press(1))], gust = button('d', tr('Space'), jump);
+  const slots = [button('s0', cap('J'), () => press(0)), button('s1', cap('K'), () => press(1))], gust = button('d', tr('Space'), jump);
   gust.icon.setAttribute('d', ICON.gust); gust.b.ariaLabel = tr('Dodge');
   function fill(s, cool, max) {
     const left = cool > 0 ? Math.min(100, Math.ceil(cool / max * 100)) : 0, secs = cool > 0 ? Math.ceil(cool) : 0, ready = left === 0;
@@ -213,8 +214,10 @@ export function createScreen(ui, hooks) {
   function measure() {
     fresh = false; const w = root.getBoundingClientRect(), t = top.getBoundingClientRect(), p = pad.getBoundingClientRect(), h = document.getElementById('stick')?.getBoundingClientRect();
     area.l = w.left + 50; area.r = w.right - 50; area.b = w.bottom - 60; area.t = Math.max(t.bottom, t.top + 80) + 44;
+    hang.length = 0; for (const e of [wetSign, nail]) if (e.offsetHeight && (e === wetSign || noted && nail.style.top)) { const own = e === nail, x = w.left + e.offsetLeft + (own ? 0 : hull.offsetLeft + top.offsetLeft), y = w.top + e.offsetTop + (own ? 0 : hull.offsetTop + top.offsetTop + 5); hang.push({ l: x - 37, r: x + e.offsetWidth + 37, t: y + e.offsetHeight + 37 }); }
     area.helmL = h?.width ? h.left - 44 : 1e9; area.helmR = h?.width ? h.right + 44 : -1e9; area.helmTop = Math.max(area.t, (h?.top ?? 0) - 40); area.padL = p.left - 44; area.padR = p.right + 44; area.padTop = Math.max(area.t, p.top - 40);
   }
+  const hang = [], ceil = x => { let t = area.t; for (const h of hang) if (x > h.l && x < h.r) t = Math.max(t, h.t); return t; };                 // what hangs under the instruments, the note and the storm's flag: no arrow on it
   const floor = x => x > area.helmL && x < area.helmR ? area.helmTop : x > area.padL && x < area.padR ? area.padTop : area.b;
   const done = (run, id) => { for (let i = 0; i < run.islands.length; i++) if (run.islands[i].id === id) return run.islands[i].done; return false; };
   function point(run, points) {
@@ -223,9 +226,9 @@ export function createScreen(ui, hooks) {
       const p = i < n ? points[i] : null, m = marks[i] || mark(), on = !!p && !p.on && run.phase === 'sailing' && !done(run, p.id);
       if (on !== m.on) { m.on = on; m.e.hidden = !on; } if (!on) continue;
       const dx = p.x - cx, dy = p.y - cy || 1, wide = area.r - area.l > (area.b - area.t) * 1.5, k = Math.min((area.r - area.l) / 2 / (Math.abs(dx) || 1e-6), (area.b - area.t) / 2 / Math.abs(dy)), side = wide || k * Math.abs(dy) < (area.b - area.t) / 2 - 1;     // out along a line from the middle until it meets the edge
-      let x = Math.round(wide ? (dx < 0 ? area.l : area.r) : cx + dx * k), y = Math.round(Math.min(cy + dy * k, floor(x)));   // on a wide screen always at the sides: the middle is where the ships come from
-      const S = points.ships || NONE; for (const s of S) { const r = s.r + 31; if (Math.abs(s.x - x) >= r || Math.abs(s.y - y) >= r) continue; if (side) { const to = Math.round(y < s.y ? s.y - r : s.y + r); if (to >= area.t && to <= floor(x)) y = to; } else { const to = Math.round(x < s.x ? s.x - r : s.x + r); if (to >= area.l && to <= area.r) x = to; } }      // beside a ship, not on it
-      for (let j = 0; j < i; j++) { const o = marks[j]; if (!o.on || Math.abs(o.x - x) >= 68 || Math.abs(o.y - y) >= 68) continue; const up = o.y - 68, down = o.y + 68; if (side && down <= floor(x)) y = down; else if (side && up >= area.t) y = up; else { x = o.x + (o.x > cx ? -68 : 68); y = Math.min(y, floor(x)); } }
+      let x = Math.round(wide ? (dx < 0 ? area.l : area.r) : cx + dx * k), y = Math.round(Math.min(Math.max(cy + dy * k, ceil(x)), floor(x)));   // on a wide screen always at the sides: the middle is where the ships come from
+      const S = points.ships || NONE; for (const s of S) { const r = s.r + 31; if (Math.abs(s.x - x) >= r || Math.abs(s.y - y) >= r) continue; if (side) { const to = Math.round(y < s.y ? s.y - r : s.y + r); if (to >= ceil(x) && to <= floor(x)) y = to; } else { const to = Math.round(x < s.x ? s.x - r : s.x + r); if (to >= area.l && to <= area.r) { x = to; y = Math.max(y, ceil(x)); } } }      // beside a ship, not on it
+      for (let j = 0; j < i; j++) { const o = marks[j]; if (!o.on || Math.abs(o.x - x) >= 68 || Math.abs(o.y - y) >= 68) continue; const up = o.y - 68, down = o.y + 68; if (side && down <= floor(x)) y = down; else if (side && up >= ceil(x)) y = up; else { x = o.x + (o.x > cx ? -68 : 68); y = Math.min(Math.max(y, ceil(x)), floor(x)); } }
       let over = false; for (const s of S) if (Math.abs(s.x - x) < s.r + 30 && Math.abs(s.y - y) < s.r + 30) over = true; if (over !== m.over) { m.over = over; m.e.classList.toggle('faint', over); }      // where there is no room, faint
       const a = Math.round(Math.atan2(dy, dx) * 180 / Math.PI), metres = Math.max(5, Math.round(p.metres / 5) * 5);
       if (p.id !== m.id) { m.id = p.id; m.icon.setAttribute('d', ICON[p.kind] || ICON.yard); m.e.ariaLabel = ISLE[p.kind] || tr('Island'); }
@@ -284,9 +287,9 @@ export function createScreen(ui, hooks) {
     else if (won && buys) { add(...dock, true); again(); } else { again(true); add(...dock); } add(tr('Main menu'), '', () => hooks.leave()); if (!won) soak(p); p.focus({ preventScroll: true });
   }
 
-  // the board stood in the water with the page: dark and wet below the line, and a pale edge where it dried
+  // the board stood in the water with the page: dark and wet below the line, and a pale edge where it dried. .672: --wet starts at 64% and its line is 9% down in it
   function soak(p) {
-    const b = p.querySelector('.main'); let y = 0; for (let e = b; e && e !== p; e = e.offsetParent) y += e.offsetTop; const w = p.clientHeight * .64 + 24 - y; if (!b || w > b.offsetHeight + 6) return; el('i', 'soak', b).style.clipPath = `inset(${Math.max(0, w)}px 0 -9px 0)`; if (w > 4) el('i', 'tide', b).style.top = w - 15 + 'px';
+    const b = p.querySelector('.main'); let y = 0; for (let e = b; e && e !== p; e = e.offsetParent) y += e.offsetTop; const w = p.clientHeight * .672 + 22 - y; if (!b || w > b.offsetHeight + 6) return; el('i', 'soak', b).style.clipPath = `inset(${Math.max(0, w)}px 0 -9px 0)`; if (w > 4) el('i', 'tide', b).style.top = w - 15 + 'px';
   }
 
   function key(e) {
@@ -339,7 +342,7 @@ export function createScreen(ui, hooks) {
       if (h !== nHull) { nHull = h; hullNum.textContent = h; hull.ariaLabel = tr('Hull {0}, level {1}', h, run.level); }
       if (bar !== nBar) { nBar = bar; slop(); }
       if (l !== low) { low = l; hull.classList.toggle('low', l); }
-      if (run.inStorm !== wet) { wet = run.inStorm; root.classList.toggle('wet', wet); }
+      if (run.inStorm !== wet) { wet = run.inStorm; root.classList.toggle('wet', wet); fresh = true; }
 
       const xp = Math.round(run.xp / levelNeed(run.level) * 100), b = run.boss ? Math.round(Math.max(0, run.boss.hp) / run.boss.most * 200) : -1;
       if (run.level !== nLv) { nLv = run.level; hull.ariaLabel = tr('Hull {0}, level {1}', h, nLv); } if (xp !== nXp) { nXp = xp; xpBar.style.strokeDashoffset = 100 - xp; }

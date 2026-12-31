@@ -88,6 +88,8 @@ English stands in the code and is the key: `tr('Pause')`. `{0}`, `{1}` are fille
 
 The page chooses the language before it loads any other file with words, because their tables are filled as they load. That is why a change on the main menu loads the page again. The order is `?lang=it`, then the choice kept in the browser, then the languages of the device, then English.
 
+Keys go by their place, so on a French keyboard W is printed Z. `cap('W')` gives what is printed, `keyed(text, 'AD')` puts it into a line.
+
 After any change to words run `node tools/tongues.js`: it finds missing and left over lines, marks that do not agree, characters our letters cannot draw, and "I" or "we" in the log. `TONGUE=it` in front of `tools/screen.js`, `tools/port.js` and `tools/menu.js pictures` checks that the words fit, and `node tools/tongues.js pages it` does it for the settings. German and French are the longest.
 
 To add a language: a file in `game/lang/`, its name in `TONGUES` and `LOCALE` in `game/tongue.js`, its path in `sw.js` with a new version there, and its words for "I" in `tools/tongues.js`.

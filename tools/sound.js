@@ -3,13 +3,14 @@
 //   node tools/sound.js play SCENE [seconds] [one bus: sea|fx|music]     tools/out/sound-SCENE.wav     scenes: calm trade gale giant rain storm windsurfer yacht cruiser menu voyage motor boss sunk won gallery
 //                                           rammer pack serpent current galley witch leviathan face: the foes and bosses of the later routes, one at a time
 //   node tools/sound.js scenes NAME ...     only the checks of these
+//   PHONE=1 in front: as mixed for the speaker of a phone
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out');
 const RATE = 32000, WEATHER = { calm: [2.6, .5, .6, 0], trade: [11, 1.9, 1, 0], gale: [20, 4.6, 1.1, .12], giant: [24, 9, 1.2, .03], rain: [8, 1.3, .9, .55], storm: [17, 3.4, 1.1, 1] };    // wind m/s, waves m, foam, rain
 
 // in the page: a voyage by the automatic player, or a scene of the sea, heard through an offline context that stops ten times a second for the game to speak
-async function render({ scene, sec, only, RATE, WEATHER }) {
+async function render({ scene, sec, only, small, RATE, WEATHER }) {
   const { createSound, VOICES } = await import('/game/sound.js'), synth = await import('/game/synth.js'); window.takes ||= new Map(); const make = (n, i) => { const k = n + i; if (!takes.has(k)) takes.set(k, synth.make(n, i)); return takes.get(k); };
-  const cx = new OfflineAudioContext(2, sec * RATE, RATE), kit = createSound(cx, cx.destination, { make, space: synth.space }); if (only) kit.volumes({ sea: 0, fx: 0, music: 0, [only]: 70 });
+  const cx = new OfflineAudioContext(2, sec * RATE, RATE), kit = createSound(cx, cx.destination, { make, space: synth.space, small }); if (only) kit.volumes({ sea: 0, fx: 0, music: 0, [only]: 70 });
   let log = null, spent = 0, worst = 0; const w = WEATHER[scene] || WEATHER.trade, craft = scene === 'galley' ? 'galley' : scene === 'cruiser' || scene === 'motor' ? 'cruiser' : scene === 'windsurfer' ? 'sail' : 'yacht', trip = ['voyage', 'motor', 'boss', 'sunk', 'won', 'rammer', 'pack', 'serpent', 'current', 'galley', 'witch', 'leviathan', 'face'].includes(scene);
   const far = /^behind(-?\d+)$/.exec(scene); if (trip) { log = await voyageLog(scene, sec, craft); kit.want(log[0].run.route); kit.want(craft); }
   const names = Object.keys((await import('/game/sound.js')).MIX);
@@ -62,7 +63,7 @@ function octaves(pcm) {
 (async () => {
   const mime = { '.js': 'text/javascript' }, srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url.split('?')[0])); if (q.url === '/') { r.setHeader('content-type', 'text/html'); return r.end('<title>sound</title>'); } if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r)); fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch(), p = await browser.newPage(); p.on('pageerror', e => { console.error('page: ' + e.message); }); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.evaluate(`window.voyageLog=${voyageLog};window.render=${render}`);
-  const run = async (scene, sec, only) => { const o = await p.evaluate(a => render(a), { scene, sec, only, RATE, WEATHER }), pcm = Buffer.from(o.wav, 'base64'), f = path.join(OUT, `sound-${scene}${only ? '-' + only : ''}.wav`); fs.writeFileSync(f, wav(pcm)); delete o.wav; return { ...o, ...loud(pcm), ...octaves(pcm), f }; };
+  const run = async (scene, sec, only) => { const o = await p.evaluate(a => render(a), { scene, sec, only, small: !!process.env.PHONE, RATE, WEATHER }), pcm = Buffer.from(o.wav, 'base64'), f = path.join(OUT, `sound-${scene}${only ? '-' + only : ''}.wav`); fs.writeFileSync(f, wav(pcm)); delete o.wav; return { ...o, ...loud(pcm), ...octaves(pcm), f }; };
   const tell = (n, o) => `${n.padEnd(11)} ${o.all.toFixed(1)} LUFS, ${o.least.toFixed(0)} to ${o.most.toFixed(0)}, peak ${db(o.peak).toFixed(1)} dB, ${o.voices} voices, octaves from 60 Hz ${o.share.join(' ')}%, on a phone ${o.phone.toFixed(1)} dB`; let bad = 0; const check = (ok, t) => { if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + t); };
   const [, , cmd, scene, sec, only] = process.argv;
   if (cmd === 'play') { const o = await run(scene, +sec || 60, only); console.log(tell(scene, o), JSON.stringify({ took: o.took | 0, script: +(o.spent / 1000).toFixed(2), worst: +o.worst.toFixed(1), dropped: o.dropped, lost: o.lost, tune: o.tune.map(t => t[0].toFixed(0) + ':' + t[1]) }), '\n' + JSON.stringify(o.played), '\n' + o.f); }

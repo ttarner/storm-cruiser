@@ -66,6 +66,7 @@ These open the page and need `npm ci --prefix tools` and Playwright with Chromiu
 | Boats | `node tools/sail.js drive yacht` |
 | The voyage on the real sea | `node tools/voyage.js start` |
 | Screens | `node tools/screen.js`, `node tools/port.js`, `node tools/menu.js flow` |
+| The pages in Safari's engine, on Linux | `node tools/safari.js` |
 | Sound | `node tools/sound.js` |
 | The look | `node tools/shoot.js '{"name":"gale","weather":"Gale","boat":"yacht"}'`, then look at `tools/out/gale.png` |
 

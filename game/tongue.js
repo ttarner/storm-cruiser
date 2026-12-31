@@ -17,8 +17,18 @@ export const all = o => typeof o === 'string' ? tr(o) : Array.isArray(o) ? o.map
 
 // the one chosen before, or the first of the device's own that is here
 export function wanted(saved, own = []) { for (const c of [saved, ...own]) { const k = String(c || '').slice(0, 2).toLowerCase(); if (Object.hasOwn(TONGUES, k)) return k; } return 'en'; }
+// The game goes by where a key is, not by what is printed on it: what a French keyboard calls Z is our W. The browser knows the layout, or the device's language gives a hint
+let caps = {};
+export const cap = k => caps[k] || k;
+export const keyed = (s, letters) => s.replace(/(?<![\p{L}\d'’])[A-Z](?![\p{L}\d'’])/gu, k => letters.includes(k) ? cap(k) : k);
+async function layout() {
+  const own = navigator.language || ''; if (/^fr(?!-(CA|CH))/.test(own)) caps = { W: 'Z', A: 'Q', Q: 'A', Z: 'W', M: ',' };
+  const m = await navigator.keyboard?.getLayoutMap?.(); if (!m?.size) return;
+  caps = {}; for (const k of 'QWERTASDFGHJKLZXCVBNMP') { const c = m.get('Key' + k)?.toUpperCase(); if (c && /^[A-Z,;.]$/.test(c)) caps[k] = c; }
+}
 // to be called once, before any other file with words is loaded: they read their tables as they load
 export async function speak(c) {
+  await Promise.race([layout().catch(() => {}), new Promise(r => setTimeout(r, 300))]);
   if (c !== 'en') { words = (await import(`./lang/${c}.js`)).default; code = c; rule = new Intl.PluralRules(LOCALE[c]); form = new Intl.NumberFormat(LOCALE[c]); }
 }
 // the words that stand in the page itself; the name of the game stays

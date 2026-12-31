@@ -18,13 +18,14 @@ window.frame = () => { screenUi.draw(run, dt, points, read); const i = screenUi.
 const loop = () => { if (!window.held) frame(); requestAnimationFrame(loop); }; screenUi.show(); loop(); window.up = true;
 </script></body></html>`;
 const FIT = process.env.FIT, ARGS = process.argv.slice(2), WIDE = ARGS.map(Number).filter(Boolean), PICS = ARGS.includes('pictures'), HANDS = !ARGS.length || ARGS.includes('hands');
-const SIZES = [[390, 844], [844, 390], [1280, 800], [360, 640], [320, 568]].filter(([w]) => WIDE.length ? WIDE.includes(w) : !ARGS.includes('hands')), sleep = ms => new Promise(r => setTimeout(r, ms));
+const SIZES = [[390, 844], [844, 390], [1280, 800], [360, 640], [320, 568], [820, 1180]].filter(([w]) => WIDE.length ? WIDE.includes(w) : !ARGS.includes('hands')), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (q.url === '/') { r.setHeader('content-type', 'text/html'); return r.end(html); } if (!f.startsWith(ROOT + '/game/') || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 'text/javascript'); r.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1');
   await new Promise(r => srv.once('listening', r));
+  if (ARGS.includes('serve')) return console.log(`http://localhost:${srv.address().port}`);
   const browser = await chromium.launch(), errors = [];
   const open = async (w, h, more = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000, ...more }), p = await ctx.newPage(); if (FIT) await p.addInitScript(() => { window.fitted = ' big starboard'; localStorage.setItem('storm-cruiser-fit', '{"text":"large","helm":"right"}'); }); p.on('pageerror', e => errors.push(e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.up); await sleep(80); return p; };
   const state = (p, o, cls = '') => p.evaluate(([o, cls]) => { document.documentElement.className = 'ready ' + cls + (window.fitted || ''); window.run = make(o); }, [o, cls]);
@@ -69,15 +70,15 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
           screenUi.note(''); await new Promise(r => setTimeout(r, 700));
         } return out;
       }); check(!notes.length, `${name}: the notes in the brass cover nothing ${notes}`);
-      const near = await p.evaluate(() => {
-        held = true; run.phase = 'sailing'; const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.low3), #vs .dials p, #vs .grow p'); let least = 1e9, cut = 0;
+      const near = { least: 1e9, cut: 0 }; for (const [wet, note] of [[false, ''], [true, ''], [false, 'storm'], [true, 'shards']]) { const o = await p.evaluate(async ([wet, note]) => {
+        held = true; run.phase = 'sailing'; run.inStorm = wet; screenUi.note(note); await new Promise(r => setTimeout(r, 750)); screenUi.draw(run, dt, points, read); const R = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width), fixed = R('#stick, #vs .pad button, #vs .top>*:not(.low3), #vs .dials p, #vs .grow p, #vs .hull .in' + (note ? ', #vs .nail' : '')); let least = 1e9, cut = 0, who = '';
         for (let a = 0; a < 360; a += 5) for (const b of [0, 8, 90, 180]) {
           points.forEach((q, i) => { const g = (a + i * b) * Math.PI / 180; q.x = innerWidth / 2 + Math.cos(g) * 3000; q.y = innerHeight / 2 + Math.sin(g) * 3000; }); screenUi.draw(run, dt, points);
-          const m = R('#vs .mark'); if (m.length !== 2) cut++; m.push(...fixed); for (let i = 0; i < 2; i++) { const r = m[i]; if (r.x < 12 || r.y < 0 || r.right > innerWidth - 12 || r.bottom > innerHeight - 12) cut++; for (let j = i + 1; j < m.length; j++) { const o = m[j]; least = Math.min(least, Math.hypot(Math.max(0, r.x - o.right, o.x - r.right), Math.max(0, r.y - o.bottom, o.y - r.bottom))); } }
+          const m = R('#vs .mark'); if (m.length !== 2) cut++; m.push(...fixed); for (let i = 0; i < 2; i++) { const r = m[i]; if (r.x < 12 || r.y < 0 || r.right > innerWidth - 12 || r.bottom > innerHeight - 12) cut++; for (let j = i + 1; j < m.length; j++) { const o = m[j]; const d = Math.hypot(Math.max(0, r.x - o.right, o.x - r.right), Math.max(0, r.y - o.bottom, o.y - r.bottom)); if (d < least) { least = d; who = `${wet ? 'in the storm ' : ''}${note} ${r.x | 0},${r.y | 0} on ${o.x | 0},${o.y | 0}`; } } }
         }
-        held = false; return { least, cut };
-      });
-      check(near.least >= 4 && !near.cut, `${name}: island arrows all the way round keep ${near.least.toFixed(0)} px clear, ${near.cut} cut off`);
+        run.inStorm = false; screenUi.note(''); held = false; return { least, cut, who };
+      }, [wet, note]); if (o.least < near.least) Object.assign(near, { least: o.least, who: o.who }); near.cut += o.cut; }
+      check(near.least >= 4 && !near.cut, `${name}: island arrows all the way round keep ${near.least.toFixed(0)} px clear (${near.who}), ${near.cut} cut off`);
       const ships = await p.evaluate(() => {
         held = true; run.phase = 'sailing'; let bare = 0, faint = 0, n = 0; const W = innerWidth, H = innerHeight; points.ships = [{ x: 0, y: 0, r: 45 }, { x: W / 2, y: H / 2, r: 30 }];
         for (let a = 0; a < 360; a += 5) for (const [u, v] of [[.08, .4], [.08, .6], [.92, .45], [.5, .3], [.3, .7]]) {

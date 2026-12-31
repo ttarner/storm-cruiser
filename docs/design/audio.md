@@ -93,4 +93,6 @@ A work song that nobody is singing any more, in five. The pump, the drum and the
 
 `node tools/sound.js` renders seas and voyages faster than they last and measures takes, events, loudness, peaks, voices and script time. `node tools/sound.js play voyage 90` writes `tools/out/sound-voyage.wav`; add `sea`, `fx` or `music` for one bus alone. Each later foe and boss, the current and the galley have a scene, played by the real rules: `node tools/sound.js scenes witch face` checks only those. It also shows how the sound is spread over the octaves, and how much is left of it on a phone, which plays next to nothing under 250 Hz.
 
+A phone's own speaker plays next to nothing under 250 Hz. There the mix adds the overtones of its deep notes, from which the ear hears the note itself: `small` in `createSound`. Above 250 Hz the bosses are 1.0 to 1.7 dB louder than without it, a calm sea 0.8. `PHONE=1 node tools/sound.js` measures that mix.
+
 The tools cannot hear. Every change needs a person to listen, on a phone and on headphones.

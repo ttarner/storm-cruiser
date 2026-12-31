@@ -144,6 +144,8 @@ Each thing the player meets, what it is in this world, and its last look review.
 
 What each sweep found and what was done about it, newest first.
 
+**All open tickets gone through.** Seen in Safari's engine for the first time: no stray lines. Changed: the water line on the board after a sinking stood 15 px above the one on its page; island arrows lay on the storm's flag and on notes on a tablet; prices on the chart stood in the shadow of their strip; key names were wrong on a French keyboard; about thirty lines in five languages.
+
 **Milestone 6, weight and movement.** The user found the interface flat and without a soul. The first plan, a wooden sign with nails, was turned down as the board of every fantasy tavern; the name boards of lost ships came out of that. Then two rounds on what was built. Changed before going live: a scrap of an old letter that read as a 1, a cut nobody noticed because three other things moved at once, a waterline that leaned with the page, black tabs, broken ends on every small board, a wall of planks in the settings, notes that pointed at the wrong button and looked like planks themselves, notches that counted nothing.
 
 **Milestone 5, what is drawn.** The tide witch, the leviathan, the serpent, the galley and the currents passed at once. Changed before going live: a wall of water that read as lava, the storm's ring ending in a clean edge with calm sea behind it, a leviathan's tail lying apart from its animal, the storm's face lit up like a carved pumpkin when it strikes, and a galley's icon that was a bird. New tells: ember where nothing burns; any curl at one end of a small icon makes it an animal.

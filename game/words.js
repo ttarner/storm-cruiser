@@ -1,7 +1,7 @@
 // Every word of the harbour and the log. The other languages are in game/lang, see game/tongue.js.
 // The log never says who writes it: that is still an open question, so no "I", "we" or "my" in any line.
 
-import { all } from './tongue.js';
+import { all, keyed } from './tongue.js';
 
 // what the harbour sells: [icon, name, what it does]
 export const GOODS = all({
@@ -197,4 +197,4 @@ export const NOTES = all({
   storm: ['Keep ahead of the storm: it eats hull'],
   aground: ['Aground: turn to open water'],
 });
-export const noteOf = (id, touch) => { const n = Object.hasOwn(NOTES, id) ? NOTES[id] : ['']; return touch && n[1] || n[0]; };
+export const noteOf = (id, touch) => { const n = Object.hasOwn(NOTES, id) ? NOTES[id] : ['']; return touch && n[1] || keyed(n[0], 'ADJK'); };

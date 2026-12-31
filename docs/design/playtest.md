@@ -85,3 +85,14 @@ Starting values. The first test may show better ones.
 Change one thing, run `node tools/run.js`, and test with **new** people. Nobody has a first voyage twice.
 
 Results go into an issue: what was seen, how many people, what will change. No names.
+
+## What only a person can check
+
+About half an hour with a phone, in this order. Say which phone it was.
+
+1. **What it can draw.** Low power off, frame rate unlimited. Settings, Graphics, Ship trial: 40 for a minute, then Sea only. Note both readings and the resolution. ([#7](https://github.com/ttarner/storm-cruiser/issues/7))
+2. **One whole voyage with sound**, first on the phone's speaker, then with headphones. Is any warning missed? Does a boss sound small? Pause in a full fight and note the reading.
+3. **The hand.** Do the boards give way, do the pages lean too much or too little, are the notes there when they are needed?
+4. **The language.** Read every page of the harbour and the log in the language you grew up with. ([#74](https://github.com/ttarner/storm-cruiser/issues/74))
+5. **On an iPad:** no lines at the edge of a page, no straight end of the storm. ([#60](https://github.com/ttarner/storm-cruiser/issues/60))
+6. Harbour, Log, Copy my log, and paste it into a play test report. ([#19](https://github.com/ttarner/storm-cruiser/issues/19))

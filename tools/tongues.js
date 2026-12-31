@@ -56,7 +56,7 @@ if (require.main === module) (async () => {
   if (cmd === 'pages') { await pages(code); process.exit(bad ? 1 : 0); }
   // % and ; are drawn by the plain face, as in English
   const { wanted } = await import(url('tongue')), hand = read('tools/letters.py'), drawn = new Set([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \u00a0%;{}', ...require('child_process').execFileSync('python3', [path.join(__dirname, 'letters.py'), 'has']).toString().trim()]);
-  const word = l => new RegExp(`(?<![\\p{L}])(?:${l})(?![\\p{L}])`, 'iu'), ME = { it: word('io|mi|mio|mia|miei|mie|noi|nostr[oaie]'), es: word('yo|mi|mis|me|nosotros|nuestr[oa]s?'), fr: word("je|j['’]\\p{L}+|me|mon|ma|mes|nous|notre|nos"), de: word('ich|mir|mich|mein\\p{L}*|wir|uns|unser\\p{L}*'), pt: word('eu|me|meus?|minhas?|nós|noss[oa]s?') };
+  const word = l => new RegExp(`(?<![\\p{L}])(?:${l})(?![\\p{L}])`, 'iu'), ME = { it: word('io|mi|mio|mia|miei|mie|noi|nostr[oaie]'), es: word('yo|mi|mis|me|nosotros|nuestr[oa]s?'), fr: word("je|j['’]\\p{L}+|me|mon|ma|mes|nous|notre|nos"), de: word('ich|mir|mich|mein\\p{L}*|wir|uns|unser\\p{L}*'), pt: word('eu|me|meus?|minhas?|(?<!dez )nós|noss[oa]s?') };
   const { LOG, FIRST } = await import(url('words')), log = new Set([...Object.values(LOG).flat(3), ...[FIRST].flat()].filter(x => typeof x === 'string')), marks = s => [...new Set(s.match(/\{\d\}/g))].sort().join();
   for (const c of Object.keys(TONGUES)) {
     if (c === 'en') continue; const w = await load(c), k = Object.keys(w), left = [...K].filter(x => !Object.hasOwn(w, x)), extra = k.filter(x => !K.has(x)), wrong = k.filter(x => marks(x) !== marks(w[x])), odd = [...new Set(k.flatMap(x => [...w[x]]))].filter(x => !drawn.has(x));
