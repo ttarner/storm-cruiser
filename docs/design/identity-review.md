@@ -41,7 +41,9 @@ A list to start from, not to stop at. New ones are added when a review finds the
 **Words:** embark, unleash, awaits, legendary, epic, journey, destiny; "not just X, but Y"; three nouns in a row for rhythm; an exclamation mark for cheer; a subtitle that repeats the title; explaining a joke; praise for pressing a button; a plain statement followed by a short twist; "as if it knew"; loading texts about the engine.
 - **Sound:** a rising chime for every reward; a deep brass blast for every danger; the same whoosh under every movement; drums that are only loud; a loop heard turning round.
 
-**Structure:** a round health ring with a level badge on its corner; a dashed line to an X; the same stain at the same place on every sheet; a heading, a line under it and three choices, on every screen; numbers shown because they exist; a settings page that lists everything; empty states with an apology.
+**Magic:** an evenly spaced spiral as a spell; an upright glowing ring for "something good happened"; a ghost as one flat tint of see-through mint; speed lines; a straight wall of light as a finish.
+
+**Structure:** a round health ring with a level badge on its corner; a dashed line to an X; the same stain at the same place on every sheet; a heading, a line under it and three choices, on every screen; numbers shown because they exist; a settings page that lists everything; a tab called General; empty states with an apology.
 
 ## Type and its place
 
@@ -111,7 +113,7 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Words in the game | The log's plain hand | Sweep 1 | ours |
 | Log lines | The ship's log: it records, and one fact is wrong | Sweep 1 | ours |
 | Page title, description, app icon | The sail with the count, going into the storm | Sweep 2, icon not looked at again | ours |
-| End of the route | A chain of mooring buoys: four lanterns burning, the fifth dark | Sweep 2 | made to this; second look due |
+| End of the route | A chain of mooring buoys: four lanterns burning, the fifth dark | Sweep 2 | ours |
 | Everything heard | Wood, iron and breath are theirs, glass and water ours, paper and pen the log's; four strokes and a fifth | #64 | made to this; to be judged by ear |
 | README | What the game is, before how it is made | Sweep 1 | ours |
 

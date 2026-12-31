@@ -65,6 +65,15 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
         held = false; return { least, cut };
       });
       check(near.least >= 4 && !near.cut, `${name}: island arrows all the way round keep ${near.least.toFixed(0)} px clear, ${near.cut} cut off`);
+      const ships = await p.evaluate(() => {
+        held = true; run.phase = 'sailing'; let bare = 0, faint = 0, n = 0; const W = innerWidth, H = innerHeight; points.ships = [{ x: 0, y: 0, r: 45 }, { x: W / 2, y: H / 2, r: 30 }];
+        for (let a = 0; a < 360; a += 5) for (const [u, v] of [[.08, .4], [.08, .6], [.92, .45], [.5, .3], [.3, .7]]) {
+          points.ships[0].x = u * W; points.ships[0].y = v * H; points.forEach((q, i) => { const g = (a + i * 180) * Math.PI / 180; q.x = W / 2 + Math.cos(g) * 3000; q.y = H / 2 + Math.sin(g) * 3000; }); screenUi.draw(run, dt, points);
+          for (const e of document.querySelectorAll('#vs .mark')) { const r = e.getBoundingClientRect(); if (!r.width) continue; n++; const x = r.x + r.width / 2, y = r.y + r.height / 2; if (e.classList.contains('faint')) faint++; else if (points.ships.some(s => Math.abs(s.x - x) < s.r + 29 && Math.abs(s.y - y) < s.r + 29)) bare++; }
+        }
+        delete points.ships; screenUi.draw(run, dt, points); held = false; return { bare, faint, n };
+      });
+      check(ships.n > 300 && !ships.bare, `${name}: of ${ships.n} arrows none lies on a ship, ${ships.faint} go faint`);
       for (const s of ['choice', 'level', 'trade', 'curse', 'sunk', 'won']) {
         await state(p, SCENE[s]); await sleep(60);
         const f = await p.evaluate(() => { const v = document.querySelector('#vs .veil'), r = v.querySelector('.panel').getBoundingClientRect(), b = Math.min(...[...v.querySelectorAll('button')].map(b => b.offsetHeight)); return { fits: v.scrollHeight <= v.clientHeight && v.scrollWidth <= v.clientWidth && r.x >= 0 && r.y >= 0, h: r.height, b }; });

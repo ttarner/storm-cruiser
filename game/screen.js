@@ -176,7 +176,7 @@ export function createScreen(ui, hooks) {
   }
 
   // arrows to islands out of view
-  const marks = [], area = { l: 0, r: 0, t: 0, b: 0, helm: 0, helmTop: 0, pad: 0, padTop: 0 };         // b is lower between the helm and the buttons than above them
+  const NONE = [], marks = [], area = { l: 0, r: 0, t: 0, b: 0, helm: 0, helmTop: 0, pad: 0, padTop: 0 };         // b is lower between the helm and the buttons than above them
   function mark() { const e = el('div', 'mark coin', root), m = { e, tip: el('i', '', e), icon: pic('', e), num: el('span', '', e), id: '', x: -1, y: -1, a: -1, metres: -1, on: false, over: false }; e.setAttribute('role', 'img'); e.hidden = true; root.insertBefore(e, pad); marks.push(m); return m; }
   function measure() {
     fresh = false; const w = root.getBoundingClientRect(), t = top.getBoundingClientRect(), p = pad.getBoundingClientRect(), h = document.getElementById('stick')?.getBoundingClientRect();
@@ -192,9 +192,9 @@ export function createScreen(ui, hooks) {
       if (on !== m.on) { m.on = on; m.e.hidden = !on; } if (!on) continue;
       const dx = p.x - cx, dy = p.y - cy || 1, wide = area.r - area.l > (area.b - area.t) * 1.5, k = Math.min((area.r - area.l) / 2 / (Math.abs(dx) || 1e-6), (area.b - area.t) / 2 / Math.abs(dy)), side = wide || k * Math.abs(dy) < (area.b - area.t) / 2 - 1;     // out along a line from the middle until it meets the edge
       let x = Math.round(wide ? (dx < 0 ? area.l : area.r) : cx + dx * k), y = Math.round(Math.min(cy + dy * k, floor(x)));   // on a wide screen always at the sides: the middle is where the ships come from
-      let over = false; for (const s of points.ships) { const r = s.r + 31; if (Math.abs(s.x - x) >= r || Math.abs(s.y - y) >= r) continue; if (side) { const to = Math.round(y < s.y ? s.y - r : s.y + r); if (to >= area.t && to <= floor(x)) y = to; else over = true; } else { const to = Math.round(x < s.x ? s.x - r : s.x + r); if (to >= area.l && to <= area.r) x = to; else over = true; } }      // beside a ship, not on it; where there is no room, faint
-      if (over !== m.over) { m.over = over; m.e.classList.toggle('faint', over); }
+      const S = points.ships || NONE; for (const s of S) { const r = s.r + 31; if (Math.abs(s.x - x) >= r || Math.abs(s.y - y) >= r) continue; if (side) { const to = Math.round(y < s.y ? s.y - r : s.y + r); if (to >= area.t && to <= floor(x)) y = to; } else { const to = Math.round(x < s.x ? s.x - r : s.x + r); if (to >= area.l && to <= area.r) x = to; } }      // beside a ship, not on it
       for (let j = 0; j < i; j++) { const o = marks[j]; if (!o.on || Math.abs(o.x - x) >= 68 || Math.abs(o.y - y) >= 68) continue; const up = o.y - 68, down = o.y + 68; if (side && down <= floor(x)) y = down; else if (side && up >= area.t) y = up; else { x = o.x + (o.x > cx ? -68 : 68); y = Math.min(y, floor(x)); } }
+      let over = false; for (const s of S) if (Math.abs(s.x - x) < s.r + 30 && Math.abs(s.y - y) < s.r + 30) over = true; if (over !== m.over) { m.over = over; m.e.classList.toggle('faint', over); }      // where there is no room, faint
       const a = Math.round(Math.atan2(dy, dx) * 180 / Math.PI), metres = Math.max(5, Math.round(p.metres / 5) * 5);
       if (p.id !== m.id) { m.id = p.id; m.icon.setAttribute('d', ICON[p.kind] || ICON.yard); m.e.ariaLabel = ISLE[p.kind] || 'Island'; }
       if (x !== m.x || y !== m.y) { m.x = x; m.y = y; m.e.style.transform = `translate(${x}px,${y}px)`; }

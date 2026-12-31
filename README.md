@@ -4,6 +4,8 @@ A storm follows your ship across a cursed sea. Every island is a bet: turn aside
 
 **Play: https://ttarner.github.io/storm-cruiser/**
 
+![A small sailing boat runs from a wall of storm cloud while three boats with red sails, each marked with a count, close in](docs/cover.jpg)
+
 You need a browser with WebGPU: a current version of Chrome, Edge or Safari.
 
 To install it as an app with its own icon, use the install button in the address bar (Chrome, Edge), Share, then Add to Home Screen (iPhone, iPad), or File, then Add to Dock (Safari on a Mac). After the first visit it also opens offline.
@@ -65,6 +67,8 @@ A storm chases you along a route that is different every time, and a ghost ship 
 | Skills | J, K | The two round buttons |
 | Dodge | Space | The large round button |
 | Pause menu | P or Esc | The pause button |
+
+Listen: the storm is heard before it is seen, and it counts to five. Settings, Sound has a volume for the sea, the ship and the music.
 
 The bolts fire by themselves. Nobody is aboard. Free sailing comes back as you left it.
 
