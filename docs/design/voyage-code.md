@@ -13,6 +13,7 @@ Rules know nothing about drawing, drawing knows nothing about rules, and free sa
 | `game/scene.js` | Draws the voyage: foes, bolts, spells, rings, finish, storm. Knows no rules | `fleet.js`, `host` |
 | `game/harbour.js`, `words.js` | What stays between voyages: prices, buying, the log, saving. Pure rules and the texts | nothing |
 | `game/port.js` | Draws the harbour from `chart.js`, `icons.js` and `words.js` | `harbour.js` |
+| `game/synth.js`, `sound.js`, `music.js` | Everything heard, see [audio](audio.md). Knows events, not rules | nothing |
 | `game/voyage.js` | Joins rules, drawing, screen and boat | everything above |
 | `index.html` | Sea, weather, boats, and the small `host` object | loads `game/` files only when they are needed |
 
