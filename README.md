@@ -45,6 +45,10 @@ With "Trim the sail yourself" on, W pulls the sail in, S lets it out, and it sta
 
 If it runs slowly, pick a lower quality under Graphics.
 
+## The harbour
+
+Shards you bring home buy a motor ship, two new skills, a lighthouse and small lasting repairs. They come home only if you sink the ghost ship. You can leave a voyage at any time and carry on later, on the same device.
+
 ## The voyage
 
 A storm chases you along a route that is different every time, and a ghost ship waits at its end. A voyage lasts 10 to 15 minutes.
@@ -76,4 +80,4 @@ three.js and the typeface load from public CDNs, so you need to be online.
 
 ## Working on it
 
-The sea, weather and boats are in `index.html`. New game rules go in ES modules under `game/`. There is no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/` holds a team of Claude Code agents (planning, design, levels, world, code, interface, testing, review), and `/studio` explains how they work together. Design pages are in `docs/design/`, and work is tracked in GitHub milestones and issues with `node tools/tickets.js`.
+The sea, weather and boats are in `index.html`. New game rules go in ES modules under `game/`. There is no build step. `tools/` holds checks that render a scene, sail a boat and test the physics; run `npm ci --prefix tools` first. `.claude/agents/` holds a team of Claude Code agents (planning, design, levels, world, code, interface, identity, testing, review), and `/studio` explains how they work together. Design pages are in `docs/design/`, and work is tracked in GitHub milestones and issues with `node tools/tickets.js`.

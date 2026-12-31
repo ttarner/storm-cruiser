@@ -18,7 +18,7 @@ export function bossMove(run, i, dt, route, hurt, rnd) {
   const f = run.foes[i], s = run.ship, b = run.boss, V = route.vref, [cx, cz] = place(route.arena.along, route.arena.across), dx = s.x - f.x, dz = s.z - f.z, d = len(dx, dz) || 1, out = len(f.x - cx, f.z - cz);
   b.hp = f.hp; const stage = f.hp > BOSS.hp * 2 / 3 ? 0 : f.hp > BOSS.hp / 3 ? 1 : 2;
   if (stage > b.stage) { b.stage = stage; run.events.push({ type: 'stage', stage }); crew(run, route, rnd); f.special = 2.5; f.gun = 3; f.state = 'sail'; }
-  const bear = Math.atan2(dz, dx), blind = run.fog.left > 0 || f.still > 0;
+  const bear = Math.atan2(dz, dx), blind = run.fog.left > 0 || f.still > 0 || f.caught > 0;
   // course: round the player at the distance it likes, and back to the middle when it nears the storm
   let want = bear + f.turnSide * (Math.PI / 2 - Math.max(-1, Math.min(1, (d - BOSS.keep) / 22))), v = BOSS.speed; if (out > route.arena.r - 24) want = Math.atan2(cz - f.z, cx - f.x);
   if (f.state === 'ram') { v = BOSS.ram.speed; want = f.h; if (f.t > BOSS.ram.time || out > route.arena.r - 8 && Math.cos(f.h) * (f.x - cx) + Math.sin(f.h) * (f.z - cz) > 0) { f.state = 'sail'; f.gun = 2; f.turnSide = rnd() < .5 ? 1 : -1; } }

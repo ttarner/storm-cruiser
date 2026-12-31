@@ -10,6 +10,8 @@ export const GALLEON = { hp: 100, harm: 4, balls: 5, speed: .6, turn: .28, r: 4.
 export const BALL = { speed: 14, r: .9, left: 5.5 };                                      // 2 Vref: slow enough to dodge
 export const DODGE_BLAST = { dodge: { r: 16, harm: 15, push: 14 }, shield: { r: 24, harm: 30, push: 16 } };
 export const SHIP = { half: 3.2, beam: 1.3 };                                             // the ship is touched along its keel, not at its middle
+// what differs between the player's ships in the rules; how they move is in index.html. cool, safe: seconds between dodges, and of each in which no blow lands; gun: how much longer between bolts
+export const SHIPS = { yacht: { hull: 100, cool: 4, safe: .3, gun: 1 }, cruiser: { hull: 130, cool: 5, safe: .3, gun: 1.15 } };
 export const SAFE_GAP = 20, VIEW = { side: 23, ahead: 115, behind: 55 };                  // metres a phone shows round the ship
 const BACK = 60, LOST = 190;                                                  // left behind; out of reach
 
@@ -38,7 +40,7 @@ export function toKeel(s, x, z) {
 }
 
 // kx, kz: the push from a rogue wave, dying away; wave: the last wave that struck it; arm: seconds clear still needed before it can hurt again
-// v: its speed in Vref; still: seconds it cannot move
+// v: its speed in Vref; still: seconds it cannot move; caught: seconds it cannot aim, once an undertow had it
 export const foe = (run, kind, x, z, h, hp, state, more) => ({ id: run.next.id++, kind, x, z, h, hp, state, t: 0, kx: 0, kz: 0, wave: 0, arm: 0, v: 0, still: 0, ...more });
 
 const blocked = (list, x, z, gap) => { if (list) for (const o of list) if (len(x - o.x, z - o.z) < o.r + gap) return true; return false; };
@@ -111,7 +113,7 @@ function galleon(run, i, dt, route, hurt) {
   round(route.islands, f); round(route.obstacles, f);
   const k = turned(Math.atan2(sz, sx) - f.h), most = GALLEON.turn * dt, v = f.still > 0 ? 0 : (ahead > 34 ? .2 : GALLEON.speed) * route.vref; f.v = v / route.vref; if (f.state !== 'aim') f.h += Math.max(-most, Math.min(most, k)); f.x += Math.cos(f.h) * v * dt; f.z += Math.sin(f.h) * v * dt;
   f.gun -= dt; const off = Math.abs(Math.sin(Math.atan2(s.z - f.z, s.x - f.x) - f.h));
-  if (run.fog.left > 0 || f.still > 0) { f.state = 'sail'; f.gun = Math.max(f.gun, 1); }
+  if (run.fog.left > 0 || f.still > 0 || f.caught > 0) { f.state = 'sail'; f.gun = Math.max(f.gun, 1); }
   else if (f.state === 'sail') { if (f.gun <= 0 && d < GALLEON.reach && off > .75) { f.state = 'aim'; f.t = 0; f.dir = lead(run, f, .85); run.events.push({ type: 'aim', id: f.id }); } }
   else if (f.t >= GALLEON.aim) { fire(run, f, f.dir, GALLEON.balls, GALLEON.apart, 0); f.state = 'sail'; f.gun = GALLEON.every; }
   if (toKeel(s, f.x, f.z) < GALLEON.r + SHIP.beam) { if (f.arm <= 0 && hurt(run, 'galleons', 10, f)) f.arm = 1; else if (f.arm > 0) f.arm = 1; } else if (f.arm > 0) f.arm -= dt;
@@ -141,7 +143,7 @@ export function enemiesStep(run, dt, rnd, route, hurt) {
     const side = n.galleon++ % 2 ? 1 : -1; for (const off of [34, 24, 44, -34, -24]) { const [x, z] = place(run.along + VIEW.ahead + 16, acrossOf(run.ship.x, run.ship.z) + side * off); if (onLand(route, x, z, 14) || run.foes.length >= run.limit) continue; run.foes.push(foe(run, 'galleon', x, z, -Math.PI / 2, GALLEON.hp * toughAt(route, run.along), 'sail', { v: GALLEON.speed, r: GALLEON.r, gun: 1.5, harm: GALLEON.harm, by: 'galleons', dir: 0, side: side * Math.sign(off) })); run.events.push({ type: 'galleon' }); break; }
   }
   if (run.t >= n.group) { const p = partAt(route, run.along); if (!p.every || run.boss) n.group = run.t + 4; else { n.group = run.t + p.every; group(run, rnd, route, p.size); } }
-  for (let i = run.foes.length - 1; i >= 0; i--) { const f = run.foes[i]; if (!f) continue; f.t += dt; if (f.still > 0) f.still -= dt; (MOVES[f.kind])(run, i, dt, route, hurt, rnd); }
+  for (let i = run.foes.length - 1; i >= 0; i--) { const f = run.foes[i]; if (!f) continue; f.t += dt; if (f.still > 0) f.still -= dt; if (f.caught > 0) f.caught -= dt; (MOVES[f.kind])(run, i, dt, route, hurt, rnd); }
   ballsStep(run, dt, route, hurt);
 }
 const MOVES = { longboat, tentacle, galleon, ghost: bossMove };

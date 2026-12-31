@@ -1,6 +1,6 @@
 // The big models of game/models.js: their numbers, and pictures from the voyage's camera in its own weather, in tools/out/. Each run opens one page; about a minute at most.
 //   node tools/models.js check              triangles against the budget, finite places, colours and normals, sizes. No browser
-//   node tools/models.js shoot [sheet ...]  sheets: galleon ghostship finds market (close), sea (true size), shipyard crystals bones (close, on a real island), isles (true size). Default: galleon
+//   node tools/models.js shoot [sheet ...]  sheets: galleon ghostship finds market (close), sea (true size), shipyard crystals bones lighthouse (close, on a real island), isles isle2 isle3 isle4 (true size). Default: galleon
 // True size is 8 pixels a metre, as on an upright phone. HEAD=radians turns the models of a sheet
 const { open, OUT } = require('./lib'), fs = require('fs'), path = require('path');
 const load = f => import('data:text/javascript,' + encodeURIComponent(f));
@@ -21,8 +21,8 @@ const S = Math.PI / 2, SHEETS = {
   galleon: { tall: 44, list: [['galleon', -11, 2, S * .8], ['galleon', 10, -7, .25], ['galleon', 10, 16, Math.PI + .5]] }, ghostship: { tall: 62, list: [['ghostship', -14, 6, S * .85], ['ghostship', 14, -8, .3]] },
   finds: { tall: 16, list: [['crate', -4.6, 0, 0], ['barrel', 0, 0, 0], ['charm', 4.4, 0, 0]] }, market: { tall: 32, list: [['market', 0, 3, 0]] },
   sea: { tall: 100, list: [['ghostship', 14, -34, S * .8], ['galleon', -28, -28, S], ['galleon', -26, 10, .2], ['market', 30, 26, 0], ['longboat', -8, 30, S], ['longboat', 2, 32, S], ['crate', -22, 48, 0], ['barrel', -8, 50, 0], ['charm', 4, 50, 0], ['galleon', 26, 62, -S * 1.2]] },
-  shipyard: { tall: 34, isle: 0, list: [['shipyard', 0, 0, 0]] }, crystals: { tall: 34, isle: 1, list: [['crystals', 0, 0, 0]] }, bones: { tall: 34, isle: 0, list: [['bones', 0, 0, 0]] },
-  isles: { tall: 100, isle: 0, list: [['shipyard', 0, 0, 0]] }, isle2: { tall: 100, isle: 1, list: [['crystals', 0, 0, 0]] }, isle3: { tall: 100, isle: 1, list: [['bones', 0, 0, 0]] },
+  shipyard: { tall: 34, isle: 0, list: [['shipyard', 0, 0, 0]] }, crystals: { tall: 34, isle: 1, list: [['crystals', 0, 0, 0]] }, bones: { tall: 34, isle: 0, list: [['bones', 0, 0, 0]] }, lighthouse: { tall: 44, isle: 1, list: [['lighthouse', 0, 0, 0]] },
+  isles: { tall: 100, isle: 0, list: [['shipyard', 0, 0, 0]] }, isle2: { tall: 100, isle: 1, list: [['crystals', 0, 0, 0]] }, isle3: { tall: 100, isle: 1, list: [['bones', 0, 0, 0]] }, isle4: { tall: 100, isle: 1, list: [['lighthouse', 0, 0, 0]] },
 };
 async function shoot(names) {
   const g = await open({ width: +process.env.W || 800, height: 800, qa: { manual: true, dpr: 1, sky: 2048, steps: 16, vol: 32, rings: 200, segs: 280, dt: .1, warm: 6, gfxSet: { quality: 'medium' } } }), p = g.p, t0 = Date.now(), say = t => process.env.TIME && console.log(((Date.now() - t0) / 1000).toFixed(1), t); let bad = 0;

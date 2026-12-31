@@ -1,7 +1,7 @@
-// Storm Cruiser, offline copy, version 7. The game itself comes from the network when there is one, so updates arrive at once.
+// Storm Cruiser, offline copy, version 8. The game itself comes from the network when there is one, so updates arrive at once.
 // The 3D engine and the font have fixed addresses, so the saved copy is used first.
 const NAME = 'storm-cruiser-2';
-const GAME = ['fleet', 'trial', 'voyage', 'scene', 'shapes', 'run', 'storm', 'enemies', 'spells', 'route', 'screen', 'boss', 'growth', 'models', 'icons'].map(f => `game/${f}.js`);
+const GAME = ['fleet', 'trial', 'voyage', 'scene', 'shapes', 'run', 'storm', 'enemies', 'spells', 'route', 'screen', 'boss', 'growth', 'models', 'icons', 'chart', 'harbour', 'port', 'words'].map(f => `game/${f}.js`);
 const fixed = u => /(^|\.)(jsdelivr\.net|gstatic\.com|googleapis\.com)$/.test(new URL(u).hostname);
 // one that is missing does not stop the rest from being saved
 const save = (c, list) => Promise.all(list.map(async u => { if (!await c.match(u)) await c.add(u).catch(() => {}); }));

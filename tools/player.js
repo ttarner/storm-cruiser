@@ -1,14 +1,17 @@
-// A simple automatic player for whole voyages in Node: a ship that keeps one steady pace and cannot turn tighter than 12 m. Used by tools/run.js.
-// A guide to the numbers, not a proof that it is fun. P: { islands: which kinds it turns aside for, hands: dodges and casts, luck: share of chances it takes, pace }
+// A simple automatic player for whole voyages in Node: a ship that keeps one steady pace and cannot turn tighter than 12 m, or 18 m with the cruiser. Used by tools/run.js.
+// A guide to the numbers, not a proof that it is fun. P: { islands: which kinds it turns aside for, hands: dodges and casts, luck: share of chances it takes, pace;
+//   craft, planks, bolts, know: what the harbour gave; light: a lighthouse on the route; hold: a skill to have from the start and never give up; rush: the cruiser bursts ahead whenever she can }
 const len = (a, b) => Math.sqrt(a * a + b * b), turn = d => Math.atan2(Math.sin(d), Math.cos(d));
-const LIKES = ['lightning', 'shield', 'wind', 'twin', 'burst', 'quick', 'heavy', 'fork', 'planks', 'astern', 'thick', 'nimble', 'wakeful', 'stun', 'gale', 'steady', 'fog', 'still', 'choke', 'dense', 'wave'];
+const LIKES = ['lightning', 'whirl', 'phantom', 'shield', 'wind', 'twin', 'geyser', 'burst', 'quick', 'heavy', 'fork', 'planks', 'astern', 'thick', 'nimble', 'guard', 'ram', 'undertow', 'wakeful', 'stun', 'gale', 'steady', 'fog', 'still', 'choke', 'dense', 'wave'];
 
 module.exports = async load => {
-  const { alongOf, acrossOf, place, deepOf, ROUTE } = await load('route.js'), { newRun, makeRnd, runStep, routeOf, STEP } = await load('run.js'), { toKeel, TENTACLE } = await load('enemies.js');
+  const { alongOf, acrossOf, place, deepOf, ROUTE } = await load('route.js'), { newRun, makeRnd, runStep, routeOf, STEP } = await load('run.js'), { toKeel, TENTACLE } = await load('enemies.js'), { isSkill } = await load('growth.js');
   const V = ROUTE.vref;
   return function voyage(seed, P) {
-    const pace = P.pace || V, route = routeOf(seed), run = newRun(seed, route), rnd = makeRnd(seed), luck = makeRnd(seed + 9999), lost = {}, act = { dodge: 0, cast: -1, pick: null }, chance = P.luck ?? .33;
+    const pace = P.pace || V, route = routeOf(seed, { light: P.light }), run = newRun(seed, route, { craft: P.craft, planks: P.planks, bolts: P.bolts, know: P.know, ...(P.hold ? { spells: ['wave', P.hold] } : {}) }), motor = P.craft === 'cruiser', tight = motor ? 18 : 12, rnd = makeRnd(seed), luck = makeRnd(seed + 9999), lost = {}, act = { dodge: 0, cast: -1, pick: null }, chance = P.luck ?? .33;
     let [x, z] = place(0, (luck() - .5) * 4), h = -Math.PI / 2, gust = 0, side = 1, think = 0, tick = 0, want = h, most = 0, balls = 0, fight = 0, answers = 0; const todo = route.islands.filter(i => P.islands?.includes(i.kind));
+    // a burst ahead must not end on something: tentacles and galleons are in the way, boats and balls are what it gets past
+    const inWay = far => { const c = Math.cos(h), n = Math.sin(h); for (const f of run.foes) { if (f.kind === 'longboat' || f.state === 'shadow') continue; const dx = f.x - x, dz = f.z - z, a = dx * c + dz * n; if (a > 0 && a < far + 8 && Math.abs(dz * c - dx * n) < 9) return true; } return [...route.islands, ...route.obstacles].some(o => { const dx = o.x - x, dz = o.z - z, a = dx * c + dz * n; return a > 0 && a < far + o.r + 6 && Math.abs(dz * c - dx * n) < o.r + 6; }); };
     while ((run.phase === 'sailing' || run.phase === 'choosing') && run.t < 1500) {
       let dodge = 0, cast = -1; const l = alongOf(x, z), a = acrossOf(x, z);
       if (tick++ % 6 === 0) {                                                              // steers ten times a second
@@ -28,13 +31,14 @@ module.exports = async load => {
         think = 12; let d = 99, by = null, ahead = 0, about = 0; const c = Math.cos(h), n = Math.sin(h);
         for (const f of run.foes) { if (f.state === 'shadow') continue; const D = toKeel(run.ship, f.x, f.z), dx = f.x - x, dz = f.z - z, fwd = dx * c + dz * n, wide = Math.abs(dz * c - dx * n), w = f.kind === 'longboat' || f.kind === 'tentacle' ? 1 : 2; if (D < d && f.kind !== 'galleon') { d = D; by = f; } if (fwd > 0 && fwd < 70 && wide < 11) ahead += w; if (D < 60) about += w; }
         let ball = null; for (const b of run.balls) { const dx = x - b.x, dz = z - b.z, vx = b.vx - run.ship.vx, vz = b.vz - run.ship.vz, q = vx * vx + vz * vz || 1, t = (dx * vx + dz * vz) / q; if (t > 0 && t < .7 && len(dx - vx * t, dz - vz * t) < 4.5) ball = b; }
-        run.spells.forEach((s, i) => { if (s && s.cool <= 0 && luck() < chance && (s.id === 'wave' ? ahead >= 2 : s.id === 'shield' ? d < 17 || ball : s.id === 'fog' ? about >= 3 : about >= 2)) cast = i; });
-        if ((d < 15 || ball) && run.dodge.cool <= 0 && run.shield.left <= 0 && luck() < chance) { const q = ball || by; dodge = -n * (q.x - x) + c * (q.z - z) > 0 ? -1 : 1; }
+        run.spells.forEach((s, i) => { if (s && s.cool <= 0 && luck() < chance && (s.id === 'wave' ? ahead >= 2 : s.id === 'shield' ? d < 17 || ball : s.id === 'fog' ? about >= 3 : s.id === 'whirl' ? ahead >= 2 : about >= 2)) cast = i; });
+        if ((d < 15 || ball) && run.dodge.cool <= 0 && run.shield.left <= 0 && luck() < chance) { const q = ball || by; dodge = -n * (q.x - x) + c * (q.z - z) > 0 ? -1 : 1; if (motor && inWay(17)) dodge = 0; }
+        if (P.rush && motor && run.dodge.cool <= 0 && !run.boss && !inWay(24)) dodge = 1;
       }
       let pick = null;
-      if (run.phase === 'choosing') { const o = run.offer; answers++; pick = o.kind === 'replace' ? 'keep' : o.kind === 'curse' ? 'keep' : o.kind === 'trade' ? (run.hull < 55 && run.shards >= 8 ? 0 : run.shards >= 12 ? 1 : 'keep') : o.cards.map((c, i) => [run.spells.every(s => s) && ['wave', 'shield', 'lightning', 'fog', 'wind'].includes(c) ? 90 : LIKES.indexOf(c), i]).sort((p, q) => p[0] - q[0])[0][1]; if (o.kind === 'replace') { pick = run.spells.findIndex(s => s.id === 'fog'); if (pick < 0) pick = 0; } }
-      const go = run.phase === 'sailing' ? STEP : 0, v = pace * (run.wind.left > 0 ? 1.3 : 1); h += Math.max(-1, Math.min(1, turn(want - h) / .2)) * v / 12 * go; const c = Math.cos(h), n = Math.sin(h); let vx = v * c, vz = v * n;
-      if (gust > 0) { gust -= go; vx -= n * side * 17 / .35; vz += c * side * 17 / .35; }
+      if (run.phase === 'choosing') { const o = run.offer; answers++; pick = o.kind === 'replace' ? 'keep' : o.kind === 'curse' ? 'keep' : o.kind === 'trade' ? (run.hull < 55 && run.shards >= 8 ? 0 : run.shards >= 12 ? 1 : 'keep') : o.cards.map((c, i) => [run.spells.every(s => s) && isSkill(c) ? 90 : LIKES.indexOf(c), i]).sort((p, q) => p[0] - q[0])[0][1]; if (o.kind === 'replace') { pick = run.spells.findIndex(s => s.id === 'fog' && s.id !== P.hold); if (pick < 0) pick = 0; } }
+      const go = run.phase === 'sailing' ? STEP : 0, v = pace * (run.wind.left > 0 ? 1.3 : 1); h += Math.max(-1, Math.min(1, turn(want - h) / .2)) * v / tight * go; const c = Math.cos(h), n = Math.sin(h); let vx = v * c, vz = v * n;
+      if (gust > 0) { gust -= go; if (motor) { vx += c * 17 / .35; vz += n * 17 / .35; } else { vx -= n * side * 17 / .35; vz += c * side * 17 / .35; } }
       x += vx * go; z += vz * go; let aground = false;
       for (const o of [...route.islands, ...route.obstacles]) { if (o.kind === 'merchant') continue; const d = len(x - o.x, z - o.z), r = o.r + 4; if (d < r) { aground = true; x = o.x + (x - o.x) / d * r; z = o.z + (z - o.z) / d * r; } }
       Object.assign(act, { x, z, h, vx, vz, u: v, aground, dodge, cast, pick }); runStep(run, act, STEP, rnd, route); most = Math.max(most, run.foes.length); balls = Math.max(balls, run.balls.length); if (run.boss) fight += go;

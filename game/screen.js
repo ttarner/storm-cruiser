@@ -2,25 +2,29 @@
 // draw() runs every frame: it compares whole numbers with what is on the screen, and touches the page only when one of them changed.
 import { ROUTE } from './route.js';
 import { dodgeCool } from './run.js';
-import { SKILLS, TRADES, levelNeed } from './growth.js';
+import { isSkill, TRADES, levelNeed } from './growth.js';
 import { ICON } from './icons.js';
+import { FIRST, GOODS } from './words.js';
 
 // [icon, name, what it does]. lose: what giving a skill up costs
 const CARD = {
   wave: ['wave', 'Rogue wave', 'A wave rolls ahead, breaks what it meets and pushes boats back.'], shield: ['shield', 'Water shield', 'Water turns round you and takes hits for 4 seconds.'],
   lightning: ['lightning', 'Chain lightning', 'It strikes a ship and jumps to others close by.'], fog: ['fog', 'Fog bank', 'Enemies lose sight of you for 5 seconds.'], wind: ['wind', 'Cursed wind', 'For 6 seconds you sail and shoot faster, but take more harm.'],
+  whirl: ['whirl', 'Whirlpool', 'It drags ships ahead together and grinds them for 5 seconds.'], phantom: ['phantom', 'Phantom ship', 'A drowned ship fights beside you for 9 seconds.'],
   twin: ['bolt', 'Twin bolts', 'Two bolts with every shot.'], quick: ['bolt', 'Quick bolts', 'Bolts come a quarter faster.'], heavy: ['bolt', 'Heavy bolts', 'Bolts do 4 more damage.'],
   astern: ['wave', 'Wave astern', 'A second wave rolls out behind you.'], still: ['wave', 'Dead water', 'Ships the wave strikes lie still for 3 seconds.'],
   thick: ['shield', 'Deep shield', 'The shield takes 50 damage in place of 30.'], burst: ['shield', 'Bursting shield', 'When it breaks, it strikes everything near you.'],
   fork: ['lightning', 'Forked lightning', 'It strikes up to 7 ships in place of 4.'], stun: ['lightning', 'Stunning lightning', 'Ships it strikes lie still for 2 seconds.'],
   dense: ['fog', 'Dense fog', 'The fog lasts 8 seconds.'], choke: ['fog', 'Choking fog', 'Ships inside the fog are worn down.'],
   steady: ['wind', 'Steady hands', 'Cursed wind no longer makes blows worse.'], gale: ['wind', 'Gale', 'Cursed wind first throws everything near you back.'],
+  undertow: ['whirl', 'Undertow', 'It drags big ships harder, and they cannot fire.'], geyser: ['whirl', 'Geyser', 'When it closes, it bursts and throws boats back.'],
+  guard: ['phantom', 'Bodyguard', 'The phantom takes the first blow meant for you.'], ram: ['phantom', 'Last charge', 'Before it goes, the phantom rams the nearest enemy.'],
   planks: ['hull', 'New planks', '20 more hull, now and for the rest of the voyage.'], nimble: ['gust', 'Nimble', 'Dodge is ready a second sooner.'], wakeful: ['gust', 'Wild gust', 'A dodge also strikes what is near you.'],
   blood: ['skull', 'Blood price', 'All your damage grows by 40%. You lose 25 hull for good.'], hourglass: ['skull', 'Broken hourglass', 'Skills are ready 30% sooner. Every blow hurts 20% more.'], greed: ['skull', 'Greed', 'All shards you find count twice. The storm comes 5% faster.'],
   mend: ['yard', 'Repairs', 'Up to 40 hull.'], lesson: ['bolt', 'A lesson', 'Choose one of three cards.'],
 };
 const TITLE = { level: ['', 'Choose one.'], replace: ['', 'Both slots are full. You also lose its improvements.'], trade: ['Floating market', 'What will you pay for?'], curse: ['Cursed island', 'Power has a price, for the whole voyage.'] };
-const ISLE = { yard: 'Shipyard', skull: 'Ghost ship', shards: 'Shard island', merchant: 'Merchant', cursed: 'Cursed island' };
+const ISLE = { yard: 'Shipyard', skull: 'Ghost ship', shards: 'Shard island', merchant: 'Merchant', cursed: 'Cursed island', light: 'Lighthouse' };
 const CAUSE = { storm: 'The storm broke your ship.', longboats: 'Longboats sank your ship.', tentacles: 'A tentacle dragged your ship down.', rocks: 'Your ship broke on the rocks.', galleons: 'A ghost galleon sank your ship.', ghost: 'The ghost ship took your ship.' };
 const WAIT = 400, LOW = 30, BLOW = 1.5;                                     // ms before a panel listens; hull that counts as low; hull lost at once that flashes (the storm takes it little by little)
 
@@ -86,20 +90,23 @@ const CSS = `
 @keyframes vs-wait{from{opacity:.55}to{opacity:1}}
 #vs .panel h2{margin:0;font:400 46px/.95 var(--old)}#vs .panel>p{margin:8px 0 14px;font-size:18px}
 #vs .choice{text-align:center}#vs .choice h2{text-shadow:0 3px 12px #000}#vs .opts{display:grid;gap:4px;text-align:left}
-#vs .opt{display:grid;grid-template-columns:46px 1fr auto;gap:0 12px;align-items:center;width:100%;min-height:104px;padding:0;line-height:1.25;text-align:left;border-width:18px;color:var(--ink);--focus:#ffe7b0}
+#vs .opt{display:grid;grid-template-columns:46px 1fr auto;gap:0 12px;align-items:center;width:100%;min-height:104px;padding:0;line-height:1.25;text-align:left;--b:18px;color:var(--ink);--focus:#ffe7b0}
 #vs .opt:nth-child(odd){transform:rotate(-.7deg)}#vs .opt:nth-child(even){transform:rotate(.6deg)}
 #vs .opt svg{width:46px;height:46px}#vs .opt b{display:block;font:400 28px/1 var(--old)}#vs .opt em{display:block;font-style:normal;font-size:15px;font-weight:700;color:#5b3494}#vs .opt:disabled>*{opacity:.5}#vs .opt small{display:block;margin-top:3px;font-size:17px;font-weight:400;line-height:1.2;text-wrap:pretty}
-#vs .opt.keep{min-height:52px;margin-top:10px;border-width:9px;transform:none;color:var(--bone);display:flex;justify-content:center}#vs .keep svg{width:26px;height:26px}#vs .keep b{font-size:26px}#vs .keep small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#vs .opt.keep{min-height:52px;margin-top:10px;--b:9px;transform:none;color:var(--bone);display:flex;justify-content:center}#vs .keep svg{width:26px;height:26px}#vs .keep b{font-size:26px}#vs .keep small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #vs .end{color:var(--ink);--focus:#2a1e17;transform:rotate(-.4deg)}#vs .end>p{color:var(--soft)}
 /* the last page of a ship that sank is still wet */
-#vs .lost::after{content:"";position:absolute;inset:-9px;z-index:-1;pointer-events:none;background:radial-gradient(130% 56% at 30% 112%,#1f4a4f66,#1f4a4f3d 61%,#14323678 63% 63.600%,transparent 64.500%),radial-gradient(50% 16% at 100% 0,#1f4a4f38,#1f4a4f2b 80%,#14323666 88% 90%,transparent 92%)}
-#vs dl{display:grid;grid-template-columns:auto 1fr;gap:0 14px;margin:12px 0 18px}#vs dt,#vs dd{padding:6px 2px;border-bottom:2px solid var(--line)}#vs dt{color:var(--soft)}#vs .lost dt{color:#3c2b1d}#vs dd{margin:0;text-align:right;font:400 24px/1 var(--old)}
+#vs .opt::before{clip-path:var(--scrap)}
+#vs .lost::after{content:"";position:absolute;inset:-22px;clip-path:var(--torn);z-index:-1;pointer-events:none;background:radial-gradient(130% 56% at 30% 112%,#1f4a4f66,#1f4a4f3d 61%,#14323678 63% 63.600%,transparent 64.500%),radial-gradient(50% 16% at 100% 0,#1f4a4f38,#1f4a4f2b 80%,#14323666 88% 90%,transparent 92%)}
+#vs dl{display:grid;grid-template-columns:auto 1fr;gap:0 14px;margin:10px 0 12px}#vs dt,#vs dd{padding:4px 2px;border-bottom:2px solid var(--line)}#vs dt{color:var(--soft)}#vs .lost dt{color:#3c2b1d}#vs dd{margin:0;text-align:right;font:400 24px/1 var(--old)}
 #vs .lost .gone{text-decoration:line-through 2px}
-#vs .go{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}#vs .go button{min-height:62px;padding:0 4px;font:400 27px/1 var(--old)}
+#vs .tale{margin:0 0 14px;font-size:19px;line-height:1.3;font-style:italic;text-wrap:pretty}#vs .tale.first{font-style:normal;font-size:17px}
+#vs .go{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}#vs .go button{min-height:56px;padding:0 4px;font:400 27px/1 var(--old)}#vs .go .main{grid-column:1/-1;min-height:68px;font-size:32px}#vs .go small{display:block;font:400 15px/1.2 "Sofia Sans Semi Condensed","Arial Narrow",sans-serif;color:var(--soft)}#vs .go .main small{color:#dccba2}
 @media(hover:hover){#vs .opt:not(:disabled):hover{filter:drop-shadow(0 8px 14px #000a) brightness(1.1)}#vs .go button:not(.main):hover{background:var(--hover)}#vs .halt:hover{filter:brightness(1.3)}}
 @media(max-height:700px){#vs .opt{min-height:88px;border-width:14px}}
-@media(max-width:350px){#vs .choice .opts{gap:0}#vs .opt small{font-size:16px}#vs .opt{min-height:84px;border-width:12px}#vs .panel h2{font-size:29px}#vs .panel>p{margin:2px 0 4px;font-size:16px}#vs .opt.keep{margin-top:2px;border-width:7px;min-height:46px}}
-@media(max-height:480px){#vs .low3{max-width:340px}#vs .hull{width:80px;height:80px}#vs .panel h2{font-size:34px}#vs .panel>p{margin:2px 0 8px}#vs .choice{max-width:780px}#vs .opts{grid-template-columns:repeat(3,1fr);gap:8px}#vs .opt{border-width:18px;grid-template-columns:1fr auto;gap:2px 8px;align-content:start}#vs .opt svg{width:36px;height:36px}#vs .opt span{grid-column:1/-1}#vs .opt.keep{grid-column:1/-1;margin:0 auto;width:auto;border-width:9px;min-height:46px}#vs .two .opt.keep{grid-column:auto;align-self:center;width:100%}#vs .end{max-width:600px}#vs dl{grid-template-columns:auto 1fr auto 1fr;margin:4px 0 8px}#vs .go button{min-height:50px}}
+@media(max-width:350px){#vs .choice .opts{gap:0}#vs .opt small{font-size:16px}#vs .opt{min-height:84px;--b:12px}#vs .panel h2{font-size:29px}#vs .panel>p{margin:2px 0 4px;font-size:16px}#vs .opt.keep{margin-top:2px;border-width:7px;min-height:46px}}
+@media(max-height:700px) and (min-height:481px){#vs .end h2{font-size:32px}#vs .end dl{margin:6px 0 8px;font-size:17px}#vs .end dt,#vs .end dd{padding:2px}#vs .tale{margin-bottom:8px;font-size:17px;line-height:1.22}#vs .tale.first{font-size:16px}#vs .go .main{min-height:58px}#vs .go button{min-height:50px}}
+@media(max-height:480px){#vs .low3{max-width:340px}#vs .hull{width:80px;height:80px}#vs .panel h2{font-size:34px}#vs .panel>p{margin:2px 0 8px}#vs .choice{max-width:780px}#vs .opts{grid-template-columns:repeat(3,1fr);gap:8px}#vs .opt{--b:18px;grid-template-columns:1fr auto;gap:2px 8px;align-content:start}#vs .opt svg{width:36px;height:36px}#vs .opt span{grid-column:1/-1}#vs .opt.keep{grid-column:1/-1;margin:0 auto;width:auto;--b:9px;min-height:46px}#vs .two .opt.keep{grid-column:auto;align-self:center;width:100%}#vs .end{max-width:600px}#vs dl{grid-template-columns:auto 1fr auto 1fr;margin:4px 0 8px}#vs .tale{margin-bottom:6px;font-size:16px;line-height:1.2}#vs .go{grid-template-columns:repeat(3,1fr)}#vs .go .main{grid-column:auto;min-height:52px;font-size:25px}#vs .go button{min-height:48px;font-size:23px}}
 `;
 
 const el = (tag, cls, into, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; into?.append(e); return e; };
@@ -138,7 +145,7 @@ export function createScreen(ui, hooks) {
   const line = el('div', 'line plate', top), track = el('div', 'track', line); line.setAttribute('role', 'img');
   const foul = el('i', 'foul', track), goal = el('div', 'goal', track), front = el('div', 'front', track), ship = el('div', 'ship', track);
   const foe = el('div', 'foe', line); el('span', '', foe, 'Ghost ship'); const foeBar = el('i', '', el('div', 'gauge', foe));
-  goal.style.left = '100%'; pic(ICON.flag, goal); pic(ICON.storm, front); pic(ICON.boat, ship);
+  goal.style.left = '100%'; pic(ICON.flag, goal); pic(ICON.storm, front); const own = pic(ICON.boat, ship);
   const halt = el('button', 'halt coin', top); pic(ICON.pause, halt); onPress(halt, () => hooks.pause()); halt.ariaLabel = 'Pause';
   const under = el('div', 'low3', top), dials = el('div', 'dials', under), speed = el('p', 'plate', dials), breeze = el('p', 'plate', dials); for (const [e, d, t] of [[speed, ICON.knots, 'Speed'], [breeze, ICON.vane, 'Wind']]) { e.setAttribute('role', 'img'); e.ariaLabel = t; pic(d, e); }
   const speedNum = el('span', '', speed), breezeNum = el('span', '', breeze), vane = breeze.querySelector('path');
@@ -205,7 +212,7 @@ export function createScreen(ui, hooks) {
     o.cards.forEach((id, i) => { const [icon, name, text] = CARD[id], had = run.up[id];
       if (o.kind === 'replace') add(ICON[icon], 'Give up ' + name.toLowerCase(), text, i);
       else if (o.kind === 'trade') add(ICON[icon], name, text, i, `${TRADES[id]} shards`, run.shards < TRADES[id]);
-      else add(ICON[icon], name, text, i, SKILLS.includes(id) ? 'New skill' : had ? 'Again' : ''); });
+      else add(ICON[icon], name, text, i, isSkill(id) ? 'New skill' : had ? 'Again' : ''); });
     if (o.kind === 'replace') add(ICON.keep, 'Keep both', 'Back to the cards.', 'keep'); else if (o.kind !== 'level') add(ICON.keep, 'Sail on', 'Take nothing.', 'keep');
     list.classList.toggle('two', opts.length < 4); p.focus({ preventScroll: true });
   }
@@ -214,8 +221,11 @@ export function createScreen(ui, hooks) {
     el('p', '', p, won ? 'The storm lets you go.' : CAUSE[run.cause] || 'The sea took your ship.');
     const d = el('dl', '', p); el('dt', '', d, 'Time'); el('dd', '', d, clock(run.t)); const put = (k, v) => { el('dt', '', d, k); el('dd', '', d, v); }, n = Object.values(run.sunk).reduce((a, b) => a + b, 0);
     put('Level', run.level); put('Enemies sunk', n); put('Islands visited', run.visited.length); put(won ? 'Shards brought home' : 'Shards lost at sea', run.shards); if (!won && run.shards) d.lastChild.className = 'gone';
-    const go = el('div', 'go', p), act = f => () => { if (awake()) { answered = true; f(); } };
-    onPress(el('button', 'main', go, 'Again'), act(() => hooks.again())); onPress(el('button', '', go, 'Main menu'), act(() => hooks.leave())); p.focus({ preventScroll: true });
+    const tale = hooks.end?.(run); if (tale) { if (tale.first) el('p', 'tale first', p, FIRST.ghost); else el('p', 'tale', p, tale.line); }
+    const go = el('div', 'go', p), act = f => () => { if (awake()) { answered = true; f(); } }, a = tale?.aim, buys = a && !a.short;
+    const add = (name, small, f, main) => { const b = el('button', main ? 'main' : '', go, name); if (small) el('small', '', b, small); onPress(b, act(f)); };
+    const dock = ['Harbour', !a ? '' : buys ? `${tale.total} shards to spend` : `${a.short} more for ${GOODS[a.id][1].toLowerCase()}`, () => hooks.dock?.()];
+    if (won && buys) { add(...dock, true); add('Again', '', () => hooks.again()); } else { add('Again', '', () => hooks.again(), true); add(...dock); } add('Main menu', '', () => hooks.leave()); p.focus({ preventScroll: true });
   }
 
   function key(e) {
@@ -244,16 +254,16 @@ export function createScreen(ui, hooks) {
       removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('resize', stale); root.remove(); sheet.remove();
     },
     // the curtain while the islands of a new route rise
-    wait(on) { curtain.hidden = !on; },
+    wait(on, text) { curtain.hidden = !on; if (text) curtain.lastChild.textContent = text; },
     // short news of what was found or gained
     event(e) {
-      if (e.type === 'shards') tell(`${e.amount} shards`); else if (e.type === 'repair') tell(e.amount ? `Hull repaired, ${Math.round(e.amount)}` : 'Your hull is whole'); else if (e.type === 'boss') tell('The ghost ship');
+      if (e.type === 'shards') tell(`${e.amount} shards`); else if (e.type === 'repair') tell(e.amount ? `Hull repaired, ${Math.round(e.amount)}` : 'Your hull is whole'); else if (e.type === 'light') tell(e.amount >= 1 ? `Storm driven back ${Math.round(e.amount)} m` : 'The light holds the storm back'); else if (e.type === 'boss') tell('The ghost ship');
       else if (e.type === 'loot') tell(e.kind === 'crate' ? `${e.amount} shards` : e.kind === 'barrel' ? (e.amount ? `Hull repaired, ${Math.round(e.amount)}` : 'Your hull is whole') : 'Skills ready sooner');
     },
     input() { out.dodge = next.dodge; out.pick = next.pick; out.cast = casts.length ? casts.shift() : -1; next.dodge = 0; next.pick = null; return out; },
     draw(run, dt, points, read) {
       if (!shown) return;
-      if (run !== last) { last = run; was = run.hull; phase = ''; }
+      if (run !== last) { last = run; was = run.hull; phase = ''; own.setAttribute('d', run.craft === 'cruiser' ? ICON.cruiser : ICON.boat); }
       if (run.phase !== phase) { phase = run.phase; shut(); clear(); shownOffer = null; if (phase === 'choosing') offer(run); else if (phase === 'won' || phase === 'sunk') end(run); }
       if (phase === 'choosing' && run.offer && run.offer !== shownOffer) { shut(); clear(); offer(run); }
       const halted = dt === 0 && phase === 'sailing';

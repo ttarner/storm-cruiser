@@ -266,6 +266,42 @@ export function bones(T) {
   return finish(T, f, turned([[0, [-.6, .8, 0], [3, .8, 0], [-4.4, .8, 0]]], A, O)[0].slice(1).map(p => [...p, .20, .20, .012, 6.5]), 3, -1);
 }
 
+// lighthouse, 24 m high: a leaning tower in bands of slate and bone, and on it a cage of iron claws round the only honest light on this sea. The beam itself is drawn by scene.js, from LAMP
+export const LAMP = [.9, 18.6, 0];
+export function lighthouse(T) {
+  const f = [], n = 9, STONE = [.50, .44, .34], SLATE = [.085, .090, .115], DARK = [.060, .058, .075], at = (y, r, k) => { const a = (k + .5) / n * TAU; return [y * .048 + Math.cos(a) * r, y, Math.sin(a) * r]; }, wide = y => 3.5 - 1.55 * clamp(y / 15.5) ** .75;
+  const Y = [-2.5, 0, 1.7, 3.4, 5.2, 7, 8.8, 10.6, 12.4, 14, 15.6];
+  for (let i = 0; i < Y.length - 1; i++) for (let k = 0; k < n; k++) {                                                              // courses of stone; some blocks have fallen out near the foot of a band
+    const c = i < 2 ? DARK : Math.floor((i - 2) / 2) % 2 ? SLATE : STONE, out = rnd(i * 7 + k * 3) > .9 ? -.22 : 0; f.push([tone(c, i * 11 + k * 5, .22), at(Y[i], wide(Y[i]) + out, k), at(Y[i], wide(Y[i]) + out, k + 1), at(Y[i + 1], wide(Y[i + 1]) + out, k + 1), at(Y[i + 1], wide(Y[i + 1]) + out, k)]);
+  }
+  for (const [y, k] of [[4, 2], [8, 1], [12, 2]]) { const q = (d, h) => { const a = (k + .5 + d) / n * TAU, r = wide(y + h) + .14; return [(y + h) * .048 + Math.cos(a) * r, y + h, Math.sin(a) * r]; }; f.push([BLACK, q(-.42, -.2), q(.42, -.2), q(.42, 1.3), q(0, 1.9), q(-.42, 1.3)]); const b = v => add(v, [0, 0, .08]); f.push([GOLD, b(q(-.26, 0)), b(q(.26, 0)), b(q(.26, 1.15)), b(q(0, 1.55)), b(q(-.26, 1.15))]); }      // lit windows up the stair
+  // the gallery, with spikes for a rail
+  for (let k = 0; k < n; k++) { f.push([tone(IRON, k, .3), at(15.6, 1.95, k), at(15.6, 1.95, k + 1), at(16.4, 3.1, k + 1), at(16.4, 3.1, k)], [tone(ROT, k, .3), at(16.4, 3.1, k), at(16.4, 3.1, k + 1), at(16.45, 1.2, k + 1), at(16.45, 1.2, k)]); for (const d of [0, .5]) spike(f, at(16.3, 3, k + d), at(17.6 + .5 * rnd(k + d), 3.35, k + d), .13, ASH); }
+  // the light, and the claws that hold it
+  for (const [a, b, r, q] of [[16.5, 17.5, .9, 1.5], [17.5, 19.6, 1.5, 1.5], [19.6, 20.4, 1.5, .8]]) for (let k = 0; k < n; k++) f.push([[1.5, 1.02, .42, 1.8 + .3 * (k % 2)], at(a, r, k), at(a, r, k + 1), at(b, q, k + 1), at(b, q, k)]);
+  for (let k = 0; k < 6; k++) { const a = (k + .25) / 6 * TAU, p = (r, y) => [y * .048 + Math.cos(a) * r, y, Math.sin(a) * r]; horn(f, [p(1.9, 16.2), p(3.1, 18.6), p(2.5, 21.4), p(.5, 22.6)], .24, 6, 4, (i, j) => tone(IRON, k * 3 + i + j, .4)); }
+  tube(f, [[.96, 20.3, 0, 1.7], [1, 21.2, 0, 1.15], [1.05, 22.4, 0, .4], [1.1, 25, 0, 0]], 7, (i, k) => tone(DARK, i * 3 + k, .45)); flag(f, [1.05, 24.2, 0], 2.6, [.50, .33, .10]);
+  // the keeper's house, empty, with a lamp left burning; steps down to the water
+  { const g = [], w = [.27, .23, .18], X = 2.5, Z = 1.9, H = 2.7, R = 4.6; for (const z of [-1, 1]) g.push([tone(w, z + 3, .2), [-X, -2, Z * z], [X, -2, Z * z], [X, H, Z * z], [-X, H, Z * z]]); for (const x of [-1, 1]) g.push([tone(w, x + 7, .25), [X * x, -2, -Z], [X * x, -2, Z], [X * x, H, Z], [X * x, R, 0], [X * x, H, -Z]]);
+    for (const z of [-1, 1]) for (let i = 0; i < 5; i++) { if (i === 3 && z > 0) continue; const a = -X - .3 + i * 1.12; g.push([tone(SLATE, i * 3 + z, .4), [a, H - .35, (Z + .4) * z], [a + 1.1, H - .35, (Z + .4) * z], [a + 1.1, R + .1, 0], [a, R + .1, 0]]); }
+    g.push([GOLD, [-1.5, .5, Z + .08], [-.5, .5, Z + .08], [-.5, 1.7, Z + .08], [-1.5, 1.7, Z + .08]], [BLACK, [.5, -.4, Z + .08], [1.6, -.4, Z + .08], [1.6, 1.9, Z + .08], [.5, 1.9, Z + .08]]); timber(g, [1.9, R - .4, -.6], [1.9, R + 1.2, -.6], .32, SLATE); f.push(...turned(g, .35, [-5.7, .2, 1.4])); }
+  for (let i = 0; i < 6; i++) f.push([tone(STONE, i, .3), [2 + i * .75, 1.2 - i * .5, 3.4 + i * .35], [3 + i * .75, 1.2 - i * .5, 2.9 + i * .35], [4 + i * .75, 1.2 - i * .5, 4.4 + i * .35], [3 + i * .75, 1.2 - i * .5, 4.9 + i * .35]]);
+  timber(f, [6.9, -2, 5.2], [6.9, 2.8, 5.2], .15, OLD, 4); lantern(f, [6.9, 3.1, 5.2], .5);
+  [[4.6, -1.8, 1.5, 5, 1.6], [5.6, 1, 1.3, 3.4, 1.4], [-3.6, -3.6, 1.6, 5.6, 1.6], [-8.6, -1, 1.3, 3.6, 1.2], [-3, 5, 1.1, 2.2, .8], [2.2, -4.2, 1.5, 6.4, 1.4], [8, -.6, 1, 2.4, 1]].forEach(([x, z, r, h, l], i) => jag(f, x, z, r, h, l, DARK, i * 7 + 5));
+  return finish(T, f, [[.9, 18.4, 0, .9, .52, .16, 7], [-6.2, 1.2, 4.4, .6, .29, .07, 4.5], [6.9, 3, 5.2, .5, .24, .06, 4]], 3, -1);
+}
+
+// the phantom ship, 13 m: a drowned two-master in rags. Shape only: scene.js paints it as light, so its colours count for nothing
+export function phantom(T) {
+  const f = [], st = [[-5.9, 1.2, 4.1, 3, 1], [-4.6, 1.7, 3.6, 2.9, .4], [-3, 1.95, 3.2, 2.8], [-3, 1.95, 2.3, 1.3], [-1, 2.05, 2, 1.2], [1.2, 1.9, 2.1, 1.2], [3, 1.4, 2.5, 1.5, -.3], [4.6, .7, 3.1, 2, -.8], [5.4, .1, 3.5, 2.3, -1.3]], pale = () => W;
+  hull(f, st, { rows: 3, foot: -.6, broken: .3, skip: (i, j, s) => rnd(i * 5 + j * 3 + s * 2) > .84 }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = -2.4 + i * 1.5; horn(f, [[x, -.4, 1.5 * s], [x, 1.6, 2.5 * s], [x + .2, 3.1 + .5 * rnd(i + s), 1.8 * s]], .13, 3, 3, W); }
+  mast(f, -1.6, 1, 11.4, .24, -.5, W); mast(f, 2.3, 1.3, 9, .2, .3, W); tube(f, [[4.8, 2.9, 0, .2], [6.4, 4, 0, .14], [7.6, 4.6, 0, 0]], 4, W); flag(f, [-2.1, 11.2, 0], 2.6, W);
+  sail(f, { x: -1.8, top: 8, foot: 3.2, w: 6, W: 6.8, belly: 1.2, tilt: -.3, yaw: .3, cols: 7, rows: 4, seed: 4, tear: .55, holes: .18, yard: .1, cloth: pale }); sail(f, { x: -2, top: 10.7, foot: 8.3, w: 3.8, W: 5.2, belly: .7, tilt: .4, yaw: .2, cols: 5, rows: 2, seed: 9, tear: .4, holes: .15, yard: .09, cloth: pale });
+  sail(f, { x: 2.5, top: 7, foot: 3.6, w: 4.4, W: 5, belly: .9, tilt: .3, yaw: .22, cols: 5, rows: 3, seed: 14, tear: .5, holes: .15, yard: .09, cloth: pale }); stay(f, [2.5, 8.4, 0], [7, 4.4, 0], [3.4, 4, .8], 23, pale, .4);
+  return finish(T, f);
+}
+const W = [1, 1, 1];
+
 // wreckage, 4 m, with shards caught in it
 export function crate(T) {
   const f = [], WOOD = [.12, .080, .052], PALE = [.22, .165, .115]; for (let i = 0; i < 5; i++) { const z = -1.5 + i * .72, a = -1.9 + .7 * rnd(i * 3), b = 1.9 - .8 * rnd(i * 5 + 1); f.push([tone(i % 2 ? PALE : WOOD, i, .3), [a, .3, z], [b, .32, z + .06], [b + .25, .3, z + .34], [b - .1, .3, z + .62], [a - .1, .3, z + .6]]); } timber(f, [-1.2, .35, -1.7], [-.9, .35, 2], .14, WOOD); timber(f, [1.1, .35, -1.5], [.9, .35, 1.8], .14, WOOD);
@@ -295,5 +331,6 @@ export function charm(T) {
 
 export const MODELS = {
   galleon: { make: galleon, size: [20, 15], most: 2500 }, ghostship: { make: ghostship, size: [34, 24], most: 5000 }, shipyard: { make: shipyard, size: [16, 12], most: 2500 }, crystals: { make: crystals, size: [18, 14], most: 2500 }, market: { make: market, size: [18, 10], most: 2500 },
+  lighthouse: { make: lighthouse, size: [18, 25], most: 2500 }, phantom: { make: phantom, size: [13.5, 11.5], most: 1000 },
   bones: { make: bones, size: [22, 14], most: 2500 }, crate: { make: crate, size: [4, 3], most: 400 }, barrel: { make: barrel, size: [3, 3], most: 400 }, charm: { make: charm, size: [3, 3], most: 400 },
 };

@@ -58,7 +58,7 @@ const NOISE = `
 fn fxHash(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx)*0.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 fn fxNoise(p: vec2f) -> f32 { let i = floor(p); let f = p-i; let u = f*f*(3.0-2.0*f); return mix(mix(fxHash(i), fxHash(i+vec2f(1.0,0.0)), u.x), mix(fxHash(i+vec2f(0.0,1.0)), fxHash(i+1.0), u.x), u.y); }
 fn fxCloud(p: vec2f) -> f32 { return fxNoise(p)*0.55+fxNoise(p*2.13+17.7)*0.29+fxNoise(p*4.31+5.2)*0.16; }
-fn ringColor(k: f32) -> vec3f { if (k < 0.5) { return vec3f(1.15,0.62,0.16); } if (k < 1.5) { return vec3f(0.62,0.40,1.45); } if (k < 2.5) { return vec3f(0.12,0.80,0.75); } return vec3f(0.62,0.85,0.06); }
+fn ringColor(k: f32) -> vec3f { if (k < 0.5) { return vec3f(1.15,0.62,0.16); } if (k < 1.5) { return vec3f(0.62,0.40,1.45); } if (k < 2.5) { return vec3f(0.12,0.80,0.75); } if (k < 3.5) { return vec3f(0.62,0.85,0.06); } return vec3f(1.30,0.88,0.34); }
 fn fxLine(p: vec2f, a: vec2f, b: vec2f) -> f32 { let q = p-a; let d = b-a; return length(q-d*clamp(dot(q,d)/max(dot(d,d),1e-5), 0.0, 1.0)); }
 `;
 const SWAY = 'fn fleetSway(p: vec3f, A: vec4f, t: f32, much: f32) -> vec3f { let k = max(p.y, 0.0); let s = much*k*k*0.012; let q = t*1.9+A.x*0.7+atan2(p.z, p.x)*1.3-k*0.35; return p+vec3f(sin(q)*s, sin(q*0.7)*s*0.35, cos(q*0.83)*s); }';

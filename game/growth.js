@@ -1,8 +1,10 @@
 // What a voyage gives besides fights: experience and levels, cards to choose from, islands, shards and small finds. Pure rules, no drawing.
+import { driveBack } from './storm.js';
 // run.up holds what was taken, as { card: times }. The rules that a card changes look it up there.
 export const XP = { longboat: 1, tentacle: 3, galleon: 8 }, levelNeed = level => 8 + 7 * (level - 1);
 export const GAIN = { shards: 12, crate: 3, barrel: 5, repair: 40 }, REACH = 7;        // shards on an island and in a crate, hull in a barrel and at a shipyard; metres at which a find is picked up
-export const SKILLS = ['wave', 'shield', 'lightning', 'fog', 'wind'];
+export const SKILLS = ['wave', 'shield', 'lightning', 'fog', 'wind'], RARE = ['whirl', 'phantom'];      // everyone's, and those the harbour teaches: on the cards only when run.know has them
+export const isSkill = id => SKILLS.includes(id) || RARE.includes(id);
 
 // of: the skill a card improves, if any; most: how often it can be taken
 export const CARDS = {
@@ -12,6 +14,8 @@ export const CARDS = {
   fork: { of: 'lightning', most: 1 }, stun: { of: 'lightning', most: 1 },
   dense: { of: 'fog', most: 1 }, choke: { of: 'fog', most: 1 },
   steady: { of: 'wind', most: 1 }, gale: { of: 'wind', most: 1 },
+  geyser: { of: 'whirl', most: 1 }, undertow: { of: 'whirl', most: 1 },
+  guard: { of: 'phantom', most: 1 }, ram: { of: 'phantom', most: 1 },
   planks: { most: 3 }, nimble: { most: 1 }, wakeful: { most: 1 },                      // the ship: hull, dodge sooner, a dodge that strikes
 };
 export const CURSES = ['blood', 'hourglass', 'greed'];
@@ -29,7 +33,7 @@ export function heal(run, n) { const a = Math.min(n, run.hullMax - run.hull); ru
 
 const drawn = (list, n, rnd) => { const a = [...list], out = []; while (a.length && out.length < n) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return out; };
 function deal(run, rnd) {
-  const skills = drawn(SKILLS.filter(id => !holds(run, id)), 3, rnd), free = run.spells.some(s => !s), ups = drawn(Object.keys(CARDS).filter(id => (run.up[id] || 0) < CARDS[id].most && (!CARDS[id].of || holds(run, CARDS[id].of))), 3, rnd);
+  const skills = drawn([...SKILLS, ...RARE.filter(id => run.know.includes(id))].filter(id => !holds(run, id)), 3, rnd), free = run.spells.some(s => !s), ups = drawn(Object.keys(CARDS).filter(id => (run.up[id] || 0) < CARDS[id].most && (!CARDS[id].of || holds(run, CARDS[id].of))), 3, rnd);
   const n = free ? run.level === 2 ? 3 : 2 : rnd() < .45 ? 1 : 0, out = skills.slice(0, n); out.push(...ups.slice(0, 3 - out.length)); while (out.length < 3 && skills.length > out.length) out.push(skills[out.length]);
   return out;
 }
@@ -51,7 +55,7 @@ export function choose(run, pick, rnd) {
     if (id === 'mend') say(run, 'repair', { amount: heal(run, GAIN.repair) }); else { run.due++; levelUp(run, rnd); }
     return true;
   }
-  if (SKILLS.includes(id)) {
+  if (isSkill(id)) {
     const free = run.spells.findIndex(s => !s); if (free < 0) { run.offer = { kind: 'replace', id, cards: run.spells.map(s => s.id), back: o }; return true; }
     learn(run, free, id); shut(); return true;
   }
@@ -75,6 +79,7 @@ export function islandsStep(run, dt, route, rnd) {
     s.stay = RING.stay; s.done = true; run.visited.push(s.id); say(run, 'visit', { id: s.id, kind: s.kind });
     if (s.kind === 'yard') say(run, 'repair', { amount: heal(run, GAIN.repair) });
     else if (s.kind === 'shards') say(run, 'shards', { amount: addShards(run, GAIN.shards) });
+    else if (s.kind === 'light') say(run, 'light', { amount: driveBack(run) });
     else if (s.kind === 'merchant') open(run, { kind: 'trade', cards: Object.keys(TRADES) });
     else open(run, { kind: 'curse', cards: drawn(CURSES, 2, rnd) });
     return;

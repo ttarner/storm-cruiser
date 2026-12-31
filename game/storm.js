@@ -1,8 +1,11 @@
 // The storm that chases from behind. Its front is a value of `along`, metres from the start line. At the end of the route it stops and closes round the arena. Pure rules, no drawing.
 import { acrossOf } from './route.js';
-export const STORM = { from: -130, slow: .86, fast: .97, over: 480, drain: 4 };         // metres, shares of Vref, seconds, hull a second
+export const STORM = { from: -130, slow: .86, fast: .97, over: 480, drain: 4, back: 120 };         // metres, shares of Vref, seconds, hull a second, metres that a lighthouse drives it back
 
 export const stormSpeed = (t, vref) => vref * (STORM.slow + (STORM.fast - STORM.slow) * Math.min(1, Math.max(0, t / STORM.over)));
+
+// a lighthouse drives it back, but never further than where it began. Gives the metres
+export function driveBack(run) { const to = Math.max(STORM.from, run.storm - STORM.back), a = run.storm - to; run.storm = to; return Math.max(0, a); }
 
 // t is the time at the end of this step; hurt(run, by, amount) takes the hull
 export function stormStep(run, dt, route, hurt) {

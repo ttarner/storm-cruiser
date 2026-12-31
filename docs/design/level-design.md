@@ -42,6 +42,7 @@ Repairs and shards on islands are Agreed. New skills come from experience, not f
 | Shipyard | Repairs 40 hull | Wrecks used as piers, warm lanterns | 2 |
 | Shard island | 12 shards | Pale crystals through a broken hull | 3 to 4 |
 | Merchant | Repairs or three cards, for shards | A floating market of tied boats | 0 to 1 |
+| Lighthouse, once bought in the harbour | Drives the storm back 120 m | A lamp whose beam turns, and stands on the storm when woken | 1 |
 | Cursed island | Strong power with a lasting cost | Black thorns and giant ribs, a bile yellow glow (green is the player's magic) | 1 |
 
 **Visiting:** sail into a ring round the island and stay inside for 2 seconds (Proposed; it was 3 before the ship became faster). No docking, no menu to walk through. Enemies can still attack. The choice itself pauses the game.

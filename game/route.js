@@ -26,7 +26,8 @@ const ringOf = r => Math.ceil(r * 1.25 + 27), far = (a, b) => Math.hypot(a.along
 const SLOTS = [.09, .23, .37, .49, .65, .81];                                // where special islands lie, as shares of the length; the fourth is a choice between two
 const LANE = 14;                                                             // half the width of the straight way that is always free and deep
 
-export function makeRoute(rnd) {
+// light: one of the islands is a lighthouse. Everything else about the route stays as the seed made it
+export function makeRoute(rnd, { light = false } = {}) {
   const L = ROUTE.length, between = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)], islands = [], obstacles = [], tentacles = [], loot = [];
   const put = (list, o) => { const [x, z] = place(o.along, o.across); list.push({ ...o, x, z }); return o; };
 
@@ -62,7 +63,9 @@ export function makeRoute(rnd) {
   }
   // galleons: the first one alone, then more often; none in the quiet stretch
   const galleons = [.26, .36, .56, .63, .70, .77, .84].map(s => Math.round(L * s + between(-35, 35)));
-  return { ...ROUTE, islands: islands.sort((a, b) => a.along - b.along), obstacles, tentacles, loot, galleons };
+  islands.sort((a, b) => a.along - b.along);
+  if (light) { const i = pick(islands.filter((i, n) => n && i.along > L / 4 && i.along < L * 3 / 4 && (i.kind === 'shards' || i.kind === 'merchant'))); i.kind = 'light'; i.id = 'light1'; i.h ||= 2.5; }      // one is always there: the shards of the choice in the middle
+  return { ...ROUTE, islands, obstacles, tentacles, loot, galleons };
 }
 // everything that is land, for the terrain. A merchant floats
 export const landOf = route => [...route.islands.filter(i => i.kind !== 'merchant'), ...route.obstacles].map(({ x, z, r, h, seed }) => ({ x, z, r, h, seed }));

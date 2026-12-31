@@ -86,6 +86,8 @@ The spells below are Proposed. All of them act on wind or water where they can. 
 | Chain lightning | Attack | 25 damage, jumps to 4 ships near each other | 9 s |
 | Water shield | Defence | Absorbs 30 damage for up to 4 s | 14 s |
 | Fog bank | Defence | Enemies lose their aim for 5 s | 16 s |
+| Whirlpool | Attack | Opens on the thickest group ahead: drags ships together and grinds them for 5 s. From the harbour | 13 s |
+| Phantom ship | Attack | A drowned ship sails beside you and fires for 9 s. From the harbour | 22 s |
 | Cursed wind | Boost | 6 s: 30% faster ship, 40% faster basic attacks, 25% more damage taken | 18 s |
 
 Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, range 70 m.
@@ -101,7 +103,7 @@ Basic attack, Proposed: a bolt at the nearest enemy, 10 damage, every 0.9 s, ran
 
 Improvements should change what a skill does, not only its numbers. The list is `CARDS` in `game/growth.js`, its words are in `game/screen.js`.
 
-**Shards (Agreed: carried to the end of the voyage).** 12 on a shard island, 3 in a crate. Proposed: they count only when the ghost ship is sunk, and are lost with the ship. They can also be spent on the way: a merchant repairs 40 hull for 8 or sells three cards for 12. What they buy between voyages belongs to M3.
+**Shards (Agreed: carried to the end of the voyage).** 12 on a shard island, 3 in a crate. They count only when the ghost ship is sunk, and are lost with the ship. Proposed: they can also be spent on the way: a merchant repairs 40 hull for 8 or sells three cards for 12. What they buy between voyages is under [Between voyages](#between-voyages-agreed).
 
 **Curses (Proposed).** The cursed island offers two of three, for the whole voyage: 40% more damage for 25 hull; skills 30% sooner for blows 20% harder; shards twice for a storm 5% faster.
 
@@ -149,7 +151,26 @@ Sinking loses the voyage's skills and levels. **Shards** brought to the end of a
 - **Mostly unlocks:** ships, skills that can then appear on the cards, new kinds of island.
 - **A few small permanent upgrades,** such as a little more hull. Players should win because they got better, not because they played longer.
 
-**Proposed:** all permanent upgrades together never add more than 20% hull or 10% damage. A first voyage earns enough for one unlock.
+**Proposed:** all permanent upgrades together never add more than 20% hull or 10% damage. The first win earns enough for one unlock.
+
+**The harbour as built (Proposed prices, in shards).** A sea chart with five places, from the main menu and from the end of a voyage. What is bought is inked in, the rest is a faint sketch. Every price and effect is shown before paying, and the chart always names the next aim.
+
+| Place | What it sells | Price |
+| --- | --- | --- |
+| Ships | Motor ship | 60 |
+| Skills | Whirlpool, phantom ship: from then on they can appear on the cards | 20, 35 |
+| Islands | Lighthouse: one on every route, drives the storm back | 30 |
+| Refit | Thicker planks, 5 hull each, three times | 15, 25, 40 |
+| Refit | Keener bolts, 5% each, twice | 20, 35 |
+| Log | One line for each voyage | |
+
+Everything together costs 280. Prices are `GOODS` in `game/harbour.js`, words are in `game/words.js`.
+
+**Ships (Proposed numbers).** `SHIPS` in `game/run.js`. The motor ship has 130 hull instead of 100, fires 15% more slowly, dodges every 5 s with a 19 m burst ahead, and turns in 9 m instead of 6.
+
+**Measured** with an automatic player, 300 voyages each, visiting every island: the sailing ship wins 53%, the motor ship 68%, the sailing ship with everything bought 72%. A winner brings home about 33 shards, or 15 without islands. It is a guide to balance, not proof of fun.
+
+**A voyage put aside (Proposed).** Leaving to the main menu or closing the game keeps the voyage. The main menu then offers Carry on, or New voyage, which gives it up.
 
 ## Ways it can go wrong
 

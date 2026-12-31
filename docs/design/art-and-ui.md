@@ -58,8 +58,8 @@ The helm is a brass ship's wheel that turns with the thumb. A page never covers 
 
 | Screen | Look |
 | --- | --- |
-| Main menu (built) | The name over the live sea, one page of the log below it: Voyage, Free sailing, Settings |
-| Harbour | A sea chart; each drawn place is a menu entry |
+| Main menu (built) | The name over the live sea, one page of the log below it: Voyage (or Carry on and New voyage), Harbour, Free sailing, Settings |
+| Harbour (built) | A sea chart; each of five drawn places opens a page. Bought: full ink. Not yet: a faint sketch. The drawings are in `tools/chart.json` |
 | Choose a ship | A page with a sketch of the ship and its notes |
 | Level up, trade, curse (built) | Torn pages to choose from, each a little askew |
 | New spell | A page with a rune, beside the spells you hold |

@@ -4,7 +4,7 @@
     node tools/icon.js                then draws icons/*.png from icons/icon.svg, which this tool writes too
     python3 tools/letters.py sheet    draws them all to tools/out/letters.html, to look at
 A letter is a list of pen lines, y down, 0 on the line the letters stand on, small letters 500 high. An icon is drawn in a box of 24 by 24."""
-import base64, io, json, math, os, re, sys
+import base64, io, json, math, os, random, re, sys
 from shapely.geometry import Polygon, MultiPolygon
 from shapely.ops import unary_union
 from svgelements import Path, Move, Line, Close
@@ -43,24 +43,20 @@ BIG = {  # capitals that need a shape of their own; the rest are the small lette
  'h': 'M100-500V-10M100-270 390-290M390-500V-60L430-6', 'k': 'M100-500V-10M376-480 124-250M190-300 400-10', 'i': 'M110-500V-10M40-486 180-500M40-4 180-16', 'f': 'M110-490V20M60-486 370-486M110-260 300-276', 't': 'M40-460 400-486M220-470C110-270 110 0 260 2 330 2 370-40 400-90',
  'p': 'M110-486V30M40-470 230-486C420-470 410-220 230-210L130-216', 'r': 'M110-486V-10M40-470 230-486C390-470 380-270 220-260L130-256M230-256 420-4', 'y': 'M66-490 236-250M410-490 236-250V10', 'e': 'M390-400C320-510 80-500 76-236 80 20 310 20 406-90M100-250 330-270',
 }
-def cuts(seed, deep, n=9):            # one torn edge, the same at both ends so that it can repeat
-    import random
-    q = random.Random(seed); return [(i / n, deep * (.25 + .75 * q.random()) if 0 < i < n else deep * .5) for i in range(n + 1)]
-def torn(seed, inset, deep):          # a sheet of 160 by 160: corners of 40, edges between them that repeat
-    P = []; T = lambda x, y, k: [(x, y), (160 - y, x), (160 - x, 160 - y), (y, 160 - x)][k]
-    for k in range(4):
-        P += [T(40 + 80 * a, inset + d, k) for a, d in cuts(seed + k, deep)]; e = inset + deep * .5
-        P += [T(160 - 40 + b, c, k) for b, c in ((11, e + deep * .5), (22, e - deep * .2), (31 - inset * .7, e + deep * .9), (36 - inset, e + 6))]
-    return svg([Polygon(P).buffer(0)])
 def frames():
     from urllib.parse import quote
     u = lambda s: 'url("data:image/svg+xml,' + quote(s, safe=" =:/,()';").replace('%22', "'") + '")'; w = lambda a, b, x: u(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {a} {b}" width="{a}" height="{b}">{x}</svg>'); g = lambda d, c, m='': f'<path fill="{c}" {m} d="{d}"/>'
-    page = g(torn(3, 2, 8), '#6e4c26') + g(torn(11, 4.5, 7), '#b08f5b') + g(torn(19, 8, 5), '#c9b081') + g(torn(27, 12, 6), '#d6c193') + g(torn(35, 17, 7), '#dccaa0') + g(torn(41, 24, 7), '#dfcda4')
+    rnd = random.Random(8); j = lambda: f'{rnd.choice((0, 1, 2, 2, 3, 4, 6)) + rnd.random():.1f}px'; at = lambda i, n: f'{i / n * 100:.4g}%'
+    # a torn sheet as one outline that fits any size: nothing is put together from pieces, because Safari shows the joins
+    def sheet(n, m): return 'polygon(' + ','.join([f'{at(i + rnd.random() * .6, n)} {j()}' for i in range(n)] + [f'calc(100% - {j()}) {at(i + rnd.random() * .6, m)}' for i in range(m)] + [f'{at(n - i - rnd.random() * .6, n)} calc(100% - {j()})' for i in range(n)] + [f'{j()} {at(m - i - rnd.random() * .6, m)}' for i in range(m)]) + ')'
     plate = '<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dcb76f"/><stop offset=".5" stop-color="#8a6832"/><stop offset="1" stop-color="#b48a45"/></linearGradient><path fill="#0d191e" fill-opacity=".93" stroke="#150d06" stroke-width="4" d="M11 2h26l9 9v26l-9 9H11l-9-9V11z"/><path fill="none" stroke="url(#b)" stroke-width="2" d="M11 2h26l9 9v26l-9 9H11l-9-9V11z"/>'
-    brush = g('M6 9 20 3 36 6 58 2 84 5 112 1 138 5 152 3 156 9 148 13 159 18 150 23 160 31 147 35 157 42 144 46 154 53 132 55 110 59 82 55 54 60 30 56 12 58 3 48 7 38 1 28 6 19z', '#241812') + g('M20 12 90 10 90 11.500 22 14zM40 47 128 45 128 46 60 49zM100 20 146 19 146 20.500 110 22z', '#4a382b')
+    # the brush stroke behind the first button of a page: drawn in 160 by 60, its ends keep their size and the middle stretches
+    side = lambda v, all, end, px: f'{v * px / end:.1f}px' if v <= end else f'calc(100% - {(all - v) * px / end:.1f}px)' if v >= all - end else (lambda k: f'calc({k * 100:.4g}% + {px - 2 * px * k:.1f}px)')((v - end) / (all - 2 * end))
+    pts = [float(v) for v in '6 9 20 3 36 6 58 2 84 5 112 1 138 5 152 3 156 9 148 13 159 18 150 23 160 31 147 35 157 42 144 46 154 53 132 55 110 59 82 55 54 60 30 56 12 58 3 48 7 38 1 28 6 19'.split()]
+    brush = 'polygon(' + ','.join(f'{side(x, 160, 34, 28)} {side(y, 60, 22, 18)}' for x, y in zip(pts[::2], pts[1::2])) + ')'
     rule = g('M0 10 118 7.500 124 10 118 12.500zM300 10 182 7.500 176 10 182 12.500zM150 0 161 10 150 20 139 10zM130 10l5-4 4 4-4 4zM170 10l-5-4-4 4 4 4z', '#000')
     grain = '<filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".03 .055" numOctaves="4" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .26 0 0 0 0 .15 0 0 0 0 .06 0 0 0 -1.500 .95"/></filter><rect width="220" height="220" filter="url(#n)" opacity=".24"/>'
-    return ':root{' + ';'.join(f'--{k}:{v}' for k, v in dict(page=w(160, 160, page), plate=w(48, 48, plate), stroke=w(160, 60, brush), rule=w(300, 20, rule), grain=w(220, 220, grain), tick=w(24, 24, g(icons()['keep'], '#000'))).items()) + '}'
+    return ':root{' + ';'.join(f'--{k}:{v}' for k, v in dict(torn=sheet(44, 44), scrap=sheet(40, 11), plate=w(48, 48, plate), stroke=brush, rule=w(300, 20, rule), grain=w(220, 220, grain), tick=w(24, 24, g(icons()['keep'], '#000'))).items()) + '}'
 ICONS = json.load(open(os.path.join(HERE, 'icons.json')))
 
 def lines(d):
@@ -103,6 +99,7 @@ def font():
     b = FontBuilder(1000, isTTF=True); b.setupGlyphOrder(list(glyphs)); b.setupCharacterMap(chars); b.setupGlyf(glyphs); b.setupHorizontalMetrics(widths); b.setupHorizontalHeader(ascent=820, descent=-240)
     b.setupNameTable({'familyName': 'Storm Log', 'styleName': 'Regular'}); b.setupOS2(sTypoAscender=820, sTypoDescender=-240, sTypoLineGap=0, usWinAscent=900, usWinDescent=300, sxHeight=500, sCapHeight=720); b.setupPost(keepGlyphNames=False)
     f = b.font; f.flavor = 'woff2'; o = io.BytesIO(); f.save(o); return o.getvalue()
+def chart(): return {k: svg(pen(v, 3.2, .9, .7, .15)) for k, v in json.load(open(os.path.join(HERE, 'chart.json'))).items()}      # the drawings of the harbour, in a box of 120 by 84
 def icons(): return {k: svg(pen(v, 3, .9, .7, .12)) for k, v in ICONS.items()}
 
 if __name__ == '__main__':
@@ -111,6 +108,7 @@ if __name__ == '__main__':
         os.makedirs(os.path.join(HERE, 'out'), exist_ok=True); face = f'<style>@font-face{{font-family:SL;src:url({uri})}}body{{margin:24px;background:#d8c59b;color:#2a1e17;font:30px SL;width:900px}}svg{{fill:currentColor;margin:4px}}div{{margin:8px 0}}</style>'
         t = ''.join(f'<div style="font-size:{s}px">{x}</div>' for s, x in [(110, 'Storm Cruiser'), (56, 'The ghost ship is sunk'), (40, 'Paused Settings Voyage Free sailing'), (30, 'Level 12 Your ship is lost'), (24, 'Floating market. Cursed island: replace which skill?'), (30, 'abcdefghijklmnopqrstuvwxyz 0123456789'), (30, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')])
         for s in (64, 28, 19): t += '<div>' + ''.join(f'<svg width={s} height={s} viewBox="0 0 24 24"><path d="{d}"/></svg>' for d in I.values()) + '</div>'
+        t += '<div>' + ''.join(f'<svg width=200 height=140 viewBox="0 0 120 84"><path d="{d}"/></svg>' for d in chart().values()) + '</div>'
         open(os.path.join(HERE, 'out', 'letters.html'), 'w').write(face + t); print(len(F), 'bytes of font,', sum(map(len, I.values())), 'of icons')
     else:
         S = icons()['boat']; hand = ''.join(f'<path transform="rotate({a * 45})" d="M-9-150-15-196l3-30h24l3 30L9-150z"/>' for a in range(8))
@@ -118,4 +116,4 @@ if __name__ == '__main__':
         q = os.path.join(ROOT, 'index.html'); s = open(q).read(); s, n = re.subn(r'(/\* letters \*/).*?(/\* end \*/)', lambda m: f'{m[1]}@font-face{{font-family:"Storm Log";src:url({uri}) format("woff2")}}{m[2]}', s, flags=re.S); assert n == 1, 'no place for the letters in index.html'
         s, n = re.subn(r'(/\* frames \*/).*?(/\* endframes \*/)', lambda m: m[1] + frames() + m[2], s, flags=re.S); assert n == 1, 'no place for the frames'
         s, n = re.subn(r'<path data-i="(\w+)"([^>]*?) d="[^"]*"', lambda m: f'<path data-i="{m[1]}"{m[2]} d="{I[m[1]]}"', s); s, k = re.subn(r"/\*(i:\w+)\*/'[^']*'", lambda m: f"/*{m[1]}*/'{I[m[1][2:]]}'", s); open(q, 'w').write(s)
-        open(os.path.join(ROOT, 'game', 'icons.js'), 'w').write('// Made by tools/letters.py from tools/icons.json: change them there. Shapes to fill, in a box of 24 by 24.\nexport const ICON = {\n' + ''.join(f"  {k}: '{v}',\n" for k, v in I.items()) + "  none: '',\n};\n"); print(len(F), 'bytes of font,', n, 'icons in the page and', k, 'in its script')
+        open(os.path.join(ROOT, 'game', 'icons.js'), 'w').write('// Made by tools/letters.py from tools/icons.json: change them there. Shapes to fill, in a box of 24 by 24.\nexport const ICON = {\n' + ''.join(f"  {k}: '{v}',\n" for k, v in I.items()) + "  none: '',\n};\n"); open(os.path.join(ROOT, 'game', 'chart.js'), 'w').write('// Made by tools/letters.py from tools/chart.json: change them there. The drawings of the harbour, to fill, in a box of 120 by 84.\nexport const CHART = {\n' + ''.join(f"  {k}: '{v}',\n" for k, v in chart().items()) + '};\n'); print(len(F), 'bytes of font,', n, 'icons in the page and', k, 'in its script')

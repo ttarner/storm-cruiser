@@ -48,9 +48,11 @@ Quiet dread with warmth in small places: a lantern, a harbour, a joke from the m
 - Lines come from a bag without repeats. Aim for 40 short lines in the first version.
 - Text must be ready for translation: keep it in one table, not spread through the code.
 
+**Built:** 51 lines in `game/words.js`, by how the voyage ended, shown at its end and kept in the harbour's log, with a page for the first ghost ship sunk. Until it is chosen who writes the log, no line says "I", "we" or "my"; `tools/harbour.js` checks it.
+
 Example lines, for tone only:
 
-> The wind knew my name today. I do not think I told it.
+> The wind knew the ship's name today. No one had told it.
 
 > Four masts on the horizon. None of them cast a shadow.
 

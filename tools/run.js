@@ -1,9 +1,12 @@
 // The rules of a voyage, no browser, a few seconds: every number a ticket promises, then simple automatic players over many seeds.
+//   node tools/run.js rules          the promises alone, some seconds
+//   node tools/run.js [voyages]      and the players, a minute with 40
+//   node tools/run.js harbour [voyages]   what each thing from the harbour is worth, minutes
 const path = require('path'), { pathToFileURL } = require('url'), load = f => import(pathToFileURL(path.join(__dirname, '../game', f)).href);
 let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t); if (!ok) bad++; }, near = (a, b, e = .05) => Math.abs(a - b) <= e;
 (async () => {
-  const { ROUTE, alongOf, acrossOf, place, toughAt } = await load('route.js'), { newRun, makeRnd, runStep, routeOf, STEP, ROCKS, RING } = await load('run.js');
-  const { LONGBOAT, TENTACLE, GALLEON, BALL, SAFE_GAP, toKeel, SHIP } = await load('enemies.js'), { BOSS } = await load('boss.js'), { CARDS, CURSES, TRADES, SKILLS, GAIN, levelNeed, XP } = await load('growth.js'), { SPELLS, SHOT } = await load('spells.js'), { STORM, stormSpeed } = await load('storm.js');
+  const { ROUTE, alongOf, acrossOf, place, toughAt } = await load('route.js'), { newRun, makeRnd, runStep, routeOf, STEP, ROCKS, RING, SHIPS, PLANK, dodgeCool } = await load('run.js');
+  const { LONGBOAT, TENTACLE, GALLEON, BALL, SAFE_GAP, toKeel, SHIP } = await load('enemies.js'), { BOSS } = await load('boss.js'), { CARDS, CURSES, TRADES, SKILLS, RARE, GAIN, levelNeed, XP } = await load('growth.js'), { SPELLS, SHOT, BOLT } = await load('spells.js'), { STORM, stormSpeed } = await load('storm.js');
   const CALM = { ...ROUTE, islands: [], obstacles: [], tentacles: [], loot: [], galleons: [], parts: [{ to: 1, every: 0, size: [0, 0] }] }, N = Math.PI / 2, V = ROUTE.vref, L = ROUTE.length;
   // a ship put where the check wants it; go() keeps every event with its time
   const at = (along, across = 0, more) => { const [x, z] = place(along, across); return { x, z, h: -N, vx: 0, vz: 0, u: 0, aground: false, dodge: 0, cast: -1, pick: null, ...more }; };
@@ -152,9 +155,62 @@ let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok  ' : '  FAIL', t)
     check(worst >= .9 && s.of('charge').length > 2 && s.of('broadside').length > 10, `broadsides, rings and charges (${s.of('broadside').length} and ${s.of('charge').length}) all show ${worst.toFixed(2)} s before`); check(out < c.r + 8, `it stays in the arena: ${out.toFixed(0)} m from its middle at most`); check(s.of('stage').length === 2, 'it changes twice');
     const st = s.run.storm; s.go(5, at(c.along)); check(s.run.storm === st && !s.run.inStorm, 'the storm no longer advances'); s.go(1, at(c.along - c.r - 5)); check(s.run.inStorm, 'but it stands round the arena');
   }
+  console.log('\nWhat the harbour gives (M3)');
+  {
+    const plain = JSON.stringify(newRun(5)), odd = newRun(5, routeOf(5), { craft: 'raft', planks: 99, bolts: -4, know: ['wave', 'gold'] }); check(plain === JSON.stringify(newRun(5, routeOf(5), {})) && odd.craft === 'yacht' && odd.planks === 3 && odd.bolts === 0 && !odd.know.length, 'a damaged save cannot give more than the harbour sells');
+    const b = newRun(5, routeOf(5), { craft: 'cruiser', planks: 3 }); check(newRun(5).hull === SHIPS.yacht.hull && b.hull === SHIPS.cruiser.hull + 3 * PLANK && b.hull === b.hullMax, `hull ${newRun(5).hull} and ${SHIPS.cruiser.hull}, and ${PLANK} more for each plank`);
+    const bolts = o => { const s = sea(CALM, o), f = put(s, 'tentacle', 25, 0, 1e6); s.go(9.5, at(0)); return [1e6 - f.hp, s.of('hit').length]; }, [a, n] = bolts(), [c] = bolts({ bolts: 2 }), [, m] = bolts({ craft: 'cruiser' }); check(near(c / a, 1 + 2 * BOLT, 1e-6), `two bolts bought: ${((c / a - 1) * 100).toFixed(0)}% more damage`); check(m < n, `the cruiser fires ${m} bolts where the sailing ship fires ${n}`);
+    const s = sea(CALM, { craft: 'cruiser' }).go(12, at(0, 0, { dodge: 1 })), d = s.of('dodge'); check(near(d[1].at - d[0].at, SHIPS.cruiser.cool) && dodgeCool(s.run) === SHIPS.cruiser.cool, `she dodges every ${SHIPS.cruiser.cool} s`);
+    let stray = 0, met = 0; for (let seed = 0; seed < 300; seed++) for (const know of [[], RARE]) { const s = sea(CALM, { spells: ['wave', null], know }), rnd = makeRnd(seed); for (let k = 0; k < 8; k++) { if (k % 2) s.run.due = 1; else { s.run.offer = { kind: 'trade', cards: Object.keys(TRADES) }; s.run.phase = 'choosing'; s.run.shards = 99; } runStep(s.run, at(0, 0, { pick: k % 2 ? null : 1 }), STEP, rnd, CALM); const o = s.run.offer; if (!o) continue; const had = o.cards.filter(c => RARE.includes(c) || RARE.includes(CARDS[c]?.of)); if (know.length) met += had.length; else stray += had.length; runStep(s.run, at(0, 0, { pick: Math.floor(rnd() * o.cards.length) }), STEP, rnd, CALM); if (s.run.offer) runStep(s.run, at(0, 0, { pick: 0 }), STEP, rnd, CALM); } }
+    check(!stray && met > 100, 'the bought skills are never on a card, nor in a lesson, before they are known');
+  }
+
+  console.log('\nWhirlpool');
+  {
+    const W = SPELLS.whirl, open = (up = {}) => { const s = quietGun(sea(CALM, { spells: ['whirl', 'wave'], know: RARE })); Object.assign(s.run.up, up); return s; }, away = (s, f) => { const [x, z] = place(W.ahead, 0); return Math.hypot(f.x - x, f.z - z); };
+    let s = open(); s.go(STEP, at(0, 0, { cast: 0 })); check(near(alongOf(0, s.of('whirl')[0].z), W.ahead, 1e-6), `in open water it opens ${W.ahead} m ahead`); s.go(W.life, at(0)); check(!s.run.whirls.length, `and closes after ${W.life} s`);
+    s = open(); for (let i = 0; i < 3; i++) put(s, 'longboat', 50 + i * 4, 6, 100); s.go(STEP, at(0, 0, { cast: 0 })); check(s.run.whirls[0].x !== place(0, 0)[0], 'with foes ahead it opens on them');
+    s = open(); s.run.whirls.push({ x: place(W.ahead, 0)[0], z: place(W.ahead, 0)[1], t: 0 }); const boats = [0, 1, 2, 3].map(i => put(s, 'longboat', W.ahead + 18 * Math.cos(i * 1.57), 18 * Math.sin(i * 1.57), 1e4, { still: 99 })), big = put(s, 'galleon', W.ahead + 18, 6, 1e4, { still: 99 }), arm = put(s, 'tentacle', W.ahead - 14, 8, 1e4), was = [away(s, big), arm.x, arm.z]; s.go(1, at(0)); const slow = was[0] - away(s, big), fast = 18 - Math.max(...boats.map(f => away(s, f))); s.go(2, at(0));
+    check(boats.every(f => away(s, f) < 12), `it draws longboats in from 18 m to ${Math.max(...boats.map(f => away(s, f))).toFixed(0)} m`); check(slow > 0 && slow < fast * .7, `a galleon more slowly: ${slow.toFixed(1)} m in the first second where the slowest boat makes ${fast.toFixed(1)}`); check(arm.x === was[1] && arm.z === was[2] && arm.hp < 1e4 && big.hp < 1e4 && boats.every(f => f.hp < arm.hp), 'a tentacle stays rooted; all are ground, most of all in the middle');
+    const aims = up => { const s = open(up); s.run.whirls.push({ x: place(40, 0)[0], z: place(40, 0)[1], t: 0 }); put(s, 'galleon', 40, 8, 1e4, { h: 0 }); return s.go(4, at(0)).of('broadside').length; }; check(aims({}) > 0 && !aims({ undertow: 1 }), 'with the undertow a galleon in it cannot fire');
+    const end = up => { const s = open(up); s.run.whirls.push({ x: place(40, 0)[0], z: place(40, 0)[1], t: W.life - .6 }); const f = put(s, 'tentacle', 40, 10, 1e3); s.go(1, at(0)); return [1e3 - f.hp, s.of('geyser').length]; }; check(end({ geyser: 1 })[0] - end({})[0] === W.geyser.harm && end({ geyser: 1 })[1] === 1, `the geyser strikes once more for ${W.geyser.harm}`);
+    const roll = first => { const s = open(); for (let i = 0; i < 6; i++) put(s, 'longboat', 48 + (i % 3) * 5, i < 3 ? -17 : 17, 1e4, { still: 99 }); if (first) s.run.whirls.push({ x: place(53, 0)[0], z: place(53, 0)[1], t: 0 }); s.go(1.5, at(0)); s.go(3, press(at(0), { cast: 1 })); return s.run.foes.filter(f => f.wave).length; }; check(roll(true) > roll(false), `a rogue wave after it strikes ${roll(true)} of 6 scattered boats, ${roll(false)} without it`);
+  }
+
+  console.log('\nPhantom ship');
+  {
+    const P = SPELLS.phantom, call = (up = {}, o = {}) => { const s = sea(CALM, { spells: ['phantom', null], know: RARE, ...o }); Object.assign(s.run.up, up); return s; };
+    let s = call(); const a = put(s, 'tentacle', 20, 0, 1e5), b = put(s, 'tentacle', 30, 20, 1e5); s.go(P.life + .5, press(at(0), { cast: 0 })); check(b.hp < 1e5 - 60 && a.hp < 1e5, 'she fires at what the ship leaves alone'); check(s.of('phantomGone').length === 1 && s.run.phantom.left === 0, `and goes under after ${P.life} s, once`);
+    s = call(); quietGun(s); const only = put(s, 'tentacle', 25, 0, 1e5); s.go(4, press(at(0), { cast: 0 })); check(only.hp < 1e5, 'a lone enemy is hers as well'); s = call(); s.go(3, t => at(t * V, 0, { cast: t ? -1 : 0 })); const d = Math.hypot(s.run.phantom.x - s.run.ship.x, s.run.phantom.z - s.run.ship.z); check(d > 7 && d < 16, `she keeps ${d.toFixed(0)} m beside the ship`);
+    const blows = up => { const s = quietGun(call(up)); s.go(STEP, at(0, 0, { cast: 0 })); for (let i = 0; i < 2; i++) { put(s, 'longboat', 0, 0, 1e4); s.go(.1, at(0)); } return [s.run.hull, s.of('guard').length]; }; check(blows({}).join() === '80,0' && blows({ guard: 1 }).join() === '90,1', 'as a guard she takes one blow, and only one');
+    s = quietGun(call({ ram: 1 })); s.run.phantom.cool = 99; const t = put(s, 'tentacle', 45, 0, 1e4); s.go(STEP, at(0, 0, { cast: 0 })); s.run.phantom.cool = 99; s.go(P.life + P.ram.time, at(0)); check(t.hp === 1e4 - P.ram.harm && s.of('ram').length === 1 && s.of('phantomGone').length === 1, `her last charge strikes for ${P.ram.harm}`);
+  }
+
+  console.log('\nLighthouse');
+  {
+    const [x, z] = place(1200, 60), isle = { ...CALM, islands: [{ id: 'light1', kind: 'light', along: 1200, across: 60, x, z, r: 10, ring: 40 }] }, visit = storm => { const s = sea(isle); s.run.storm = storm; s.go(RING.stay - .1, at(1200, 25)); const none = !s.of('light').length, was = s.run.storm; s.go(.2, at(1200, 25)); return [s.of('light')[0]?.amount, s.run.storm - was, none, s.of('light').length]; };
+    const [much, moved, none, once] = visit(1000); check(none && once === 1 && much === STORM.back && near(moved, -STORM.back, 2), `${RING.stay} s in its ring drive the storm back ${STORM.back} m, once`); const [little, back] = visit(-100); check(little > 25 && little < 45 && back > -45, 'but never past where it began');
+  }
+
+  console.log('\nPut aside and taken up again');
+  {
+    let same = 0, open = 0, held = 0, n = 0; for (let seed = 1; seed <= 12; seed++) for (const cut of [2000, 9000, 20000]) {
+      const o = { craft: seed % 2 ? 'cruiser' : 'yacht', planks: 2, bolts: 1, know: RARE, spells: ['whirl', 'phantom'] }, light = seed % 3 > 0, go = split => { let route = routeOf(seed, { light }), run = newRun(seed, route, o), rest = 0; const rnd = makeRnd(seed); Object.assign(run.up, { geyser: 1, ram: 1, guard: 1 });
+        for (let i = 0; i < 26000; i++) { if (split && i >= cut && !rest && (seed % 2 || run.phase === 'choosing')) { rest = i; if (run.phase === 'choosing') open++; if (run.whirls.length || run.phantom.left > 0) held++; run = JSON.parse(JSON.stringify(run)); route = routeOf(seed, { light }); } run.hull = Math.max(run.hull, 60); runStep(run, at(Math.min(run.t * V, L + 90), 8 * Math.sin(i / 300), { dodge: i % 700 ? 0 : 1, cast: i % 120 ? -1 : i / 120 % 2, pick: i % 90 ? null : i / 90 % 3 }), STEP, rnd, route); } return JSON.stringify(run); }; n++; if (go(false) === go(true)) same++;
+    }
+    check(same === n, `${n} voyages written out and read back go on exactly as if they had not been, ${open} of them with cards open and ${held} with a skill at work`); check(open > 3 && held > 1, 'and the check caught both');
+  }
   if (process.argv[2] === 'rules') { console.log(bad ? `\n${bad} checks failed` : '\nAll good'); process.exit(bad ? 1 : 0); }
 
   const voyage = await require('./player')(load), N0 = +process.argv[2] || 40, mid = a => a.sort((p, q) => p - q)[a.length >> 1], all = ['shards', 'yard', 'merchant', 'cursed'];
+  if (process.argv[2] === 'harbour') {
+    // the harbour: each thing against the same seeds without it. The numbers swing by several points with few voyages, so the limits are wide
+    const N1 = +process.argv[3] || 100, rate = P => { const r = Array.from({ length: N1 }, (_, s) => voyage(s + 1, { hands: 1, islands: [...all, 'light'], ...P })), won = r.filter(a => a.run.phase === 'won'); return { won: won.length / N1 * 100, shards: won.length ? mid(won.map(a => a.run.shards)) : 0 }; };
+    console.log(`\nThe harbour, every island, ${N1} voyages each`); const H = {}; for (const [name, P] of [['sailing ship', {}], ['cruiser', { craft: 'cruiser' }], ['all planks and bolts', { planks: 3, bolts: 2 }], ...[...SKILLS.slice(1), ...RARE].map(id => [`${id} held from the start`, { hold: id, know: RARE.includes(id) ? [id] : [] }]), ['both new skills known', { know: RARE }], ['slow ship, lighthouse passed by', { light: true, pace: 6.6, islands: all }], ['slow ship, lighthouse visited', { light: true, pace: 6.6 }]]) { const o = H[name] = rate(P); console.log(`  ${name}: won ${o.won.toFixed(0)}%, ${o.shards} shards brought home`); }
+    const base = H['sailing ship'].won, held = SKILLS.slice(1).map(id => H[`${id} held from the start`].won), slack = 100 / Math.sqrt(N1);
+    check(Math.abs(H.cruiser.won - base) <= 15 + slack, 'the cruiser is another ship, not a better one'); check(H['all planks and bolts'].won - base <= 15 + slack, 'everything permanent together adds little'); check(RARE.every(id => H[`${id} held from the start`].won >= Math.min(...held) - slack && H[`${id} held from the start`].won <= Math.max(...held) + slack), 'the new skills lie among the old ones'); check(H['slow ship, lighthouse visited'].won >= H['slow ship, lighthouse passed by'].won, 'a lighthouse helps a ship that has lost time');
+    console.log(bad ? `\n${bad} checks failed` : '\nAll good'); process.exit(bad ? 1 : 0);
+  }
   console.log(`\nAutomatic players, ${N0} voyages each at ${V} m/s`); const T = [];
   for (const [name, P] of [['straight ahead, no hands', {}], ['straight, dodge and skills', { hands: 1 }], ['shipyards', { hands: 1, islands: ['yard'] }], ['every island', { hands: 1, islands: all }], ['every island, quick hands', { hands: 1, islands: all, luck: .6 }]]) {
     const r = Array.from({ length: N0 }, (_, s) => voyage(s + 1, P)), won = r.filter(a => a.run.phase === 'won'), met = r.filter(a => a.run.met), lost = {}, cause = {}; for (const a of r) { for (const k in a.lost) lost[k] = (lost[k] || 0) + a.lost[k] / N0; if (a.run.cause) cause[a.run.cause] = (cause[a.run.cause] || 0) + 1; }

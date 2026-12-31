@@ -37,7 +37,7 @@ Long generated route, experience that unlocks skills, one of three cards a level
 
 **Goal: sinking leaves you with something, and the harbour gives you a next aim.**
 
-Shards, harbour, unlocks, saving, the motor ship as a second playable ship with its own dodge, first lines of the log.
+Shards, harbour, unlocks, saving, the motor ship as a second playable ship with its own dodge, first lines of the log. Built; to be confirmed by playing.
 
 ## M4. The look and sound
 

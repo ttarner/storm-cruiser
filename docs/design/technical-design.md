@@ -13,7 +13,7 @@ What exists, what the roguelite needs, and where it will hurt. Read from the cod
 - Quality levels from low to ultra that step down by themselves. Phones start on low.
 - Tools: `physics.js`, `shoot.js`, `sail.js`, `tickets.js`.
 
-There is no goal, enemy, combat, run state, or saved progress. Only settings are stored.
+The voyage is described in [voyage code](voyage-code.md), saved progress below.
 
 ## Rules that stay
 
@@ -55,13 +55,13 @@ run = { v: 2, seed, ship, t, along, storm, hull, xp, level, spells: [], up: {}, 
 
 ### 4. Saving
 
-`localStorage`, key `storm-cruiser-save`, inside `try`, with a version number: shards, unlocks, permanent upgrades, best results. Missing, old or damaged data gives a fresh start, never an error. The settings keys in use today begin with `open-ocean-`; leave them alone. **Proposed:** a voyage in progress is saved each time a choice is made, so closing the tab does not lose it.
+`localStorage`, key `storm-cruiser-save`, inside `try`, with a version number: shards, what was bought, the ship chosen, results and the last 200 lines of the log. Missing, old or damaged data gives a fresh start, never an error. The settings keys in use today begin with `open-ocean-`; leave them alone. A voyage in progress has its own key, `storm-cruiser-voyage`: written after each choice, when the page is hidden and when the player leaves, and taken away when the voyage ends. It holds the voyage object and the boat; the route comes back from its seed. A voyage whose `v` is not today's is dropped, so raise `v` in `game/run.js` when the object changes shape or the same seed would give another route. The rules are in `game/harbour.js`, tested by `tools/harbour.js`.
 
 ### 5. Code layout
 
 Only one ticket at a time can change `index.html`. The roguelite will add a lot of code.
 
-**Agreed:** new game rules go in plain ES modules under `game/` (`run.js`, `storm.js`, `enemies.js`, `spells.js`, `route.js`), loaded without a build step, and leave the sea and ships where they are. This lets rules be tested in Node directly and several agents work side by side. File names are Proposed. `sw.js` must also save these files for offline play.
+**Agreed:** new game rules go in plain ES modules under `game/` (`run.js`, `storm.js`, `enemies.js`, `spells.js`, `route.js`, `harbour.js`), loaded without a build step, and leave the sea and ships where they are. This lets rules be tested in Node directly and several agents work side by side. File names are Proposed. `sw.js` must also save these files for offline play.
 
 ## Performance targets (Proposed)
 
