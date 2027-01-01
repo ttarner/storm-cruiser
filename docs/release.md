@@ -14,7 +14,7 @@ Stores and phones want numbers that grow. Android gets the minutes since 2026 as
 
 ## A release
 
-Each push to `main` that changes the game or the apps starts `.github/workflows/release.yml`. It can also be started by hand, under Actions, Release, Run workflow. It builds the APK and the IPA, starts both in a simulator, and makes a [GitHub release](https://github.com/ttarner/storm-cruiser/releases) named after the version. If an app does not start, there is no release. Changes to documents and tools make none, so the website can be a few commits ahead of the newest one.
+Each push to `main` that changes the game or the apps starts `.github/workflows/release.yml`. It can also be started by hand, under Actions, Release, Run workflow. It builds the APK and the IPA, starts both in a simulator, and makes a [GitHub release](https://github.com/ttarner/storm-cruiser/releases) named after the version. If an app does not start, there is no release. The simulators have no graphics card that WebGPU accepts, and Safari fails on them too, so there the game only shows its title and says that it cannot draw. Whether the sea is drawn has to be seen on a phone. Changes to documents and tools make none, so the website can be a few commits ahead of the newest one.
 
 ## The apps
 
