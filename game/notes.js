@@ -1,4 +1,4 @@
-// Notes scratched into the brass: how the first voyage teaches itself. One at a time, only while the thing is in front of the ship, and each only until the player has done it once; then it is worn smooth.
+// Notes scratched into the wood: how the first voyage teaches itself. One at a time, only while the thing is in front of the ship, and each only until the player has done it once; then it is worn smooth.
 // Pure rules, no drawing. The words are NOTES in words.js, the reasons in docs/design/game-design.md.
 import { canHit, toKeel, GALLEON } from './enemies.js';
 import { inMark } from './sea.js';

@@ -47,8 +47,8 @@ const CSS = `
 #vs .top{position:absolute;left:calc(var(--g) + var(--sl));right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));display:grid;grid-template-columns:auto minmax(0,560px) auto;justify-content:space-between;gap:6px 10px;align-items:start}
 #vs .hull{position:relative;width:88px;height:88px;grid-row:1/3}
 #vs .ring{position:absolute;inset:0;width:100%;height:100%;fill:none;transform:rotate(-90deg)}#vs .ring .bed{stroke:#ecdfbf26}#vs .ring .arc{stroke:var(--bone);stroke-dasharray:100}
-#vs .hull .ring{transform:none}#vs .hull .ring .arc{transform:rotate(-90deg);transform-origin:50% 50%;stroke:var(--shard)}
-#vs .hull .side{fill:none;stroke:var(--bone);stroke-width:3;stroke-linejoin:bevel}#vs .hull .water{fill:#2f7f8c;transition:transform .3s}#vs .low .water{fill:#c93a1c}#vs .low .side{stroke:#ff8a6b}
+#vs .hull .ring{transform:none;-webkit-mask:url(game/hud/ring.webp) 0 0/100% 100%;mask:url(game/hud/ring.webp) 0 0/100% 100%}#vs .hull .ring .arc{transform:rotate(-90deg);transform-origin:50% 50%;stroke:var(--shard)}
+#vs .hull .cut{position:absolute;inset:0;width:100%;height:100%}#vs .hull .side{fill:none;stroke:var(--bone);stroke-width:3;stroke-linejoin:bevel}#vs .hull .water{fill:#2f7f8c;transition:transform .3s}#vs .low .water{fill:#c93a1c}#vs .low .side{stroke:#ff8a6b}
 #vs .hull .val{position:absolute;inset:0;margin:0;display:grid;place-content:center;justify-items:center;padding-top:10px}#vs .hull b{font:400 var(--t-m)/.9 var(--old);text-shadow:0 0 3px #0b1519,0 0 3px #0b1519,0 0 5px #0b1519}
 #vs .hull .warn{display:none;position:absolute;left:50%;top:9px;margin-left:-9px;width:18px;height:18px}#vs .low .warn{display:block;color:var(--bad)}
 #vs .line{position:relative;height:50px;width:100%}
@@ -57,35 +57,35 @@ const CSS = `
 #vs .track div{position:absolute;top:0;width:0}
 #vs .track svg{position:absolute;width:22px;height:22px;left:-11px;top:-23px;overflow:visible}
 #vs .track .ship svg{width:26px;height:26px;left:-13px;top:-26px}#vs .track .ship path{stroke:#0d191e;stroke-width:2;paint-order:stroke}
-#vs .track .ship::after{content:"";position:absolute;left:-5px;top:-3px;width:10px;height:10px;background:var(--bone);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#vs .near .front svg{visibility:hidden}
 #vs .track .front{color:var(--bad)}#vs.wet .front svg{visibility:hidden}#vs .track .front::after{content:"";position:absolute;left:0;top:-5px;border:7px solid transparent;border-left:8px solid var(--bad);border-right:0}
 #vs .track .goal svg{left:-7px;top:-22px;color:var(--brass)}
-#vs .foe{display:none;position:absolute;inset:-9px;padding:4px 14px;flex-direction:column;justify-content:center;gap:4px;font:400 var(--t-s)/22px var(--old)}#vs .foe .gauge{height:8px;background:#ecdfbf26;overflow:hidden}#vs .foe .gauge i{display:block;height:100%;background:var(--bad);transform-origin:0 0}#vs.boss .foe{display:flex}#vs.boss .track{display:none}
+#vs .foe{display:none;position:absolute;inset:-9px;padding:4px 14px;flex-direction:column;justify-content:center;gap:4px;font:400 var(--t-s)/22px var(--old)}#vs .foe .gauge{height:12px;margin-top:-2px;background:linear-gradient(#ecdfbf1f,#ecdfbf1f) 0 50%/100% 4px no-repeat;overflow:hidden}#vs .foe .gauge i{display:block;height:100%;background:#d8472c;-webkit-mask:url(game/hud/dry.webp) 0 0/100% 100%;mask:url(game/hud/dry.webp) 0 0/100% 100%}#vs.boss .foe{display:flex}#vs.boss .track{display:none}
 #vs .halt .pic{width:26px;height:26px;margin:auto}
 #vs .low3{grid-column:2/4;display:flex;gap:6px}#vs .low3>*{display:flex;gap:6px}#vs .dials{flex:3}#vs .grow{flex:1}
 #vs .low3 p{flex:1;margin:0;height:36px;border-width:6px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:var(--t-text);font-weight:700;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}#vs .low3 svg{width:19px;height:19px;flex:none}#vs .grow svg{color:var(--shard)}
 #vs .in{position:absolute;left:0;top:calc(100% + 12px);margin:0;display:none;gap:6px;align-items:center;padding:3px 12px 3px 8px;background:#a3270a;color:#fff;font-size:var(--t-note);font-weight:700;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%)}#vs .in svg{width:19px;height:19px}#vs.wet .in{display:flex}
 #vs .news{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:0 12px;font:400 var(--t-m)/1.2 var(--old);white-space:nowrap;opacity:0;z-index:-1;translate:0 -46px;transition:translate .22s ease-in,opacity .05s .2s}#vs .news.on{opacity:1;translate:0 0;transition:translate .28s cubic-bezier(.2,.8,.3,1),opacity .05s}
 
-/* words scratched with a nail into a strip of the brass, by nobody named. It slides out from behind the thing it concerns; once that is done the scratches wear away */
-#vs .nail{position:absolute;margin:0;max-width:min(258px,calc(100vw - 32px));padding:5px 13px 6px;display:flex;align-items:center;gap:7px;color:#fff0c4;font:italic 700 var(--t-note)/1.15 var(--plain);text-shadow:-1px -1px 0 #1d1106,.5px .5px 0 #1d1106;text-wrap:balance;background:linear-gradient(68deg,transparent 49%,#e9cd8a5c 49.6% 50.2%,transparent 51%) 24px 0/34px 100% no-repeat,linear-gradient(-57deg,transparent 49%,#1d110673 49.6% 50.4%,transparent 51%) 62% 0/42px 100% no-repeat,linear-gradient(81deg,transparent 48%,#e9cd8a47 49.4% 50.4%,transparent 52%) 88% 0/22px 100% no-repeat,radial-gradient(60% 130% at 24% 0,#7d5c2b,#7d5c2b00),radial-gradient(50% 120% at 82% 100%,#74552700 0,#745527),linear-gradient(172deg,#745527,#5c431e);box-shadow:inset 0 0 0 1px #2a1b0a,inset 0 2px 0 #c79c5080;z-index:-1;clip-path:polygon(0 0,100% 0,100% 70%,calc(100% - 7px) 100%,0 100%);translate:0 0;transition:translate .24s cubic-bezier(.2,.8,.3,1),opacity .1s}
-#vs .nail svg{flex:none;width:24px;height:24px}#vs .nail svg:has([d=""]){display:none}#vs .nail>*{transition:opacity .5s}#vs .nail.worn>*{opacity:0}#vs .nail.hung{padding-top:11px}#vs .nail.in{opacity:0;translate:var(--from,0 -30px)}
+/* words scratched with a nail into a strip of wood, by nobody named. It slides out from behind the thing it concerns; once that is done the scratches wear away */
+#vs .nail{position:absolute;margin:0;max-width:min(272px,calc(100vw - 32px));padding:1px 0 1px 5px;display:flex;align-items:center;gap:7px;color:#f6e9c8;font:italic 700 var(--t-note)/1.15 var(--plain);text-shadow:-1px -1px 0 #150d06,1px 1px 0 #150d06,0 0 3px #150d06;text-wrap:balance;border:solid transparent;border-width:5px 18px 6px 9px;border-image:url(game/hud/strip.webp) 18 54 18 36/6px 18px 6px 12px round;background:url(game/hud/bare.webp) 30px 9px/192px 64px padding-box;filter:drop-shadow(0 3px 3px #0009);z-index:-1;translate:0 0;transition:translate .24s cubic-bezier(.2,.8,.3,1),opacity .1s}
+#vs .nail svg{flex:none;width:24px;height:24px}#vs .nail svg:has([d=""]){display:none}#vs .nail>*{transition:opacity .5s}#vs .nail.worn>:not(i){opacity:0}#vs .nail.hung{padding-top:7px}#vs .nail i{position:absolute;left:var(--cx);top:calc(100% + 1px);width:6px;height:var(--cl);background:url(game/hud/cord.webp) 0 0/6px 24px}#vs .nail:not(.tied) i{display:none}#vs .nail.in{opacity:0;translate:var(--from,0 -30px)}
 /* skills and dodge */
 #vs .pad{position:absolute;right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb) + var(--gap));width:162px;height:162px}
 #vs .pad button{position:absolute;width:70px;height:70px;padding:0;touch-action:none;color:#d6dcd0}
 #vs .pad .s0{right:92px;bottom:0}#vs .pad .s1{right:0;bottom:92px}#vs .pad .d{right:0;bottom:0;width:80px;height:80px}
 #vs .pad .disc{position:relative;display:block;width:100%;height:100%;border-radius:50%}
 /* a skill that recharges stays down in its rim, and comes up when it is ready: its four points turn and lock */
-#vs .pad button:not(.ready,.none){transform:translateY(4px);box-shadow:0 0 0 1px #150d06,inset 0 1.500px 0 1.500px #0a0603,inset 0 8px 10px #000d,0 1px 0 #4b3416,0 1px 0 1px #150d06,0 3px 4px #000a}#vs .pad .none{box-shadow:inset 0 1.500px 0 1.500px #0a0603,inset 0 7px 9px #000c}
+#vs .pad button:not(.ready,.none){transform:translateY(4px);box-shadow:0 1px 0 -1px #33271b,0 2px 0 0 #120c07,0 3px 4px #000a}#vs .pad .none{box-shadow:none;background-image:url(game/hud/rim.webp)!important}
 #vs .pad .ready .pips{transform-origin:32px 32px;animation:vs-lock .3s cubic-bezier(.3,1.2,.5,1)}@keyframes vs-lock{from{transform:rotate(-45deg);opacity:.2}}
-#vs .pad .dial{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5}
+#vs .pad .dial{position:absolute;inset:5%;width:90%;height:90%;fill:none;stroke-width:5}
 #vs .pad .dial .bed{stroke:#ffffff24;stroke-dasharray:3 5}#vs .pad .dial .arc{stroke:#cfe0e2;stroke-dasharray:100}
-#vs .pad .dial .pips{stroke:none;fill:var(--magic);display:none}
+#vs .pad .dial .pips{stroke:none;fill:#8ce6ba;display:none}
 #vs .pad .pic{position:absolute;left:31%;top:14%;width:38%;height:38%;opacity:.7}
 #vs .pad b{position:absolute;left:0;right:0;bottom:13%;font:400 var(--t-m)/1 var(--old)}
-#vs .pad .ready{color:var(--magic);background:radial-gradient(60% 34% at 42% 13%,#d9ffee52,transparent),radial-gradient(circle at 50% 78%,#1f7d5b,#0c3329 60%,#061a17) padding-box,var(--rim) border-box}#vs .pad .ready .pic{left:21%;top:21%;width:58%;height:58%;opacity:1;filter:drop-shadow(0 0 5px #5cf2a59c)}
-#vs .pad .ready .arc{stroke:var(--magic)}#vs .pad .ready .pips{display:block}
-#vs .pad .none{opacity:.72}#vs .pad .none .disc{outline:2px dashed #ecdfbf5c;outline-offset:-9px}#vs .pad .none .dial,#vs .pad .none .pic,#vs .pad .none b{display:none}#vs .pad .none{background:#0b1519b3 padding-box,var(--rim) border-box}
+#vs .pad .ready{color:#8ce6ba;background-image:url(game/hud/ready.webp)}#vs .pad .ready .pic{left:21%;top:21%;width:58%;height:58%;opacity:1}
+#vs .pad .ready .arc{stroke:#4fa97f;stroke-width:3}#vs .pad .ready .pips{display:block}
+#vs .pad .none kbd,#vs .pad .none .dial,#vs .pad .none .pic,#vs .pad .none b{display:none}
 #vs .pad kbd{position:absolute;left:-10px;top:-8px;height:24px;min-width:24px;padding:0 5px;margin:0;font-size:var(--t-note);background:var(--brass);color:#1d120a;border:0;display:none}#vs .pad .d kbd{left:50%;top:auto;bottom:-12px;transform:translateX(-50%)}
 #vs .opt kbd{display:none}
 @media(hover:hover) and (pointer:fine){#vs .pad kbd,#vs .opt kbd{display:inline-grid}}
@@ -95,7 +95,7 @@ const CSS = `
 @media(min-width:641px){#vs .low3{grid-column:2}}
 #vs .mark{position:absolute;left:-31px;top:-31px;width:62px;height:62px;border-width:3px;display:grid;place-content:center;justify-items:center;font-size:var(--t-note);line-height:15px;font-weight:700;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 #vs .mark{transition:opacity .2s}#vs .mark.faint{opacity:.35}#vs .mark .pic{width:26px;height:26px}
-#vs .mark i{position:absolute;inset:-3px}#vs .mark i::after{content:"";position:absolute;left:calc(100% + 1px);top:50%;margin-top:-10px;width:13px;height:20px;background:#e6c988;clip-path:polygon(0 0,100% 50%,0 100%,30% 50%)}
+#vs .mark i{position:absolute;inset:-3px}#vs .mark i::after{content:"";position:absolute;left:calc(100% + 1px);top:50%;margin-top:-10px;width:13px;height:20px;background:#c9b78f;clip-path:polygon(0 0,100% 50%,0 100%,30% 50%)}
 
 /* pages: three torn ones to choose from, one for the end of a voyage */
 #vs .left{animation:vs-left .18s ease-in both}@keyframes vs-left{to{background:#03090d00}}#vs .left .lean{animation:vs-off .18s ease-in both;transform-origin:0 50%}@keyframes vs-off{to{transform:perspective(1300px) rotateY(-82deg);opacity:.5}}
@@ -159,8 +159,8 @@ export function createScreen(ui, hooks) {
 
   // top: hull, the line, pause
   const ring = (into, r, w) => { const g = sv('svg', { viewBox: '0 0 64 64', class: 'ring', 'aria-hidden': 'true' }, into); sv('circle', { class: 'bed', cx: 32, cy: 32, r, 'stroke-width': w }, g); return sv('circle', { class: 'arc', cx: 32, cy: 32, r, 'stroke-width': w, pathLength: 100 }, g); };
-  const top = el('div', 'top', root), hull = el('div', 'hull coin', top), xpBar = ring(hull, 29, 3), row = el('p', 'val', hull);
-  const cut = xpBar.parentNode; { const c = sv('clipPath', { id: 'vs-hull' }, cut), d = 'M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24z'; sv('path', { d }, c); } const wetIn = sv('g', { 'clip-path': 'url(#vs-hull)' }, cut), water = sv('rect', { class: 'water', x: 8, y: 52, width: 48, height: 30 }, wetIn); sv('path', { class: 'side', d: 'M9 23H55M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24' }, cut);
+  const top = el('div', 'top', root), hull = el('div', 'hull coin', top), xpBar = ring(hull, 27, 5), row = el('p', 'val', hull);
+  const cut = sv('svg', { viewBox: '0 0 64 64', class: 'cut', 'aria-hidden': 'true' }, hull); { const c = sv('clipPath', { id: 'vs-hull' }, cut), d = 'M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24z'; sv('path', { d }, c); } const wetIn = sv('g', { 'clip-path': 'url(#vs-hull)' }, cut), water = sv('rect', { class: 'water', x: 8, y: 52, width: 48, height: 30 }, wetIn); sv('path', { class: 'side', d: 'M9 23H55M13 24C14 40 22 50 32 51.500 42 50 50 40 51 24' }, cut);
   pic(ICON.warn, hull).parentNode.classList.add('warn'); const hullNum = el('b', '', row); hull.setAttribute('role', 'img');
   const wetSign = el('p', 'in', hull); pic(ICON.storm, wetSign); el('span', '', wetSign, tr('In the storm'));
   const line = el('div', 'line plate', top), track = el('div', 'track', line); line.setAttribute('role', 'img');
@@ -176,8 +176,8 @@ export function createScreen(ui, hooks) {
   function hangNews() { const y = root.getBoundingClientRect().top, a = top.getBoundingClientRect().bottom - y; news.style.top = Math.round(Math.max(a, nail.classList.contains('hung') && !nail.classList.contains('in') ? nail.offsetTop + nail.offsetHeight : 0) + 10) + 'px'; fresh = true; }
   function tell(text) { news.textContent = text; hangNews(); news.classList.add('on'); clearTimeout(newsAt); newsAt = setTimeout(() => { news.classList.remove('on'); fresh = true; }, 2200); }
 
-  // a note scratched into the brass: under the instruments, over the helm or over the skills, wherever the thing it is about stands
-  const nail = el('p', 'nail in', root), sign = pic('', nail), scratch = el('span', '', nail); nail.setAttribute('role', 'status'); let noted = '', noteAt = 0; const thumb = matchMedia('(pointer:coarse)');
+  // a note scratched into the wood: under the instruments, over the helm or over the skills, wherever the thing it is about stands
+  const nail = el('p', 'nail in', root), sign = pic('', nail), scratch = el('span', '', nail); el('i', '', nail); nail.setAttribute('role', 'status'); let noted = '', noteAt = 0, tie = ''; const thumb = matchMedia('(pointer:coarse)');
   function scratchIn(id) {
     if (id === noted) return; const was = noted; noted = id; clearTimeout(noteAt);
     if (was) { nail.classList.add('worn'); noteAt = setTimeout(() => { nail.classList.add('in'); noteAt = setTimeout(() => { scratch.textContent = ''; fresh = true; if (noted) lay(noted); }, 260); }, 420); } else lay(id);
@@ -188,6 +188,8 @@ export function createScreen(ui, hooks) {
     if (box && R.height < 480) { st.bottom = Math.round(R.bottom - box.bottom + 14) + 'px'; if (box.left < R.width / 2) st.left = Math.round(box.right - R.left + under) + 'px'; else st.right = Math.round(R.right - box.left + under) + 'px'; }      // on a low screen beside it, where no arrow comes
     else if (box) { const near = box.left + box.width / 2 < R.left + R.width / 2, o = stick === box ? pad.getBoundingClientRect() : null; st.bottom = Math.round(R.bottom - box.top + (stick === box ? 4 : under)) + 'px'; st[near ? 'left' : 'right'] = '14px'; if (o && o.top < box.top - 10) st.maxWidth = Math.round((near ? o.left : R.width - o.right) - 24) + 'px'; }
     else { const line = top.querySelector('.track').parentNode.getBoundingClientRect(); st.top = Math.round(top.getBoundingClientRect().bottom - R.top - 5) + 'px'; st.left = Math.round(line.left - R.left + (at === 'hull' ? 0 : 6)) + 'px'; st.setProperty('--from', '0 -34px'); }
+    // where the plank cannot lie against its button it hangs on a line from it, which passes between the others: see measure
+    tie = own && R.height >= 480 && own.top - box.top > 3 ? at : ''; nail.classList.toggle('tied', !!tie);
     fresh = true;
     nail.classList.remove('worn'); nail.getBoundingClientRect(); nail.classList.remove('in'); if (news.classList.contains('on')) hangNews();
   }
@@ -214,6 +216,7 @@ export function createScreen(ui, hooks) {
   const NONE = [], marks = [], area = { l: 0, r: 0, t: 0, b: 0, helmL: 0, helmR: 0, helmTop: 0, padL: 0, padR: 0, padTop: 0 };         // b is lower between the helm and the buttons than above them
   function mark() { const e = el('div', 'mark coin', root), m = { e, tip: el('i', '', e), icon: pic('', e), num: el('span', '', e), id: '', x: -1, y: -1, a: -1, metres: -1, on: false, over: false }; e.setAttribute('role', 'img'); e.hidden = true; root.insertBefore(e, pad); marks.push(m); return m; }
   function measure() {
+    if (tie) { const k = tie === 'skill0', o = pad.querySelector(k ? '.s0' : '.d').getBoundingClientRect(), w = root.getBoundingClientRect(), x = k ? o.left + o.width / 2 : o.left < w.left + w.width / 2 ? o.right - 6 : o.left + 6; nail.style.setProperty('--cx', Math.round(x - w.left - nail.offsetLeft - 12) + 'px'); nail.style.setProperty('--cl', Math.round((k ? o.top + 4 : o.top + o.height / 2) - w.top - nail.offsetTop - nail.offsetHeight + 6) + 'px'); }
     fresh = false; const w = root.getBoundingClientRect(), t = top.getBoundingClientRect(), p = pad.getBoundingClientRect(), h = document.getElementById('stick')?.getBoundingClientRect();
     area.l = w.left + 50; area.r = w.right - 50; area.b = w.bottom - 60; area.t = Math.max(t.bottom, t.top + 80) + 44;
     hang.length = 0; for (const e of [wetSign, nail]) if (e.offsetHeight && (e === wetSign || noted && nail.style.top)) { const own = e === nail, x = w.left + e.offsetLeft + (own ? 0 : hull.offsetLeft + top.offsetLeft), y = w.top + e.offsetTop + (own ? 0 : hull.offsetTop + top.offsetTop + 5); hang.push({ l: x - 37, r: x + e.offsetWidth + 42, t: y + e.offsetHeight + 37 }); }
@@ -350,10 +353,10 @@ export function createScreen(ui, hooks) {
       const xp = Math.round(run.xp / levelNeed(run.level) * 100), b = run.boss ? Math.round(Math.max(0, run.boss.hp) / run.boss.most * 200) : -1;
       if (run.level !== nLv) { nLv = run.level; hull.ariaLabel = tr('Hull {0}, level {1}', h, nLv); } if (xp !== nXp) { nXp = xp; xpBar.style.strokeDashoffset = 100 - xp; }
       if (run.shards !== nSh) { if (run.shards > nSh && nSh >= 0 && !calm.matches) sh.firstChild.animate({ translate: ['0 -9px', '0 1px', '0 0'] }, { duration: 220, easing: 'ease-in' }); nSh = run.shards; shNum.textContent = nSh; sh.ariaLabel = many(nSh, '{0} shard', '{0} shards'); }
-      if (!!run.boss !== isBoss) { isBoss = !!run.boss; root.classList.toggle('boss', isBoss); if (isBoss) foeName.textContent = BOSS[run.boss.kind || 'ghost'][0]; } if (b >= 0 && b !== nFoe) { nFoe = b; foeBar.style.transform = `scaleX(${b / 200})`; line.ariaLabel = tr('{0}, {1}% left', BOSS[run.boss.kind || 'ghost'][0], Math.round(b / 2)); nSay = -1; }
+      if (!!run.boss !== isBoss) { isBoss = !!run.boss; root.classList.toggle('boss', isBoss); if (isBoss) foeName.textContent = BOSS[run.boss.kind || 'ghost'][0]; } if (b >= 0 && b !== nFoe) { nFoe = b; foeBar.style.transform = `translateX(${b / 2 - 100}%)`; line.ariaLabel = tr('{0}, {1}% left', BOSS[run.boss.kind || 'ghost'][0], Math.round(b / 2)); nSay = -1; }
       const at = Math.round(Math.min(1, Math.max(0, run.along / ROUTE.length)) * 1000), st = Math.round(Math.min(1, Math.max(0, run.storm / ROUTE.length)) * 1000);
       if (at !== nShip) { nShip = at; ship.style.left = at / 10 + '%'; }
-      if (st !== nStorm) { nStorm = st; front.style.left = st / 10 + '%'; foul.style.width = `calc(${st / 10}% + 10px)`; }
+      line.classList.toggle('near', (at - st) / 1000 * track.offsetWidth < 26); if (st !== nStorm) { nStorm = st; front.style.left = st / 10 + '%'; foul.style.width = `calc(${st / 10}% + 10px)`; }
       const say = Math.floor(at / 100) * 11 + Math.floor(st / 100); if (say !== nSay && !run.boss) { nSay = say; line.ariaLabel = tr('Way to the goal: ship {0}%, storm {1}%', Math.floor(at / 100) * 10, Math.floor(st / 100) * 10); }
 
       if (read) {

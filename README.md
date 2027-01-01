@@ -35,7 +35,7 @@ Settings, Comfort has larger text, the helm on the right, less motion, softer fl
 
 ## The look
 
-A dark fantasy oil painting: blue-black seas, brooding clouds and brush strokes. The interface is a cursed ship's log, with torn pages for menus and brass instruments at sea. Its letters and icons are the game's own, drawn by `tools/letters.py`.
+A dark fantasy oil painting: blue-black seas, brooding clouds and brush strokes. The interface is a cursed ship's log, with torn pages for menus and instruments of worn timber and rope at sea. Its letters and icons are the game's own, drawn by `tools/letters.py`.
 
 ## Sailing
 

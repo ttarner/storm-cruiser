@@ -4,7 +4,7 @@ Every sound is made in code, from what is on board and what is under it: wood, r
 
 ## The idea
 
-- **Ours** is glass and water. **Theirs** is wood, iron and breath. The interface is paper and a pen on the pages, brass at the helm. Nothing chimes like an app.
+- **Ours** is glass and water. **Theirs** is wood, iron and breath. The interface is paper and a pen on the pages, wood and rope at the helm. Nothing chimes like an app.
 - **Somebody is counting.** Four strokes and a fifth across them: the drum in the storm, the oars of the longboats, the ports of a galleon before it fires, the teeth of a rammer's iron bow, the fins of a pack, what the storm's face says, the mallet at a shipyard, the beat of the music.
 - **You sit on an old ship.** Waves come one by one and pass from side to side, timber creaks when she really rolls, each boat has a voice of her own.
 - Every signal is also visible. The game can be played without sound.

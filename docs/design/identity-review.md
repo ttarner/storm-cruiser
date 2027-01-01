@@ -6,7 +6,7 @@ This applies to all work, old and new: screens, icons, controls, effects, models
 
 ## The concept in one breath
 
-**A cursed ship's log, kept in one hand, on a sea that takes ships.** When the game waits you hold a page of it. When you sail you read brass instruments in the dark. Nobody is aboard, and somebody still writes.
+**A cursed ship's log, kept in one hand, on a sea that takes ships.** When the game waits you hold a page of it. When you sail your hands are on worn timber and rope. Nobody is aboard, and somebody still writes.
 
 Everything visible answers one question: *what is this thing, on this ship?*
 
@@ -39,7 +39,7 @@ A list to start from, not to stop at. New ones are added when a review finds the
 
 **Movement:** everything fades in and rises a little; everything pulses; things that grow under the pointer.
 
-**Flatness and false depth:** one flat dark shape as every main button; depth made only by a soft shadow; bevels lit from different sides; raised things that cannot be pressed; a wooden sign with a nail in each corner; a column of wooden buttons; every line of a list on its own floating slip; wood grain stretched to fit.
+**Flatness and false depth:** one flat dark shape as every main button; depth made only by a soft shadow; bevels lit from different sides; a dashed outline for an empty slot; raised things that cannot be pressed; a wooden sign with a nail in each corner; a column of wooden buttons; every line of a list on its own floating slip; wood grain stretched to fit.
 
 **Movement without a cause:** a page that floats on a sine wave; tilt that follows the pointer; a light sweeping over a button; digits that roll like a counter; a title written anew at every visit; a bounce at the end of a press; the same turn for a small answer and a great loss.
 
@@ -108,9 +108,9 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Way out | The fork drawn on the chart, seen close: one inked line down from the quay to each route, crosses where ships were lost | Milestone 5 | ours |
 | Last page that opens routes | Her real track, and two faint lines running on from the flag | Milestone 5 | ours |
 | Settings | A page of the log | Sweep 2 | ours |
-| Instruments in a voyage | Brass at the helm; the hull in section takes in water | Sweep 2 | ours |
-| Helm, skills, dodge | A ship's wheel with a king spoke, and brass buttons | Sweep 2 | ours |
-| Free sailing | The same brass, and a chart | Sweep 1 | ours |
+| Instruments in a voyage | Tarred boards in split timber; the hull in section takes in water | The user, after playing: too shiny, apart from the game | six findings, all changed; the owner looks last |
+| Helm, skills, dodge | A mended wooden wheel with a bound king spoke and a monkey's fist under the thumb; rope round whatever can be pressed, a bare hole where a skill is missing | the same | six findings, all changed; the owner looks last |
+| Free sailing | The same timber and rope, and a chart lashed to its board | the same | six findings, all changed; the owner looks last |
 | Curtain while a route rises | The log turned to a new page, one stroke for each voyage | Sweep 1 | ours |
 | Icons and letters | One broad pen | Sweep 2 | ours |
 | Type | Storm Log for names, Alegreya Sans for sentences, seven sizes | Sweep 1 | ours |
@@ -125,7 +125,7 @@ Each thing the player meets, what it is in this world, and its last look review.
 | Everything heard | Wood, iron and breath are theirs, glass and water ours, paper and pen the log's; four strokes and a fifth | #64 | made to this; to be judged by ear |
 | Boards and tallies | Name boards of lost ships holding the leaf down; prices on tally sticks, one notch for every five shards | Milestone 6 | ours |
 | Movement | The sea leans the page, the lamp swings, a hand writes and turns; after a sinking one stroke more is cut into the wet board | Milestone 6 | ours, the live lamp and lean not seen by the reviewer |
-| Notes in the brass | Words scratched beside the thing they concern | Milestone 6 | ours |
+| Notes in the wood | Words scratched beside the thing they concern | Milestone 6 | ours |
 | Settings, what can be set | Tongues cut from the leaf, pegs in holes, lifted ends of the leaf | Milestone 6 | ours |
 | Credits | The muster roll at the back of the log | Milestone 6 | ours |
 | Store page | The notice of a missing ship | Milestone 6 | ours, pictures still to be taken |

@@ -15,8 +15,8 @@ The interface used to be flat ink that appeared and vanished. A log on a ship's 
 | **Sliders** | A brass knob in a groove | |
 | **Pages of the settings** | Tongues cut from the top of the leaf. The open one lies flat, the others stand up a little | `#tabs` |
 | **Pages** | The top leaf of a bound stack | Leaves showing below and at the right edge, a shadow in the gutter |
-| **Buttons at sea** | Cast brass with a thick rim, a glass in it | A skill that is not ready stays down in its rim |
-| **Plates and arrows at sea** | A reading behind glass in a brass frame | Sunk, never raised: they cannot be pressed |
+| **Buttons at sea** | A wooden block with a rope strop round it | Rope means: a hand goes here. A skill that is not ready stays down in its rim |
+| **Plates and arrows at sea** | A reading on a tarred board, or in a bare wooden rim | No rope. Sunk, never raised: they cannot be pressed |
 
 **One rule for the thumb:** what stands up can be pressed, what lies flat or is sunk cannot. A pressed thing goes down by its own thickness and loses its shadow. It never grows, glows or changes colour instead.
 
@@ -36,9 +36,9 @@ Only three things may move something. If none of them did it, it stays still.
 
 At sea an instrument moves **only because something happened**: struck, repaired, a level, a skill that is ready again. Nothing there moves by itself, because the eye takes every movement for danger.
 
-## Notes in the brass
+## Notes in the wood
 
-What the first voyage teaches is scratched into the brass beside the thing it is about: a few words, by nobody named, when the moment comes. The plate bears the sign of its thing and is tucked under it, or keeps clear of anything else. Once it is done the scratch is worn smooth. All of them can be read again on the last leaf of the log. `game/notes.js` knows when, `game/words.js` what.
+What the first voyage teaches is scratched into the wood beside the thing it is about: a few words, by nobody named, when the moment comes. The strip bears the sign of its thing and is tucked under it, or keeps clear of anything else. Once it is done the scratch is worn smooth. All of them can be read again on the last leaf of the log. `game/notes.js` knows when, `game/words.js` what.
 
 ## Limits
 

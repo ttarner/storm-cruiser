@@ -16,7 +16,7 @@ The game has one style, Painted, turned to dark fantasy: blue-black seas, broodi
 | --- | --- | --- |
 | Paper | `#DFCDA4` | Menu and panel backgrounds |
 | Ink | `#2A1E17` | Text and drawings |
-| Tarnished brass | `#9A7B3F` | Frames, buttons, edges |
+| Tarnished brass | `#9A7B3F` | Small fittings and marks, never a shine |
 | Deep sea | `#0F2A33` | Behind panels |
 | Ghost green | `#5CF2A5` | **Only** the player's magic, and spells that are ready |
 | Ember red | `#FF5A36` | **Only** enemy shots and danger |
@@ -41,9 +41,9 @@ A broad pen, cut straight at both ends as if with a knife. The letters, the icon
 | Material | Where | Made of |
 | --- | --- | --- |
 | **Pages** (`.page`) | When the game waits: menus, settings, choices, the end of a voyage | A leaf of a bound log: torn on the left with its stitch holes, cut straight on the other sides, a margin line, ink. The main choice is the name board of a lost ship, lying on the leaf; see [weight-and-movement](weight-and-movement.md) |
-| **Instruments** (`.plate`, `.coin`) | At sea, in both modes | A dark ground with a thin brass rim: plates for readings, round ones for buttons |
+| **Instruments** (`.plate`, `.coin`) | At sea, in both modes | Pieces of the ship, painted like the sea: split timber round a tarred board for readings, a turned wooden rim for round ones. What the hand takes hold of is bound with rope |
 
-The helm is a brass ship's wheel that turns with the thumb. A page never covers a fight, and an instrument never appears on a page.
+The helm is a wooden ship's wheel that turns with the thumb: a rim of eight pieces, lashed where it once split, and a king spoke bound so that a hand finds it in the dark. The thumb drags a monkey's fist, the knot sailors tie round a weight. `node tools/hud.js` paints all of it into `game/hud/` with the same brush that goes over the sea. Nothing at sea shines: no gradients, no highlights, no glow. A page never covers a fight, and an instrument never appears on a page.
 
 One motif runs through everything: **somebody is counting** (Agreed). Who counts, and what for, is Open. Strokes in fives stand on the damned sails, in the rings round the islands, on the page while a route rises and on the app's icon.
 
@@ -71,7 +71,7 @@ Plain words, one short sentence per choice. Say what changes: "The wave leaves c
 
 ## During a voyage
 
-Parchment stays out of the fight. Small icons with brass rims on a dark ground, nothing else. The sea belongs to the player.
+Parchment stays out of the fight. Small icons on dark wood, nothing else. The sea belongs to the player.
 
 | Place | Element |
 | --- | --- |

@@ -156,7 +156,7 @@ The storm cannot be fought before the last route. Until then it can only be outr
 
 ## Learning by sailing (Proposed)
 
-There is no tutorial. Short words are scratched with a nail into the brass beside the thing they concern, by nobody named. They show only while that thing is in front of the ship, and once it has been done the scratch is worn smooth. Rules: `game/notes.js`. Words: `NOTES` in `game/words.js`, at most 40 letters in English and 48 elsewhere, and each must stand alone.
+There is no tutorial. Short words are scratched with a nail into the wood beside the thing they concern, by nobody named. They show only while that thing is in front of the ship, and once it has been done the scratch is worn smooth. Rules: `game/notes.js`. Words: `NOTES` in `game/words.js`, at most 40 letters in English and 48 elsewhere, and each must stand alone.
 
 | Note | When | Learned by |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 const fs = require('fs'), http = require('http'), path = require('path');
 const ROOT = path.join(__dirname, '..'), THREE = path.join(__dirname, 'node_modules/three'), OUT = path.join(__dirname, 'out', process.env.TONGUE || '');
 const page = process.env.PAGE || path.join(ROOT, 'index.html');            // PAGE=/path/to/copy.html tests an experiment without touching index.html
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const serve = (q, r) => {
   let f; try { f = decodeURIComponent(q.url.split('?')[0]); } catch { f = '/..'; }
   f = f === '/' || f === '/index.html' ? page : path.join(ROOT, f);
