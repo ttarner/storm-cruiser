@@ -54,6 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: apk, path: app/out/, if-no-files-found: error }
       - name: Start it in an emulator
+        timeout-minutes: 20
         run: bash try-android.sh out/*.apk
       - uses: actions/upload-artifact@v7
         if: always()
@@ -81,6 +82,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: ipa, path: app/out/, if-no-files-found: error }
       - name: Start it in a simulator
+        timeout-minutes: 20
         run: bash try-ios.sh
       - uses: actions/upload-artifact@v7
         if: always()
