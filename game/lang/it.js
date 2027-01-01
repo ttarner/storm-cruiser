@@ -494,7 +494,7 @@ export default {
   'Space to dodge: the blow goes past': 'Premi Spazio per schivare il colpo',
   'Tap dodge, and the blow goes past': 'Tocca la schivata per evitare il colpo',
   'Stay in the ring for two seconds': 'Resta nell\'anello per due secondi',
-  'Ships sunk fill the rim: then a level': 'Affonda navi per riempire il bordo e salire',
+  'Ships sunk fill the rim: then a level': 'Affonda navi: riempi il bordo, sali di livello',
   'If the ship sinks, the shards go too': 'Se affondi, perdi anche i frammenti',
   'Keep ahead of the storm: it eats hull': 'Resta davanti alla tempesta: rovina lo scafo',
   'Aground: turn to open water': 'Sei in secca: torna verso il largo',

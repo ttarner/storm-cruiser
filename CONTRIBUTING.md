@@ -70,6 +70,7 @@ These open the page and need `npm ci --prefix tools` and Playwright with Chromiu
 | Screens | `node tools/screen.js`, `node tools/port.js`, `node tools/menu.js flow` |
 | The pages in Safari's engine, on Linux | `node tools/safari.js` |
 | Sound | `node tools/sound.js`, `node tools/hear.js free after dead`, `node tools/hear.js held switch` |
+| The canvas while the resolution changes | `node tools/grain.js` |
 | The look | `node tools/shoot.js '{"name":"gale","weather":"Gale","boat":"yacht"}'`, then look at `tools/out/gale.png` |
 
 They draw in software, so test speed on a real phone. The first lines of each tool say what else it can do.

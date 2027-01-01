@@ -79,6 +79,14 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log((ok ? 'ok
         run.inStorm = false; screenUi.note(''); held = false; return { least, cut, who };
       }, [wet, note]); if (o.least < near.least) Object.assign(near, { least: o.least, who: o.who }); near.cut += o.cut; }
       check(near.least >= 4 && !near.cut, `${name}: island arrows all the way round keep ${near.least.toFixed(0)} px clear (${near.who}), ${near.cut} cut off`);
+      const words = await p.evaluate(async () => {                  // the news, a note under the instruments and an arrow, whichever comes first: seen on a phone lying on one another
+        const out = [], nap = ms => new Promise(r => setTimeout(r, ms)), box = s => document.querySelector(s).getBoundingClientRect(), over = (a, b) => a.width && b.width && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0; run.phase = 'sailing'; points[0].x = innerWidth / 2 + 40; points[0].y = -3000; points[1].on = true;
+        for (const first of ['news', 'note', 'alone']) {
+          if (first === 'note') { screenUi.note('storm'); await nap(400); } screenUi.event({ type: 'loot', kind: 'crate', amount: 8 }); if (first === 'news') { await nap(300); screenUi.note('storm'); } await nap(700);
+          const n = box('#vs .news'), g = box('#vs .nail'), m = box('#vs .mark'), t = box('#vs .low3'), on = document.querySelector('#vs .news').classList.contains('on'); if (!on) out.push('no news'); if (first !== 'alone' && over(n, g)) out.push(first + ': note on news'); if (over(n, m)) out.push(first + ': arrow on news'); if (first !== 'alone') { const r = document.createRange(); r.selectNodeContents(document.querySelector('#vs .nail span')); if (over(r.getBoundingClientRect(), t) || r.getBoundingClientRect().top < t.bottom + 2) out.push('instruments on the note'); }
+          screenUi.note(''); await nap(2400);
+        } points[1].on = false; return out;
+      }); check(!words.length, `${name}: news, notes and arrows keep off one another ${words}`);
       const ships = await p.evaluate(() => {
         held = true; run.phase = 'sailing'; let bare = 0, faint = 0, n = 0; const W = innerWidth, H = innerHeight; points.ships = [{ x: 0, y: 0, r: 45 }, { x: W / 2, y: H / 2, r: 30 }];
         for (let a = 0; a < 360; a += 5) for (const [u, v] of [[.08, .4], [.08, .6], [.92, .45], [.5, .3], [.3, .7]]) {

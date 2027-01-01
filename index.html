@@ -1411,7 +1411,7 @@ async function main() {
   if (!navigator.gpu) fail('This game needs WebGPU, which this browser does not offer. Open it in a current version of Chrome, Edge or Safari.');
   if (!adapter) fail('WebGPU is present but found no usable graphics card. Turn on hardware acceleration in the browser settings, then reload.');
   const T = await import('three/webgpu');
-  const tsl = await import('three/tsl'), { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4 } = tsl;
+  const tsl = await import('three/tsl'), { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, rtt, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4 } = tsl;
   const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
   const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
@@ -2386,12 +2386,12 @@ async function main() {
   };
 
   /* post */
-  const post = new T.RenderPipeline(renderer); let sp = null, glow = null;
+  const post = new T.RenderPipeline(renderer); let sp = null, glow = null, art = null;
   const setPost = () => {
-    sp?.dispose(); glow?.dispose(); sp = pass(scene, camera, { samples: Q.aa ? 4 : 0 }); const col = sp.getTextureNode();
+    sp?.dispose(); glow?.dispose(); art?.dispose(); sp = pass(scene, camera, { samples: Q.aa ? 4 : 0 }); const col = sp.getTextureNode();
     const vig = float(1).sub(smoothstep(.35, 1.05, length(screenUV.sub(.5).mul(vec2(1.25, 1)))).mul(.32));
     glow = Q.glow ? bloom(col, .014, .5, 1) : null; const b = vec4(wgslFn(src('wgsl-brush'))({ T: col, sm: sampler(col), uv: screenUV, px: U.px }), 1);
-    post.outputNode = (glow ? b.add(glow) : b).mul(vec4(vig.pow(1.9), vig.pow(1.7), vig.pow(1.35), 1)); post.needsUpdate = true;
+    art = rtt((glow ? b.add(glow) : b).mul(vec4(vig.pow(1.9), vig.pow(1.7), vig.pow(1.35), 1)), null, null, { depthBuffer: false }); post.outputNode = art; post.needsUpdate = true;     // painted at its own size, then laid on the page
   };
   setPost(); buildLand(Q.step);
 
@@ -2524,7 +2524,8 @@ async function main() {
 
   /* ---------- resolution follows the frame rate ---------- */
   const dpr = devicePixelRatio || 1; let slow = 16, tick = 0, strain = 0;
-  const topS = () => Math.min(dpr, phone ? 1.6 : 2), pickS = () => QA.dpr || (gfx.res === 'auto' ? Math.min(dpr, phone ? 1.1 : 1.5) : gfx.res * Math.min(dpr, 2)); let scale = pickS();
+  const topS = () => Math.min(dpr, phone ? 1.6 : 2), pickS = () => QA.dpr || (gfx.res === 'auto' ? Math.min(dpr, phone ? 1.1 : 1.5) : gfx.res * Math.min(dpr, 2)); let scale = pickS(), paper = 0, stale = true;
+  const sheet = () => QA.dpr || (gfx.res === 'auto' ? topS() : scale);         // the canvas itself: as fine as it may ever need to be, and then left alone
   const mp = new T.Vector3(), md = new T.Vector3();
   const mirror = () => {                                                      // the scene as seen from under the surface
     const y = Math.min(K.wl, camera.position.y - .3); mp.copy(camera.position); mp.y = 2 * y - mp.y; camera.getWorldDirection(md); md.y *= -1;
@@ -2532,7 +2533,9 @@ async function main() {
     U.clip.value = y - .5; renderer.setRenderTarget(mirT); renderer.setClearColor(0, 0); renderer.render(scene, mirC); renderer.setRenderTarget(null); U.clip.value = -1e5;
     U.mvp.value.multiplyMatrices(mirC.projectionMatrix, mirC.matrixWorldInverse);
   };
-  const size = () => { const q = scale * Q.mirS; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, tall() * q | 0)); renderer.setPixelRatio(scale); renderer.setSize(innerWidth, tall(), false); camera.aspect = innerWidth / tall(); lens(); };
+  // how finely the sea is painted changes as often as it likes. Only the pictures behind the canvas change with it: a canvas that is resized goes black, and on a phone it stays black until the new ones are drawn
+  const grain = () => { const q = scale * Q.mirS, k = scale / paper; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, tall() * q | 0)); stale = true; sp.setResolutionScale(k); art.setResolutionScale(k); glow?.setResolutionScale(k * .5); };
+  const size = () => { const w = innerWidth, h = tall(), d = sheet(); if (d !== paper || w !== size.w || h !== size.h) { paper = d; size.w = w; size.h = h; renderer.setPixelRatio(d); renderer.setSize(w, h, false); } grain(); camera.aspect = w / h; lens(); };
   addEventListener('resize', size); size();
 
   /* ---------- what the files under game/ may use. They are loaded only when wanted, and if one fails the sea goes on ---------- */
@@ -2578,7 +2581,7 @@ async function main() {
   $('f-notes').onclick = async () => { await fetchHarbour().catch(() => {}); voyage?.relearn(); harbour?.learned({}); $('f-notes').textContent = tr('They come back next voyage'); };
   fetchHarbour().then(entries, () => {});                                    // small, and the menu needs to know
   host.home = home; home(); if (QA.mode === 'free') setOut(); QA.home = home;
-  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.kit = () => sound.kit && { takes: sound.kit.takes, ...sound.kit.count }; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; QA.maps = () => ({ dev, land: nLand.value.sourceTexture, vis: nVis.value.sourceTexture, mid: U.lz.value, home: tLand, isles: wayIsles }); }
+  $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.kit = () => sound.kit && { takes: sound.kit.takes, ...sound.kit.count }; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; QA.grain = s => { scale = s; grain(); return [sp.renderTarget.width, art.renderTarget.width]; }; QA.maps = () => ({ dev, land: nLand.value.sourceTexture, vis: nVis.value.sourceTexture, mid: U.lz.value, home: tLand, isles: wayIsles }); }
 
   let prev = performance.now(), camH = 0, frames = 0, busy = 0, done = 0;
   // what the scene is doing, told to the sound about ten times a second
@@ -2611,14 +2614,14 @@ async function main() {
     U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, camera.position.distanceTo(ctl.target) * 2 * tan(ISO_FOV) / 20) : 1); } dome.position.copy(camera.position);
     if (host.frame) try { host.frame(go ? dt : 0, now); } catch (e) { console.warn('game:', e.message); host.frame = null; }       // a fault there must not stop the sea
-    const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 6 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !QA.hold && (QA.n ? frames >= QA.n - 1 : frames % Q.skip === 0)) mirror();
+    const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 6 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !QA.hold && (QA.n ? frames >= QA.n - 1 : stale || frames % Q.skip === 0)) { stale = false; mirror(); }
     if (!QA.hold && (!QA.n || frames >= QA.n - 1)) { post.render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
     slow += (Math.min(raw, 200) - slow) * .05;
     if (++tick % 8 === 0 || QA.manual) hud({ x: K.x, z: K.z, h: K.h, u: K.u, depth: K.wl - groundAt(K.x, K.z), waves: Hs * lull(K.x, K.z), fps: Math.round(1000 / slow), res: `${Math.round(innerWidth * scale)} × ${Math.round(tall() * scale)}`, rig, tw: windAt(K.x, K.z) });
     if (sails() && tick % 2 === 0) dialUp(rig);
     if (tick >= (QA.beat || 60)) {
       tick = 0;
-      if (!QA.dpr && !document.hidden && gfx.res === 'auto') { const lag = gfx.cap === '30' ? 40 : 24, s = slow > lag ? Math.max(.5, scale * .85) : slow < (gfx.cap === '30' ? 34 : 17.5) && scale < topS() && !strain ? Math.min(topS(), scale * 1.08) : scale; if (Math.abs(s - scale) > .02) { scale = s; size(); } }
+      if (!QA.dpr && !document.hidden && gfx.res === 'auto') { const lag = gfx.cap === '30' ? 40 : 24, s = slow > lag ? Math.max(.5, scale * .85) : slow < (gfx.cap === '30' ? 34 : 17.5) && scale < topS() && !strain ? Math.min(topS(), scale * 1.08) : scale; if (Math.abs(s - scale) > .02) { scale = s; grain(); } }
       // still behind with the resolution as low as it goes: step the whole quality level down
       if (gfx.quality === 'auto' && !document.hidden && !QA.n) { strain = slow > (gfx.cap === '30' ? 42 : 26) && (scale <= .72 || gfx.res !== 'auto') ? strain + 1 : 0; const i = LEVELS.indexOf(level); if (strain >= 3 && i > 0) { strain = 0; level = LEVELS[i - 1]; retune(); } }
     }

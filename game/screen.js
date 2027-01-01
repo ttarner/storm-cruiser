@@ -69,7 +69,7 @@ const CSS = `
 
 /* words scratched with a nail into a strip of the brass, by nobody named. It slides out from behind the thing it concerns; once that is done the scratches wear away */
 #vs .nail{position:absolute;margin:0;max-width:min(258px,calc(100vw - 32px));padding:5px 13px 6px;display:flex;align-items:center;gap:7px;color:#fff0c4;font:italic 700 var(--t-note)/1.15 var(--plain);text-shadow:-1px -1px 0 #1d1106,.5px .5px 0 #1d1106;text-wrap:balance;background:linear-gradient(68deg,transparent 49%,#e9cd8a5c 49.6% 50.2%,transparent 51%) 24px 0/34px 100% no-repeat,linear-gradient(-57deg,transparent 49%,#1d110673 49.6% 50.4%,transparent 51%) 62% 0/42px 100% no-repeat,linear-gradient(81deg,transparent 48%,#e9cd8a47 49.4% 50.4%,transparent 52%) 88% 0/22px 100% no-repeat,radial-gradient(60% 130% at 24% 0,#7d5c2b,#7d5c2b00),radial-gradient(50% 120% at 82% 100%,#74552700 0,#745527),linear-gradient(172deg,#745527,#5c431e);box-shadow:inset 0 0 0 1px #2a1b0a,inset 0 2px 0 #c79c5080;z-index:-1;clip-path:polygon(0 0,100% 0,100% 70%,calc(100% - 7px) 100%,0 100%);translate:0 0;transition:translate .24s cubic-bezier(.2,.8,.3,1),opacity .1s}
-#vs .nail svg{flex:none;width:24px;height:24px}#vs .nail svg:has([d=""]){display:none}#vs .nail>*{transition:opacity .5s}#vs .nail.worn>*{opacity:0}#vs .nail.in{opacity:0;translate:var(--from,0 -30px)}
+#vs .nail svg{flex:none;width:24px;height:24px}#vs .nail svg:has([d=""]){display:none}#vs .nail>*{transition:opacity .5s}#vs .nail.worn>*{opacity:0}#vs .nail.hung{padding-top:11px}#vs .nail.in{opacity:0;translate:var(--from,0 -30px)}
 /* skills and dodge */
 #vs .pad{position:absolute;right:calc(var(--g) + var(--sr));bottom:calc(var(--g) + var(--sb) + var(--gap));width:162px;height:162px}
 #vs .pad button{position:absolute;width:70px;height:70px;padding:0;touch-action:none;color:#d6dcd0}
@@ -172,7 +172,9 @@ export function createScreen(ui, hooks) {
   const speedNum = el('span', '', speed), breezeNum = el('span', '', breeze), vane = breeze.querySelector('path');
   const grow = el('div', 'grow', under), sh = el('p', 'plate sh', grow); pic(ICON.shards, sh); sh.setAttribute('role', 'img'); const shNum = el('span', '', sh);
   const news = el('div', 'news plate', root); news.setAttribute('role', 'status'); let newsAt = 0;
-  function tell(text) { news.textContent = text; news.style.top = Math.round(top.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10) + 'px'; news.classList.add('on'); clearTimeout(newsAt); newsAt = setTimeout(() => news.classList.remove('on'), 2200); }
+  // under the instruments, and under a note that hangs there
+  function hangNews() { const y = root.getBoundingClientRect().top, a = top.getBoundingClientRect().bottom - y; news.style.top = Math.round(Math.max(a, nail.classList.contains('hung') && !nail.classList.contains('in') ? nail.offsetTop + nail.offsetHeight : 0) + 10) + 'px'; fresh = true; }
+  function tell(text) { news.textContent = text; hangNews(); news.classList.add('on'); clearTimeout(newsAt); newsAt = setTimeout(() => { news.classList.remove('on'); fresh = true; }, 2200); }
 
   // a note scratched into the brass: under the instruments, over the helm or over the skills, wherever the thing it is about stands
   const nail = el('p', 'nail in', root), sign = pic('', nail), scratch = el('span', '', nail); nail.setAttribute('role', 'status'); let noted = '', noteAt = 0; const thumb = matchMedia('(pointer:coarse)');
@@ -182,12 +184,12 @@ export function createScreen(ui, hooks) {
   }
   function lay(id) {
     scratch.textContent = noteOf(id, thumb.matches); const at = pointOf(id), its = { storm: ICON.storm, helm: ICON.helm, dodge: ICON.gust, shards: ICON.shards, skill0: pad.querySelector('.s0 .disc svg:not(.dial) path')?.getAttribute('d'), skill1: pad.querySelector('.s1 .disc svg:not(.dial) path')?.getAttribute('d') }[at] || ''; sign.setAttribute('d', its); const R = root.getBoundingClientRect(), stick = document.getElementById('stick')?.getBoundingClientRect(), box = at === 'helm' && stick?.width ? stick : /skill|dodge/.test(at) ? pad.getBoundingClientRect() : null, st = nail.style;
-    st.top = st.bottom = st.left = st.right = st.maxWidth = ''; st.setProperty('--from', '0 34px'); const own = box && at !== 'helm' ? pad.querySelector({ dodge: '.d', skill0: '.s0' }[at] || '.s1').getBoundingClientRect() : null, low = R.height < 480, under = !own ? 10 : (low ? Math.abs(box.left < R.width / 2 ? own.right - box.right : own.left - box.left) : own.top - box.top) < 3 ? -5 : 10;      // tucked under its own button, clear of any other
+    nail.classList.toggle('hung', !box); st.top = st.bottom = st.left = st.right = st.maxWidth = ''; st.setProperty('--from', '0 34px'); const own = box && at !== 'helm' ? pad.querySelector({ dodge: '.d', skill0: '.s0' }[at] || '.s1').getBoundingClientRect() : null, low = R.height < 480, under = !own ? 10 : (low ? Math.abs(box.left < R.width / 2 ? own.right - box.right : own.left - box.left) : own.top - box.top) < 3 ? -5 : 10;      // tucked under its own button, clear of any other
     if (box && R.height < 480) { st.bottom = Math.round(R.bottom - box.bottom + 14) + 'px'; if (box.left < R.width / 2) st.left = Math.round(box.right - R.left + under) + 'px'; else st.right = Math.round(R.right - box.left + under) + 'px'; }      // on a low screen beside it, where no arrow comes
     else if (box) { const near = box.left + box.width / 2 < R.left + R.width / 2, o = stick === box ? pad.getBoundingClientRect() : null; st.bottom = Math.round(R.bottom - box.top + (stick === box ? 4 : under)) + 'px'; st[near ? 'left' : 'right'] = '14px'; if (o && o.top < box.top - 10) st.maxWidth = Math.round((near ? o.left : R.width - o.right) - 24) + 'px'; }
     else { const line = top.querySelector('.track').parentNode.getBoundingClientRect(); st.top = Math.round(top.getBoundingClientRect().bottom - R.top - 5) + 'px'; st.left = Math.round(line.left - R.left + (at === 'hull' ? 0 : 6)) + 'px'; st.setProperty('--from', '0 -34px'); }
     fresh = true;
-    nail.classList.remove('worn'); nail.getBoundingClientRect(); nail.classList.remove('in');
+    nail.classList.remove('worn'); nail.getBoundingClientRect(); nail.classList.remove('in'); if (news.classList.contains('on')) hangNews();
   }
 
   // spells and dodge
@@ -214,10 +216,11 @@ export function createScreen(ui, hooks) {
   function measure() {
     fresh = false; const w = root.getBoundingClientRect(), t = top.getBoundingClientRect(), p = pad.getBoundingClientRect(), h = document.getElementById('stick')?.getBoundingClientRect();
     area.l = w.left + 50; area.r = w.right - 50; area.b = w.bottom - 60; area.t = Math.max(t.bottom, t.top + 80) + 44;
-    hang.length = 0; for (const e of [wetSign, nail]) if (e.offsetHeight && (e === wetSign || noted && nail.style.top)) { const own = e === nail, x = w.left + e.offsetLeft + (own ? 0 : hull.offsetLeft + top.offsetLeft), y = w.top + e.offsetTop + (own ? 0 : hull.offsetTop + top.offsetTop + 5); hang.push({ l: x - 37, r: x + e.offsetWidth + 37, t: y + e.offsetHeight + 37 }); }
+    hang.length = 0; for (const e of [wetSign, nail]) if (e.offsetHeight && (e === wetSign || noted && nail.style.top)) { const own = e === nail, x = w.left + e.offsetLeft + (own ? 0 : hull.offsetLeft + top.offsetLeft), y = w.top + e.offsetTop + (own ? 0 : hull.offsetTop + top.offsetTop + 5); hang.push({ l: x - 37, r: x + e.offsetWidth + 42, t: y + e.offsetHeight + 37 }); }
+    if (news.classList.contains('on')) { const x = w.left + news.offsetLeft, half = news.offsetWidth / 2 + 37; hang.push({ l: x - half, r: x + half, t: w.top + news.offsetTop + news.offsetHeight + 37 }); }
     area.helmL = h?.width ? h.left - 44 : 1e9; area.helmR = h?.width ? h.right + 44 : -1e9; area.helmTop = Math.max(area.t, (h?.top ?? 0) - 40); area.padL = p.left - 44; area.padR = p.right + 44; area.padTop = Math.max(area.t, p.top - 40);
   }
-  const hang = [], ceil = x => { let t = area.t; for (const h of hang) if (x > h.l && x < h.r) t = Math.max(t, h.t); return t; };                 // what hangs under the instruments, the note and the storm's flag: no arrow on it
+  const hang = [], ceil = x => { let t = area.t; for (const h of hang) if (x > h.l && x < h.r) t = Math.max(t, h.t); return t; };                 // what hangs under the instruments, the note, the news and the storm's flag: no arrow on it
   const floor = x => x > area.helmL && x < area.helmR ? area.helmTop : x > area.padL && x < area.padR ? area.padTop : area.b;
   const done = (run, id) => { for (let i = 0; i < run.islands.length; i++) if (run.islands[i].id === id) return run.islands[i].done; return false; };
   function point(run, points) {
