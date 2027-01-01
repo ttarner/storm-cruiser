@@ -13,7 +13,7 @@ let up = false;
   const call = (method, params = {}) => new Promise((ok, no) => { if (gone) return no(new Error('The page is gone')); open.set(++n, ok); s.send(JSON.stringify({ id: n, method, params })); setTimeout(() => no(new Error(method + ' took too long')), 60000); });
   const ask = async f => (await call('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true })).result?.value;
   const state = () => ask(() => ({ at: location.href, ready: document.documentElement.classList.contains('ready'), version: document.documentElement.dataset.version, says: document.getElementById('msg').checkVisibility() ? document.getElementById('msg').textContent.trim().slice(0, 300) : '', outside: performance.getEntriesByType('resource').filter(e => !e.name.startsWith(location.origin)).map(e => e.name) }));
-  let now; for (let i = 0; i < 60; i++) { now = await state(); if (now.ready || /cannot draw|could not start|found no/.test(now.says)) break; await wait(3); }
+  let now; for (let i = 0; i < 60; i++) { now = await state(); if (now.version && (now.ready || /cannot draw|could not start|found no/.test(now.says))) break; await wait(3); }      // the page fetches its version, which can come after the message
   console.log(now); if (!now.version) throw new Error('No version'); if (now.outside.length) throw new Error('It asked another address');
   if (!now.ready) { if (!/cannot draw/.test(now.says)) throw new Error('The game did not come up'); console.log('::warning::The app runs, but this emulator has no graphics card for WebGPU, so the sea was not drawn'); }
   fs.writeFileSync('pictures/android.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 60000, maxBuffer: 5e7 })); console.log('ok the page is up'); up = true;
