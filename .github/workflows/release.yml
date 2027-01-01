@@ -91,6 +91,8 @@ jobs:
   release:
     name: GitHub release
     needs: [android, ios]
+    # GitHub cancels the IPA when it has no Mac free. The APK does not wait for that; an app that fails its test still stops both
+    if: ${{ !cancelled() && needs.android.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'cancelled') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,10 +110,11 @@ jobs:
         run: |
           version=$(node app/prepare.js version)
           node app/notes.js > notes.md
-          cp pictures/pictures-android/android.png out/picture-android.png; cp pictures/pictures-ios/ios.png out/picture-ios.png; cp pictures/pictures-ios/safari.png out/picture-ios-safari.png || true
+          cp pictures/pictures-android/android.png out/picture-android.png; [ ! -f pictures/pictures-ios/ios.png ] || cp pictures/pictures-ios/ios.png out/picture-ios.png
           cd out && ls -l && sha256sum storm-cruiser-* > SHA256SUMS.txt
           if gh release view "$version" >/dev/null 2>&1; then
             gh release upload "$version" --clobber ./*
+            gh release edit "$version" --notes-file ../notes.md
           else
             gh release create "$version" --target "$GITHUB_SHA" --title "Storm Cruiser $version" --notes-file ../notes.md ./*
           fi

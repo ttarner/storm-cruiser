@@ -10,6 +10,3 @@ xcrun simctl launch --stdout="$PWD/pictures/ios.txt" --stderr="$PWD/pictures/ios
 for i in 20 60 120; do sleep $((i == 20 ? 20 : i == 60 ? 40 : 60)); xcrun simctl io "$phone" screenshot "pictures/ios-$i.png" 2>/dev/null; done
 cp pictures/ios-120.png pictures/ios.png; tail -30 pictures/ios.txt pictures/ios-errors.txt
 xcrun simctl spawn "$phone" launchctl list | grep "$id" || { echo "The app is no longer running"; exit 1; }
-# the same game in Safari on the same simulator: what fails there too is the simulator, not the app
-xcrun simctl openurl "$phone" https://ttarner.github.io/storm-cruiser/ && sleep 60 && xcrun simctl io "$phone" screenshot pictures/safari.png 2>/dev/null
-exit 0
