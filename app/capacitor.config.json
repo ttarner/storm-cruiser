@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.ttarner.stormcruiser",
+  "appName": "Storm Cruiser",
+  "webDir": "www",
+  "backgroundColor": "#06141a",
+  "zoomEnabled": false,
+  "android": { "minWebViewVersion": 121 },
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false },
+  "plugins": { "SystemBars": { "hidden": true, "animation": "NONE", "style": "DARK", "initialViewportFitValueHint": "cover" } }
+}

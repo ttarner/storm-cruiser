@@ -1,2 +1,12 @@
 node_modules/
 tools/out/
+app/www/
+app/android/
+app/ios/
+app/build/
+app/out/
+app/pictures/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision

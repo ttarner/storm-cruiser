@@ -8,7 +8,8 @@ The game's own code, models, textures, sounds, icons and words are under the [MI
 
 | What | Used for | By | Licence |
 | --- | --- | --- | --- |
-| [three.js](https://github.com/mrdoob/three.js) r187, with its OrbitControls, RoundedBoxGeometry, BufferGeometryUtils and BloomNode | Drawing. Loaded from the jsDelivr CDN | three.js authors | [MIT](licences/three.js-MIT.txt) |
+| [three.js](https://github.com/mrdoob/three.js) r187, with its OrbitControls, RoundedBoxGeometry, BufferGeometryUtils and BloomNode | Drawing. Loaded from the jsDelivr CDN, inside the package in the apps | three.js authors | [MIT](licences/three.js-MIT.txt) |
+| [Capacitor](https://github.com/ionic-team/capacitor) 9 | The window around the game in the apps for Android and iOS, not on the website | Drifty Co. | [MIT](licences/Capacitor-MIT.txt) |
 | [MaterialX](https://github.com/AcademySoftwareFoundation/MaterialX) noise, a part of three.js | Grain and stains on the boats | MaterialX authors, Academy Software Foundation | [Apache 2.0](licences/MaterialX-Apache-2.0.txt) |
 | [Open Shading Language](https://github.com/AcademySoftwareFoundation/OpenShadingLanguage) noise, which MaterialX took over | The same | Sony Pictures Imageworks and others | [BSD, 3 clauses](licences/Open-Shading-Language-BSD.txt) |
 | [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) 2.004, regular, bold and italic | Every sentence | Juan Pablo del Peral, Huerta Tipográfica | [SIL Open Font License 1.1](licences/Alegreya-Sans-OFL.txt), no reserved name |

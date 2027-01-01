@@ -1,0 +1,19 @@
+{
+  "name": "storm-cruiser-app",
+  "private": true,
+  "description": "Storm Cruiser as an app for Android and iOS. The game itself has no build step, see docs/release.md.",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "web": "node prepare.js web",
+    "android": "node prepare.js web && cap add android && node prepare.js android",
+    "ios": "node prepare.js web && cap add ios && node prepare.js ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "three": "0.187.0"
+  }
+}

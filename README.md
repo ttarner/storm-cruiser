@@ -79,6 +79,10 @@ Listen: the storm is heard before it is seen, and it counts to five. Settings, S
 
 The bolts fire by themselves. Nobody is aboard. Free sailing comes back as you left it.
 
+## On a phone
+
+The [newest release](https://github.com/ttarner/storm-cruiser/releases/latest) has an APK for Android 12 or later and an unsigned IPA for iOS 26 or later. Both work without a connection. How they are made and signed: [docs/release.md](docs/release.md).
+
 ## Run it locally
 
 The sea, weather and boats are in `index.html`, and new game rules go in ES modules under `game/`; there is nothing to build. Serve the folder and open http://localhost:8000:

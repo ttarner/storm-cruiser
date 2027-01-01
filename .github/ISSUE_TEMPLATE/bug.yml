@@ -49,6 +49,12 @@ body:
     validations:
       required: true
   - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the foot of the settings.
+      placeholder: 2027.01.31-1a2b3c4
+  - type: input
     id: setup
     attributes:
       label: Ship, route or weather, and graphics quality

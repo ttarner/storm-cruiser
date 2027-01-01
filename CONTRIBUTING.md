@@ -40,6 +40,8 @@ The sea, the weather, the boats, free sailing, the menu and the settings are in 
 | `voyage.js` | Joins rules, drawing, screen and boat |
 | `trial.js` | A test of how many ships a device can draw |
 
+`app/` and `.github/workflows/release.yml` turn the game into apps and releases: [release](docs/release.md).
+
 Rules know nothing about drawing. How it all fits together: [voyage-code](docs/design/voyage-code.md).
 
 ## Checks

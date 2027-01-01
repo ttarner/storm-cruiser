@@ -207,6 +207,7 @@ export default {
   'Auto': 'Auto',
   // Trouble
   'The game could not start on this device. Reload the page to try again, or open it in a current version of Chrome, Edge or Safari.': 'Il gioco non è partito su questo dispositivo. Ricarica la pagina per riprovare, oppure aprila in una versione recente di Chrome, Edge o Safari.',
+  'This device cannot draw the game. It needs iOS 26, or Android 12 with a current Android System WebView.': 'Questo dispositivo non può disegnare il gioco. Serve iOS 26, oppure Android 12 con una versione recente di Android System WebView.',
   'This game needs WebGPU, which this browser does not offer. Open it in a current version of Chrome, Edge or Safari.': 'Questo gioco richiede WebGPU, che questo browser non offre. Aprilo in una versione recente di Chrome, Edge o Safari.',
   'WebGPU is present but found no usable graphics card. Turn on hardware acceleration in the browser settings, then reload.': 'WebGPU c\'è, ma non ha trovato una scheda grafica utilizzabile. Attiva l\'accelerazione hardware nelle impostazioni del browser, poi ricarica.',
   'Raising the islands': 'Emergono le isole',
@@ -508,6 +509,7 @@ export default {
   'Buzz when struck': 'Vibra quando si è colpiti',
   'Show the notes again': 'Mostra di nuovo le note',
   'They come back next voyage': 'Dal prossimo viaggio',
+  'Version {0}': 'Versione {0}',
   'Made with': 'Fatto con',
   'Copy my log': 'Copia il diario',
   'Copied. Paste it into a play test report.': 'Copiato. Incollalo in un resoconto di prova.',

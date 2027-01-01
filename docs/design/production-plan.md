@@ -65,6 +65,12 @@ Weight and movement for the whole interface, teaching the first voyage without a
 
 Built. The name stays Storm Cruiser. Two things still need people: logs of real players, read as in [playtest](playtest.md), and a search by hand in the trade mark registers, see [name-check](../store/name-check.md).
 
+## M7. On the phone
+
+**Goal: a player installs the game on a phone from a release page, and every build says which one it is.**
+
+A version from the date and the commit, an APK and an IPA built by GitHub, and a release for each change of the game. How it works is in [release](../release.md).
+
 ## Order of the first tickets
 
 1. A phone trial: 40 moving instanced ships on the sea at low quality. Report frame rate and device. (game-developer)

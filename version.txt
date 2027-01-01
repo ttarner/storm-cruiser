@@ -1,0 +1,5 @@
+---
+layout: null
+permalink: /version.txt
+---
+{{ site.time | date: "%Y.%m.%d" }}-{{ site.github.build_revision | slice: 0, 7 }}
