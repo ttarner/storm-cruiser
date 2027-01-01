@@ -46,7 +46,8 @@ const run = {
     for (const n of ['ic_launcher', 'ic_launcher_round']) write(path.join(res, `mipmap-anydpi/${n}.xml`), icon);
     fs.mkdirSync(path.join(res, 'drawable-nodpi'), { recursive: true }); fs.cpSync(here('art/android.png'), path.join(res, 'drawable-nodpi/icon.png'));
     write(path.join(res, 'values/deep.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="deep">#06141a</color></resources>\n');
-    change(path.join(res, 'values/styles.xml'), ['<item name="android:background">@drawable/splash</item>', '<item name="windowSplashScreenBackground">@color/deep</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>']);
+    change(path.join(res, 'values/styles.xml'), ['<item name="android:background">@drawable/splash</item>', '<item name="windowSplashScreenBackground">@color/deep</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>'],
+      ['<item name="windowNoTitle">true</item>', '<item name="windowNoTitle">true</item>\n        <item name="android:windowBackground">@color/deep</item>']);
     console.log(`Android ${version}, number ${minutes}, signed with ${process.env.ANDROID_KEYSTORE ? 'the key of the game' : 'a throwaway key'}`);
   },
   ios() {

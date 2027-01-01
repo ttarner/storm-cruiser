@@ -106,7 +106,7 @@ jobs:
         run: |
           version=$(node app/prepare.js version)
           node app/notes.js > notes.md
-          cp pictures/pictures-android/android.png out/picture-android.png; cp pictures/pictures-ios/ios.png out/picture-ios.png
+          cp pictures/pictures-android/android.png out/picture-android.png; cp pictures/pictures-ios/ios.png out/picture-ios.png; cp pictures/pictures-ios/safari.png out/picture-ios-safari.png || true
           cd out && ls -l && sha256sum storm-cruiser-* > SHA256SUMS.txt
           if gh release view "$version" >/dev/null 2>&1; then
             gh release upload "$version" --clobber ./*
