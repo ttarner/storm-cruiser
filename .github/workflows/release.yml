@@ -65,9 +65,12 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: app } }
+    outputs: { started: '${{ steps.start.outputs.started }}' }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
+      - id: start
+        run: echo started=yes >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts
@@ -92,7 +95,7 @@ jobs:
     name: GitHub release
     needs: [android, ios]
     # GitHub cancels the IPA when it has no Mac free. The APK does not wait for that; an app that fails its test still stops both
-    if: ${{ !cancelled() && needs.android.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'cancelled') }}
+    if: ${{ always() && needs.android.result == 'success' && (needs.ios.result == 'success' || needs.ios.outputs.started != 'yes') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
