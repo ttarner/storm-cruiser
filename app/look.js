@@ -7,8 +7,9 @@ const adb = (...a) => execFileSync('adb', a, { timeout: 30000, encoding: 'utf8' 
   if (!page) throw new Error('The page does not answer');
   const s = new WebSocket(page.webSocketDebuggerUrl), open = new Map(); let n = 0; await new Promise((ok, no) => { s.onopen = ok; s.onerror = () => no(new Error('The inspector does not answer')); });
   s.onmessage = e => { const m = JSON.parse(e.data); open.get(m.id)?.(m.result); open.delete(m.id); };
-  const call = (method, params = {}) => new Promise((ok, no) => { open.set(++n, ok); s.send(JSON.stringify({ id: n, method, params })); setTimeout(() => no(new Error(method + ' took too long')), 60000).unref(); });
-  const ask = async f => (await call('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true })).result.value;
+  let gone = false; s.onclose = () => { gone = true; for (const ok of open.values()) ok({}); };
+  const call = (method, params = {}) => new Promise((ok, no) => { if (gone) return no(new Error('The page is gone')); open.set(++n, ok); s.send(JSON.stringify({ id: n, method, params })); setTimeout(() => no(new Error(method + ' took too long')), 60000); });
+  const ask = async f => (await call('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true })).result?.value;
   const state = () => ask(() => ({ at: location.href, ready: document.documentElement.classList.contains('ready'), version: document.documentElement.dataset.version, says: document.getElementById('msg').checkVisibility() ? document.getElementById('msg').textContent.trim().slice(0, 300) : '', outside: performance.getEntriesByType('resource').filter(e => !e.name.startsWith(location.origin)).map(e => e.name) }));
   let now; for (let i = 0; i < 60; i++) { now = await state(); if (now.ready || /cannot draw|could not start|found no/.test(now.says)) break; await wait(3); }
   console.log(now); if (!now.version) throw new Error('No version'); if (now.outside.length) throw new Error('It asked another address');
