@@ -3,11 +3,8 @@
 //   node prepare.js android    name, version, icon, back button and signature in the project that "cap add android" made
 //   node prepare.js ios        name, version, icon and the oldest system in the project that "cap add ios" made
 //   node prepare.js version    prints the version of the last commit, 2027.01.31-1a2b3c4
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.join(__dirname, '..'), here = (...p) => path.join(__dirname, ...p), git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', env: { ...process.env, TZ: 'UTC' } }).trim();
-const [day, sha, at] = git('log', '-1', '--abbrev=40', '--date=format-local:%Y.%m.%d', '--format=%cd %H %ct').split(' '), version = `${day}-${sha.slice(0, 7)}`;
-// the stores' own numbers may only hold digits and must grow: the minutes since 2026 on Android, the date and minute on iOS
-const minutes = Math.floor(at / 60 - Date.UTC(2026, 0, 1) / 6e4), short = day.split('.').map(Number).join('.'), t = new Date(at * 1000), clock = t.getUTCHours() * 60 + t.getUTCMinutes();
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), here = (...p) => path.join(__dirname, ...p), { version, minutes, short, build } = require('./version')();
 const read = f => fs.readFileSync(f, 'utf8'), write = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
 // a line that is no longer there means the template has changed: stop instead of building something half done
 const change = (f, ...pairs) => { let s = read(f); for (const [a, b] of pairs) { const n = s.replace(a, b); if (n === s) throw new Error(`${path.relative(root, f)} has no ${a}`); s = n; } write(f, s); };
@@ -52,11 +49,11 @@ const run = {
   },
   ios() {
     const app = here('ios/App/App'), project = here('ios/App/App.xcodeproj/project.pbxproj');
-    change(project, [/IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;/g, 'IPHONEOS_DEPLOYMENT_TARGET = 26.0;'], [/MARKETING_VERSION = [\d.]+;/g, `MARKETING_VERSION = ${short};`], [/CURRENT_PROJECT_VERSION = [\d.]+;/g, `CURRENT_PROJECT_VERSION = ${day.replaceAll('.', '')}.${clock};`]);      // WebGPU needs iOS 26
+    change(project, [/IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;/g, 'IPHONEOS_DEPLOYMENT_TARGET = 26.0;'], [/MARKETING_VERSION = [\d.]+;/g, `MARKETING_VERSION = ${short};`], [/CURRENT_PROJECT_VERSION = [\d.]+;/g, `CURRENT_PROJECT_VERSION = ${build};`]);      // WebGPU needs iOS 26
     change(path.join(app, 'Info.plist'), ['<string>armv7</string>', '<string>arm64</string>'], ['<key>LSRequiresIPhoneOS</key>', `<key>StormCruiserVersion</key>\n\t<string>${version}</string>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n\t<key>LSApplicationCategoryType</key>\n\t<string>public.app-category.games</string>\n\t<key>LSRequiresIPhoneOS</key>`]);
     fs.cpSync(here('art/ios.png'), path.join(app, 'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
     for (const f of files(path.join(app, 'Assets.xcassets/Splash.imageset'))) if (f.endsWith('.png')) fs.cpSync(here('art/dark.png'), f);
-    console.log(`iOS ${version}, ${short} (${day.replaceAll('.', '')}.${clock})`);
+    console.log(`iOS ${version}, ${short} (${build})`);
   },
 };
 const job = process.argv[2]; if (!Object.hasOwn(run, job || '')) { console.error('Use: ' + Object.keys(run).join(', ')); process.exit(1); } run[job]();

@@ -83,6 +83,12 @@ The bolts fire by themselves. Nobody is aboard. Free sailing comes back as you l
 
 The [newest release](https://github.com/ttarner/storm-cruiser/releases/latest) has an APK for Android 12 or later and an unsigned IPA for iOS 26 or later. Both work without a connection. How they are made and signed: [docs/release.md](docs/release.md).
 
+On an iPhone or iPad, [AltStore Classic](https://altstore.io) can install the game with your own Apple account and keep it up to date. In AltStore, open Sources, press + and add:
+
+```
+https://github.com/ttarner/storm-cruiser/releases/latest/download/altstore.json
+```
+
 ## Run it locally
 
 The sea, weather and boats are in `index.html`, and new game rules go in ES modules under `game/`; there is nothing to build. Serve the folder and open http://localhost:8000:

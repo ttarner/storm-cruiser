@@ -32,6 +32,20 @@ When three.js gets a new version in `index.html`, give `app/package.json` the sa
 
 With Node 24: `cd app && npm ci && npm run android` or `npm run ios`, then open the project in Android Studio or Xcode.
 
+## AltStore
+
+Every release carries `altstore.json`, a [source](https://faq.altstore.io/developers/make-a-source) for AltStore Classic. This address always leads to the newest one, and must not change, because AltStore knows a source by its address:
+
+```
+https://github.com/ttarner/storm-cruiser/releases/latest/download/altstore.json
+```
+
+`app/altstore.js` writes it: the app, its pictures, and the IPAs of the ten newest releases. AltStore refuses an IPA whose version, build, hash or permissions are not those in the source, so all of them are read or worked out, and the release stops if the IPA says something else. If the app ever asks for a permission, list it there under `appPermissions`. A release without an IPA still offers the older ones.
+
+The pictures in `app/art/store` come from `tools/shoot.js`, for example `node tools/shoot.js '{"name":"s-storm","voyage":"storm","w":402,"h":874,"touch":true,"scale":2}'`, saved as JPEG.
+
+AltStore PAL, the shop for the EU, is something else: it only takes apps that Apple has notarized, which needs the paid membership.
+
 ## Signing
 
 **Android.** Without a key of its own, each build is signed with a throwaway one. It installs, but not over an older version: the old one has to be removed first, and its harbour and log go with it. To give the game its own key, once, on your own computer:
@@ -50,4 +64,4 @@ Add three secrets in the repository's settings, under Secrets and variables, Act
 
 Keep the file and the password in a safe place. They can never be replaced: who loses them cannot update the app. Never commit them.
 
-**iOS.** Apple only lets members of its paid developer programme sign apps for others, so the IPA is unsigned. A sideloading tool can sign it with an Apple account; with a free one it lasts seven days. With a membership, signing and TestFlight can be added to the workflow.
+**iOS.** Apple only lets members of its paid developer programme sign apps for others, so the IPA is unsigned. A sideloading tool such as AltStore can sign it with an Apple account; with a free one it lasts seven days, and AltStore renews it. With a membership, signing and TestFlight can be added to the workflow.

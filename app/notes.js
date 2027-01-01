@@ -7,6 +7,6 @@ console.log(`Play it in the browser: https://ttarner.github.io/storm-cruiser/
 
 **Android** (12 or later, with a current Android System WebView): open \`storm-cruiser-${version}.apk\` on the phone and allow the installation.${own ? '' : ' This build is signed with a throwaway key, so Android refuses to install it over another version: remove the old one first. That also removes its harbour and log.'}
 
-**iPhone and iPad** (iOS 26 or later): ${ipa ? `\`storm-cruiser-${version}-unsigned.ipa\` is not signed, and iOS only opens signed apps. A sideloading tool can sign it with your own Apple account. The website, added to the Home Screen, is the easier way.` : 'GitHub had no Mac free, so the IPA is missing here. The website, added to the Home Screen, has the same game.'}
+**iPhone and iPad** (iOS 26 or later): ${ipa ? `\`storm-cruiser-${version}-unsigned.ipa\` is not signed, and iOS only opens signed apps. AltStore Classic can sign it with your own Apple account and keep it up to date: add the source \`${repo}/releases/latest/download/altstore.json\`. The website, added to the Home Screen, is the easier way.` : 'GitHub had no Mac free, so the IPA is missing here. The website, added to the Home Screen, has the same game.'}
 
 Everything is inside, so the apps need no connection. The version stands at the foot of the settings.${list ? `\n\n**Changed since ${last}**\n\n${list}\n\n${repo}/compare/${last}...${version}` : ''}`);
