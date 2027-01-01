@@ -2,11 +2,12 @@
 # Starts an APK in an emulator, takes pictures, and fails when the game's page does not come up.
 set -u
 apk=$1; id=io.github.ttarner.stormcruiser; image="system-images;android-36;google_apis;x86_64"; export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-mkdir -p pictures; sudo chmod 666 /dev/kvm
-(yes || true) | sdkmanager --install emulator platform-tools "$image" >/dev/null || exit 1
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p pictures "$ANDROID_AVD_HOME"; sudo chmod 666 /dev/kvm
+yes 2>/dev/null | sdkmanager --install emulator platform-tools "$image" >/dev/null || exit 1
 echo no | avdmanager create avd -f -n sea -k "$image" -d pixel_7 >/dev/null || exit 1
+sed -i "s/^disk.dataPartition.size.*//" "$ANDROID_AVD_HOME/sea.avd/config.ini"; echo "disk.dataPartition.size=2G" >> "$ANDROID_AVD_HOME/sea.avd/config.ini"
 emulator -avd sea -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect >pictures/emulator.txt 2>&1 &
-timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' || { echo "The emulator did not start"; exit 1; }
+timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' || { echo "The emulator did not start"; cat pictures/emulator.txt; df -h / | tail -1; exit 1; }
 adb shell settings put global hide_error_dialogs 1; adb shell dumpsys webviewupdate | grep -m1 "Current WebView"
 adb install "$apk" || exit 1
 adb shell dumpsys package "$id" | grep -m2 -E "versionName|versionCode"

@@ -97,6 +97,8 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/download-artifact@v8
         with: { path: out, pattern: '[ai]p[ka]', merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { path: pictures, pattern: 'pictures-*' }
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,6 +106,7 @@ jobs:
         run: |
           version=$(node app/prepare.js version)
           node app/notes.js > notes.md
+          cp pictures/pictures-android/android.png out/picture-android.png; cp pictures/pictures-ios/ios.png out/picture-ios.png
           cd out && ls -l && sha256sum storm-cruiser-* > SHA256SUMS.txt
           if gh release view "$version" >/dev/null 2>&1; then
             gh release upload "$version" --clobber ./*

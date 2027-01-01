@@ -8,5 +8,5 @@ xcrun simctl bootstatus "$phone" -b >/dev/null || exit 1
 xcrun simctl install "$phone" build/Build/Products/Debug-iphonesimulator/App.app || exit 1
 xcrun simctl launch --stdout="$PWD/pictures/ios.txt" --stderr="$PWD/pictures/ios-errors.txt" "$phone" "$id" || exit 1
 for i in 20 60 120; do sleep $((i == 20 ? 20 : i == 60 ? 40 : 60)); xcrun simctl io "$phone" screenshot "pictures/ios-$i.png" 2>/dev/null; done
-tail -30 pictures/ios.txt pictures/ios-errors.txt
+cp pictures/ios-120.png pictures/ios.png; tail -30 pictures/ios.txt pictures/ios-errors.txt
 xcrun simctl spawn "$phone" launchctl list | grep "$id" || { echo "The app is no longer running"; exit 1; }
