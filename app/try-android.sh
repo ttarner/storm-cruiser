@@ -12,8 +12,7 @@ up() { timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_comple
 up; phone root; sleep 3; up
 # no explanations by Android over the game
 phone shell settings put global hide_error_dialogs 1; phone shell settings put secure immersive_mode_confirmations confirmed
-# the emulator has no graphics card that WebGPU accepts, so the WebView may draw in software here
-phone shell "echo '_ --enable-unsafe-webgpu --ignore-gpu-blocklist --use-webgpu-adapter=swiftshader' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line"
+# WebGPU finds no graphics card here, and forcing it to draw in software brings the emulator down
 phone shell dumpsys webviewupdate | grep -m1 "Current WebView package"
 timeout 120 adb install "$apk" || exit 1
 phone shell dumpsys package "$id" | grep -m2 -E "versionName|versionCode"
