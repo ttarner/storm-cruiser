@@ -351,6 +351,7 @@ export default {
   'Plants': 'Pflanzen',
   'Few': 'Wenig',
   'Normal': 'Normal',
+  'Normal|plants': 'Normal',
   'Dense': 'Dicht',
   'Clouds': 'Wolken',
   'Shadows': 'Schatten',

@@ -41,18 +41,20 @@ function takesFrom(cx, got, make) {
   const all = [], asked = new Set(); let done = 0, w = null, own = false, busy = false;
   const here = async () => { if (busy) return; busy = true; try { const m = await import('./synth.js'); while (done < all.length) { const [n, i] = all[done++]; add(n, i, m.make(n, i)); await new Promise(r => setTimeout(r, 30)); } } catch { /* silence, then */ } busy = false; };
   const instead = () => { w?.terminate(); w = null; own = true; here(); };
-  return names => {
+  const need = names => {
     const more = names.filter(n => !asked.has(n) && asked.add(n)).flatMap(n => Array.from({ length: LIST[n] }, (_, i) => [n, i])); if (!more.length) return; if (make) { for (const [n, i] of more) add(n, i, make(n, i)); return; }
     all.push(...more); if (own) return void here();
     try { if (!w) { const mine = w = new Worker(new URL('./synth.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (w !== mine) return; add(e.data.n, e.data.i, e.data); if (++done === all.length) { w.terminate(); w = null; } }; w.onerror = e => { e.preventDefault?.(); if (w === mine) instead(); }; } w.postMessage(more); } catch { instead(); }
   };
+  need.end = () => { w?.terminate(); w = null; own = true; done = all.length = 0; }; return need;
 }
 // what is heard first is made first: on a phone all of it takes a while
 const FIRST = ['plank', 'page', 'tick', 'pen', 'deep', 'crests', 'air', 'lap'], LAST = ['drowned', 'roar', 'ghost', 'galleon', 'under', 'curse', 'lamp', 'horn', 'chain'], place = n => FIRST.includes(n) ? 0 : LAST.includes(n) ? 2 : 1;
 
 // make is given by tools/sound.js, which wants every take at once
 // small: a phone, whose own speaker plays next to nothing under 250 Hz
-export function createSound(cx, out, { make, space, small } = {}) {
+// have: the takes of an output that died, so that they need not be made again
+export function createSound(cx, out, { make, space, small, have = {} } = {}) {
   const now = () => cx.currentTime, G = (v, to) => { const g = cx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to, db) => { const n = cx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (db) n.gain.value = db; n.connect(to); return n; };
   const press = (th, ra, at, re, knee, to) => { const c = cx.createDynamicsCompressor(); c.threshold.value = th; c.ratio.value = ra; c.attack.value = at; c.release.value = re; c.knee.value = knee; c.connect(to); return c; };
   // the end of the chain: rumble no speaker can play is cut, loud moments are held, nothing clips
@@ -64,8 +66,8 @@ export function createSound(cx, out, { make, space, small } = {}) {
   if (space) setRoom(space(cx.sampleRate)); else import('./synth.js').then(m => setTimeout(() => setRoom(m.space(cx.sampleRate)), 200)).catch(() => {});
   const bus = { sea: G(LEVEL.sea), fx: G(LEVEL.fx), music: G(LEVEL.music) }, duck = { sea: G(1, veil), fx: G(1, veil), music: G(1, mix) }, echo = { sea: G(1, roomIn), fx: G(1, roomIn), music: G(1, roomIn) }, send = { sea: G(LEVEL.sea, echo.sea), fx: G(LEVEL.fx, echo.fx), music: G(LEVEL.music, echo.music) }, vol = bus; for (const k in bus) bus[k].connect(duck[k]);        // each bus and its share of the echo turn down together
   const to = (p, v, t = .18, at = now()) => { p.setTargetAtTime(v, at, t); };
-  const takes = {}, turn = {}, live = [], lastAt = {}, count = { most: 0, dropped: 0, played: {} }; let ready = 0;
-  const need = takesFrom(cx, (n, i, b) => { (takes[n] ||= [])[i] = b; ready++; }, make), had = new Set(), want = k => { if (k && !had.has(k)) { had.add(k); if (LATER[k]?.length) need(LATER[k]); } };
+  const takes = Object.fromEntries(Object.entries(have).filter(([n, l]) => l.filter(Boolean).length === LIST[n])), turn = {}, live = [], lastAt = {}, count = { most: 0, dropped: 0, played: {} }; let ready = 0;
+  const ask = takesFrom(cx, (n, i, b) => { (takes[n] ||= [])[i] = b; ready++; }, make), kept = new Set(Object.keys(takes)), need = names => ask(names.filter(n => !kept.has(n))), had = new Set(), want = k => { if (k && !had.has(k)) { had.add(k); if (LATER[k]?.length) need(LATER[k]); } };
   need(Object.keys(LIST).filter(n => !late.has(n)).sort((a, b) => place(a) - place(b)));
 
   // one sound. o: v strength, pan -1..1, rate, at seconds from now, bus, take, far 0..1, len and rise for notes held from a loop, wet
@@ -189,7 +191,7 @@ export function createSound(cx, out, { make, space, small } = {}) {
   const facePan = (run, mid) => { const f = by('face', run); return f ? { pan: at(f.x, f.z, run, mid).pan } : {}; };
   function hear(e, run, mid) { if (e.type === 'offer') play('page'); else if (e.type === 'boss' || e.type === 'lost') warned.clear(); EVENTS[e.type]?.(e, run, mid); }
 
-  return {
+  return { end: () => ask.end(),
     update, play, hear, want, music, count, VOICES, events: Object.keys(EVENTS), marks: Object.keys(MARK), strikes: Object.keys(STRIKE), deaths: Object.keys(DEATH), get takes() { return ready; }, live,
     volumes: v => { for (const k in vol) if (v[k] !== undefined) { const g = LEVEL[k] * (v[k] / 70) ** 1.6; to(vol[k].gain, g, .05); to(send[k].gain, g, .05); } },   // 70 is as it was mixed
     thunder: (km, pan) => { const far = km > 1.1; play(far ? 'far' : 'near', { at: km * 2.94, v: far ? 1.5 / (.6 + km * .5) : 1.15 - .5 * km, pan: pan * .8, rank: 3 }); },

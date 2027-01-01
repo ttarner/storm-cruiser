@@ -1318,10 +1318,16 @@ const setCraft = (v, keep = true) => {
 const nextCraft = () => { if (!CRAFTS[craft]) return; setCraft(CRAFTS[craft][0]); toast(tr(CRAFTS[craft][1])); }; $('swap').onclick = nextCraft; $('trim').onchange = e => setTrim(e.target.checked);
 // browsers only allow sound after a click, tap or key
 const fade = (t = .25) => { if (sound.bus) sound.bus.gain.setTargetAtTime(sound.on && !document.hidden ? (sound.vol / 100) ** 1.7 * 1.5 : 0, sound.cx.currentTime, t); };
-const wake = () => {
+// An iPad or iPhone takes the output away for a screen recording, a call or another app, and may give back one that says it runs and plays nothing.
+// Such an output is thrown away and a new one made at the next touch: only a touch may start one
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1; let madeAt = 0, clockWas = -1, still = 0;
+const drop = () => { const { cx, kit } = sound; if (!cx) return; if (kit) { sound.have = kit.takes; kit.end(); } sound.cx = sound.bus = sound.kit = null; sound.dead = false; clockWas = -1; still = 0; cx.close().catch(() => {}); };
+setInterval(() => { const cx = sound.cx; if (!cx || !sound.on || document.hidden) { still = 0; clockWas = -1; return; } still = cx.currentTime === clockWas ? still + 1 : 0; clockWas = cx.currentTime; if (still > 2) sound.dead = true; else if (!still && !apple) sound.dead = false; }, 400);
+const wake = touched => {
   if (!sound.on || QA.manual) return;
+  if (touched && sound.dead && performance.now() - madeAt > 2500) drop();
   try {
-    if (!sound.cx) { const cx = sound.cx = new (window.AudioContext || window.webkitAudioContext)(), bus = cx.createGain(); bus.connect(cx.destination); sound.bus = bus; bus.gain.value = 0; import('./game/sound.js').then(m => { sound.kit = m.createSound(cx, bus, { small: matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 }); sound.kit.volumes(sound.parts); }).catch(e => { sound.on = false; console.warn('sound:', e.message); }); }
+    if (!sound.cx) { madeAt = performance.now(); const cx = sound.cx = new (window.AudioContext || window.webkitAudioContext)(), bus = cx.createGain(); bus.connect(cx.destination); sound.bus = bus; bus.gain.value = 0; cx.onstatechange = () => { if (cx === sound.cx && cx.state === 'interrupted') sound.dead = true; }; import('./game/sound.js').then(m => { if (cx !== sound.cx) return; sound.kit = m.createSound(cx, bus, { small: matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600, have: sound.have }); sound.kit.volumes(sound.parts); }).catch(e => { sound.on = false; console.warn('sound:', e.message); }); }
     if (sound.cx.state !== 'running' && !document.hidden) sound.cx.resume().then(() => fade(.6), () => {}); else fade();
   } catch { sound.on = false; }
 };
@@ -1329,12 +1335,12 @@ const setSound = (on, vol = sound.vol, keep = true) => {
   sound.on = on; sound.vol = vol; $('sndon').checked = on; $('vol').value = vol; $('vol').style.setProperty('--p', vol + '%'); $('vol-out').textContent = vol + '%';
   if (keep) { try { localStorage.setItem('open-ocean-sound', JSON.stringify([on, vol, sound.parts])); } catch { /* storage blocked */ } wake(); } fade();
 };
-for (const n of ['click', 'pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.cx.state !== 'running') wake(); }, { capture: true, passive: true });
+for (const n of ['click', 'pointerup', 'keydown', 'touchend']) addEventListener(n, () => { if (!sound.cx || sound.dead || sound.cx.state !== 'running') wake(true); }, { capture: true, passive: true });
 // brass clicks, pages turn, a tick is drawn with the pen, and what is bought is paid. The choices in a voyage have sounds of their own
 // what the thumb feels: a board goes down with a knock, a tally splits, a peg goes in, a leaf turns. In a voyage's fight only the boards on its pages speak
 addEventListener('click', e => { const b = e.target.closest?.('button,input,summary'); if (!b || b.type === 'range' || b.closest('#vs') && !b.closest('.veil,.left') || b.matches('.opt') || !sound.on) return; sound.kit?.play(b.matches('.main,.board') ? 'plank' : b.matches('.tally') ? 'split' : b.matches('input') ? 'plank' : b.matches('.pick') ? 'pen' : b.closest('.page') ? 'page' : 'tick', b.matches('input') ? { v: .6, rate: 1.7 } : {}); }, true);
-document.addEventListener('visibilitychange', () => { if (!sound.cx) return; fade(.05); if (document.hidden) setTimeout(() => { if (document.hidden) sound.cx.suspend().catch(() => {}); }, 300); else wake(); });
-$('sndon').onchange = e => setSound(e.target.checked); $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
+document.addEventListener('visibilitychange', () => { if (!sound.cx) return; fade(.05); if (document.hidden && apple) sound.dead = true; if (document.hidden) setTimeout(() => { if (document.hidden) sound.cx?.suspend().catch(() => {}); }, 300); else wake(); });
+$('sndon').onchange = e => { if (e.target.checked) drop(); setSound(e.target.checked); };      // off and on again is also the cure a player tries first $('vol').oninput = e => setSound(+e.target.value > 0, +e.target.value);
 const setPart = (k, v) => { sound.parts[k] = v; const s = $('v-' + k); s.value = v; s.style.setProperty('--p', v + '%'); $('o-' + k).textContent = v ? v + '%' : tr('Off|volume'); sound.kit?.volumes({ [k]: v }); };
 for (const k in sound.parts) $('v-' + k).oninput = e => { setPart(k, +e.target.value); setSound(sound.on, sound.vol); };
 { let v = null; try { v = JSON.parse(localStorage.getItem('open-ocean-sound')); } catch { /* storage blocked */ } const q = v?.[2] || {}; for (const k in sound.parts) setPart(k, q[k] === undefined ? 70 : Math.max(0, Math.min(100, +q[k] || 0))); setSound(v ? !!v[0] : true, v ? Math.max(0, Math.min(100, +v[1] || 0)) : 70, false); }
@@ -1375,7 +1381,7 @@ const CHOICES = {
   res: ['Resolution', [['auto', 'Auto'], ['0.35', '35%'], ['0.5', '50%'], ['0.75', '75%'], ['1', '100%']]],
   cap: ['Frame rate', [['none', 'Unlimited'], ['30', '30 fps, saves battery']]],
   water: ['Water detail', [...lmh, ['ultra', 'Ultra']]], mirror: ['Reflections', [['off', 'Sky only'], ['boat', 'Sky and boat'], ['all', 'Everything']]],
-  plants: ['Plants', [['few', 'Few'], ['normal', 'Normal'], ['dense', 'Dense']]], clouds: ['Clouds', lmh], shadows: ['Shadows', onOff], aa: ['Smooth edges', onOff], glow: ['Glow', onOff],
+  plants: ['Plants', [['few', 'Few'], ['normal', 'Normal|plants'], ['dense', 'Dense']]], clouds: ['Clouds', lmh], shadows: ['Shadows', onOff], aa: ['Smooth edges', onOff], glow: ['Glow', onOff],
 };
 const gfx = { quality: 'auto', res: 'auto', cap: 'none' }; let borrowed = null, level = phone ? 'low' : 'high', retune = () => { Q = resolveGfx(); showGfx(); };
 const setGfx = d => { for (const [k, v] of Object.entries(d || {})) if (CHOICES[k]?.[1].some(o => o[0] === v)) gfx[k] = v; };
