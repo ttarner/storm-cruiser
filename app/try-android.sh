@@ -9,7 +9,7 @@ echo no | avdmanager create avd -f -n sea -k "$image" -d pixel_7 >/dev/null || e
 sed -i "s/^disk.dataPartition.size.*//" "$ANDROID_AVD_HOME/sea.avd/config.ini"; echo "disk.dataPartition.size=2G" >> "$ANDROID_AVD_HOME/sea.avd/config.ini"
 emulator -avd sea -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect >pictures/emulator.txt 2>&1 &
 up() { timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' || { echo "The emulator did not start"; cat pictures/emulator.txt; df -h / | tail -1; exit 1; }; }
-up; phone root; sleep 3; up
+up
 # no explanations by Android over the game
 phone shell settings put global hide_error_dialogs 1; phone shell settings put secure immersive_mode_confirmations confirmed
 # WebGPU finds no graphics card here, and forcing it to draw in software brings the emulator down
@@ -20,4 +20,4 @@ phone logcat -c; phone shell am start -W -n "$id/.MainActivity" | grep -E "Statu
 phone forward tcp:9222 "localabstract:webview_devtools_remote_$(phone shell pidof "$id" | tr -d '\r')"
 timeout 420 node look.js; ok=$?
 phone exec-out screencap -p > pictures/android.png; phone logcat -d > pictures/logcat.txt
-if [ $ok != 0 ]; then grep -A12 "FATAL EXCEPTION" pictures/logcat.txt; grep -iE "chromium|capacitor|console" pictures/logcat.txt | grep -v nativeloader | cut -c1-300 | tail -40; exit 1; fi
+if [ $ok != 0 ]; then tail -15 pictures/emulator.txt; grep -A12 "FATAL EXCEPTION" pictures/logcat.txt; grep -iE "chromium|capacitor|console" pictures/logcat.txt | grep -v nativeloader | cut -c1-300 | tail -40; exit 1; fi
