@@ -1400,9 +1400,9 @@ main().catch(e => { console.error(e); $('load').hidden = true; $('msg').classLis
 
 async function main() {
   const fail = t => { throw Object.assign(new Error(t), { userText: tr(t) }); };
-  if (!navigator.gpu && window.Capacitor) fail('This device cannot draw the game. It needs iOS 26, or Android 12 with a current Android System WebView.');
+  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+  if (!adapter && window.Capacitor) fail('This device cannot draw the game. It needs iOS 26, or Android 12 with a current Android System WebView.');
   if (!navigator.gpu) fail('This game needs WebGPU, which this browser does not offer. Open it in a current version of Chrome, Edge or Safari.');
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) fail('WebGPU is present but found no usable graphics card. Turn on hardware acceleration in the browser settings, then reload.');
   const T = await import('three/webgpu');
   const tsl = await import('three/tsl'), { wgslFn, wgsl, texture, sampler, uniform, varying, attribute, positionWorld, positionLocal, normalWorld, fwidth, cameraPosition, pass, vec2, vec3, float, mix, smoothstep, mx_noise_float, screenUV, length, output, vec4 } = tsl;
