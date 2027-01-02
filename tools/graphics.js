@@ -3,6 +3,7 @@
 //   node tools/graphics.js rest     a game that stands still is hardly drawn and wakes at a touch; the main volume works
 //   node tools/graphics.js parts    the test that leaves out one part of the picture at a time
 //   node tools/graphics.js heat     the scene under the strokes gives way while pictures come late
+//   node tools/graphics.js wake     the sums of the wake stay quiet when pictures come late
 //   node tools/graphics.js auto     Auto with a pretended frame time: as fine as the device can do, and a better quality only while nobody plays
 //   node tools/graphics.js limit    where that is too much: a little coarser, no back and forth, and back to a lower quality when nothing else helps
 const { open, OUT } = require('./lib'), path = require('path'); let bad = 0; const check = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok    ' : 'FAIL  ', t); };
@@ -24,7 +25,7 @@ const tests = {
       return out;
     });
     for (const [k, o] of Object.entries(r)) { check(o.shown && o.gone, `${k}: the page says that it is painting, and stops when it is done`); check(o.most === 1 && !o.back, `${k}: the stroke only grows, to its end`); check(o.ahead > 5 && !o.late.length, `${k}: ${o.ahead} made ahead, ${o.late.length} while the page waits`); }
-    const word = id => p.$eval('#' + id, e => [...e.parentNode.querySelectorAll('b')].filter(b => getComputedStyle(b).visibility === 'visible').map(b => b.textContent).join()); check(await word('g-shadows') === 'On' && await word('g-glow') === 'Off', 'a switch says On or Off'); await p.locator('#g-glow').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'graphics.png') }); await p.tap('#g-glow'); await p.waitForTimeout(60); check(await word('g-glow') === 'On', 'and a finger turns it'); await p.screenshot({ path: path.join(OUT, 'graphics-wet.png') });
+    const word = id => p.$eval('#' + id, e => [...e.parentNode.querySelectorAll('b')].filter(b => getComputedStyle(b).visibility === 'visible').map(b => b.textContent).join()); check(await word('g-shadows') === 'On' && await word('g-glow') === 'Off', 'a switch says On or Off'); await p.tap('#finer'); check(await p.evaluate(() => { const t = document.getElementById('p-gfx'); return t.scrollHeight <= t.clientHeight + 1 && document.getElementById('g-glow').checkVisibility(); }), 'the fine tuning fits the page'); await p.screenshot({ path: path.join(OUT, 'graphics.png') }); await p.tap('#g-glow'); await p.waitForTimeout(60); check(await word('g-glow') === 'On', 'and a finger turns it'); await p.screenshot({ path: path.join(OUT, 'graphics-wet.png') });
     return g;
   },
   async rest() {
@@ -53,6 +54,13 @@ const tests = {
     check(await until(() => __qa.gfx().scale >= 1.99), 'a quick phone is painted at 2 dots to a point: ' + JSON.stringify(await at()));
     await p.waitForTimeout(3000); check((await at()).level === 'low', 'the quality does not change while somebody plays'); await p.evaluate(() => document.getElementById('play').click()); check(await until(() => __qa.gfx().level === 'medium' && __qa.settled()), 'in the pause it rises: ' + JSON.stringify(await at()));
     check(await p.evaluate(() => JSON.parse(localStorage.getItem('open-ocean-learnt')).level === 'medium'), 'and is remembered');
+    return g;
+  },
+  // the sums of the wake, with pictures that come late now and then: they must die down, never grow
+  async wake() {
+    const g = await open({ width: 100, height: 130, touch: true, scale: 3, qa: { mode: 'free', gfxSet: { quality: 'low' }, rings: 60, segs: 80, vol: 16, sky: 256 } }), p = g.p; await ready(p);
+    const src = require('fs').readFileSync(path.join(__dirname, '../index.html'), 'utf8'), most = +src.match(/1 \/ 36, tl \* ([.\d]+)\)/)[1];
+    for (const R of [512, 1024]) { const dx = 128 / R, cap = Math.min(1 / 36, dx * most); let worst = -9; for (let K = .2; K <= 8; K += .2) { let a = [1, 0, 0, 1], sum = 0, time = 0; for (let i = 0; i < 2000; i++) { const dt = Math.min(i % 2 ? 1 / 60 : .034, cap), q = Math.exp(-dt * .45), v = [-dt * 9 / dx / dx * K, 1 - .03 * K].map(x => x * q), m = [.9995 * (1 + dt * v[0]), .9995 * dt * v[1], v[0], v[1]]; a = [m[0] * a[0] + m[1] * a[2], m[0] * a[1] + m[1] * a[3], m[2] * a[0] + m[3] * a[2], m[2] * a[1] + m[3] * a[3]]; const n = Math.hypot(...a); sum += Math.log(n); a = a.map(x => x / n); time += dt; } worst = Math.max(worst, sum / time); } check(worst < 0, `${R} cells: every wave dies down with late pictures, ${worst.toFixed(2)} a second`); }
     return g;
   },
   async limit() {

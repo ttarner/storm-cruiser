@@ -1,4 +1,4 @@
-// Storm Cruiser, offline copy, version 28. The game itself comes from the network when there is one, so updates arrive at once.
+// Storm Cruiser, offline copy, version 29. The game itself comes from the network when there is one, so updates arrive at once.
 // The 3D engine and the font have fixed addresses, so the saved copy is used first.
 const NAME = 'storm-cruiser-2';
 const GAME = ['fleet', 'trial', 'voyage', 'scene', 'shapes', 'run', 'storm', 'enemies', 'spells', 'route', 'screen', 'boss', 'bosses', 'hunters', 'sea', 'sky', 'beasts', 'giants', 'giant-shapes', 'growth', 'models', 'icons', 'chart', 'harbour', 'port', 'words', 'sound', 'synth', 'music', 'tongue', 'fit', 'table', 'notes', 'lang/de', 'lang/es', 'lang/fr', 'lang/it', 'lang/pt'].map(f => `game/${f}.js`).concat(['wheel', 'knot', 'rim', 'grip', 'ready', 'board', 'tar', 'bare', 'strip', 'cord', 'lash', 'dry', 'ring', 'pull'].map(f => `game/hud/${f}.webp`), 'version.txt');
