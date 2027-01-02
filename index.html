@@ -2724,14 +2724,14 @@ async function main() {
   const fine = () => Math.min(scale, .6 + Q.fine * (phone && Q.fine < 1 ? Math.min(scale, 2) : scale));      // a phone stops at 1.2 dots to a point, 1.6 at High: more hardly shows under the strokes, and warms it. Ultra has no such limit
   const bed = () => QA.bed || Math.max(Math.min(scale, .8), fine() * ease) * (without.bed ? .5 : 1);
   const GLOW = phone ? .25 : .5, grain = () => { const q = Math.min(bed(), 2) * Q.mirS, k = scale / paper; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, tall() * q | 0)); stale = true; sp.setResolutionScale(bed() / paper); art.setResolutionScale(k); glow?.setResolutionScale(bed() / paper * GLOW); };
-  const gauge = { own: 0, ms: null };      // the test of the parts: what the drawing took, picture by picture, and the resolution to give back
+  const gauge = { own: 0 };      // the test of the parts: the resolution to give back
   const size = small => { const w = innerWidth, h = tall(), d = small === true ? scale : sheet(); if (d !== paper || w !== size.w || h !== size.h) { paper = d; size.w = w; size.h = h; renderer.setPixelRatio(d); renderer.setSize(w, h, false); } grain(); camera.aspect = w / h; lens(); };
   addEventListener('resize', size); size();
 
   /* ---------- what the files under game/ may use. They are loaded only when wanted, and if one fails the sea goes on ---------- */
   const host = {
     T, tsl, scene, camera, K, U, S, presets, groundAt, windAt, windFrom: () => compass(bearing(wind.dir)), src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip },
-    get craft() { return craft; }, get view() { return view; }, get playing() { return playing; }, get resolution() { return scale / full; }, get drawing() { return load; }, get settled() { return !building; }, get span() { return gfx.cap === '30' ? 33.3 : 16.7; }, get quality() { const n = k => tr(CHOICES.quality[1].find(o => o[0] === k)[1]); return gfx.quality === 'auto' ? `${n('auto')} (${n(level).toLowerCase()})` : n(gfx.quality); }, leave(what) { for (const k in without) delete without[k]; if (what) without[what] = true; scene.visible = !without.scene; if (!gauge.own) { gauge.own = scale; ease = 1; } scale = without.half ? gauge.own / 2 : gauge.own; if (!what) gauge.own = 0; size(!!without.half); gauge.ms = []; }, gauge,   // 1 is the 100% of the settings. drawing: ms the device draws at one picture
+    get craft() { return craft; }, get view() { return view; }, get playing() { return playing; }, get resolution() { return scale / full; }, get drawing() { return load; }, get settled() { return !building; }, get span() { return gfx.cap === '30' ? 33.3 : 16.7; }, get quality() { const n = k => tr(CHOICES.quality[1].find(o => o[0] === k)[1]); return gfx.quality === 'auto' ? `${n('auto')} (${n(level).toLowerCase()})` : n(gfx.quality); }, leave(what) { for (const k in without) delete without[k]; if (what) without[what] = true; scene.visible = !without.scene; if (!gauge.own) { gauge.own = scale; ease = 1; } scale = without.half ? gauge.own / 2 : gauge.own; if (!what) gauge.own = 0; size(!!without.half); }, gauge,   // 1 is the 100% of the settings. drawing: ms the device draws at one picture
     setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, easeWeather: easeSky, borrowView, borrowQuality: borrowGfx,      // easeWeather: for many small steps on the way, cheap; it leaves the sun alone
     land,                                                                     // a voyage's own islands, see above
     magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false, hear: (e, run, mid) => { if (sound.on && sound.cx?.state === 'running') sound.kit?.hear(e, run, mid); },   // hear: an event of the voyage for the ears. place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
@@ -2841,7 +2841,7 @@ async function main() {
       }
     }
     frames++; busy++; const at = performance.now();
-    dev.queue.onSubmittedWorkDone().then(() => { busy--; const t = performance.now(); if (!calmly) load += (Math.min(99, t - Math.max(at, idleAt)) - load) * .05; gauge.ms?.push(t - Math.max(at, idleAt)); idleAt = t;      // how long the device drew: a phone that is busy all the time gets hot and empties its battery, even at 60
+    dev.queue.onSubmittedWorkDone().then(() => { busy--; const t = performance.now(); if (!calmly) load += (Math.min(99, t - Math.max(at, idleAt)) - load) * .05; idleAt = t;      // how long the device drew: a phone that is busy all the time gets hot and empties its battery, even at 60
       if (++done === 3 && !lost) ready(); QA.frames = done; }, () => {});
     QA.probe = probe; QA.K = K; QA.rig = rig; QA.stick = stick; QA.C = { view, p: camera.position.toArray(), t: ctl.target.toArray(), fov: camera.fov, lookX, turn: cam.turn }; QA.ready = U.ready.value;
   };

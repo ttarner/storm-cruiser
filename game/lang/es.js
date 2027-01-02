@@ -288,6 +288,7 @@ export default {
   'Empty slot': 'Hueco vacío',
   // The trial of the device
   '{0} ships': '{0} barcos',
+  'Pictures a second (late)': 'Imágenes por segundo (tarde)',
   'Late pictures: {0}': 'Imágenes con retraso: {0}',
   'No ships': 'Sin barcos',
   'Measuring, {0} s left': 'Midiendo, quedan {0} s',

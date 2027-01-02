@@ -31,18 +31,18 @@ export function createTrial(host, out) {
   const frame = (dt, now) => { if (n) sail(dt); measure(now); };
   document.addEventListener('visibilitychange', restart);                        // a hidden tab draws nothing, which says nothing about the ships
   out.onclick = () => { if (!on) { out.hidden = true; if (host.frame === frame) host.frame = null; } };
-  // what each part of a picture costs on this device: everything first, then the same view with one part more or less, in ms the device draws: the mean of some seconds and the slowest. Everything again at the end tells how much the heat slows it down
+  // what each part of a picture costs on this device: everything first, then the same view with one part more or less: how many pictures a second reached the screen, and how many of them came late. Not the ms of the drawing: a phone slows its graphics chip down until the work fills the picture, so they say the same for much and for little. Everything again at the end tells how much the heat slows it down
   const PARTS = () => [['', tr('Everything')], ['ships', tr('{0} ships', 10)], ['isle', tr('By an island')], ['brush', tr('No strokes')], ['bed', tr('Coarser scene')], ['scene', tr('No scene')], ['mirror', tr('No reflections')], ['sim', tr('No waves')], ['', tr('Everything')]], nap = ms => new Promise(r => setTimeout(r, ms));
   let run = 0;
-  const parts = async (trial, long = 2500) => {
-    trial.set(-1); const me = ++run, lines = [], fleet10 = createFleet(host, { geometry: longboat(T), length: 7, width: 2 }); let away = null; host.frame = null; out.textContent = tr('Measure each part');
-    const back = () => { if (away) { [K.x, K.z, K.h] = away; away = null; K.vx = K.vz = 0; host.place(); } }, end = () => { back(); fleet10.dispose(); host.leave(); host.gauge.ms = null; };
+  const parts = async (trial, long = 4000) => {
+    trial.set(-1); const me = ++run, lines = [tr('Pictures a second (late)')], seen = [], fleet10 = createFleet(host, { geometry: longboat(T), length: 7, width: 2 }); let away = null; host.frame = (dt, now) => { seen.push(now); }; out.textContent = tr('Measure each part');
+    const back = () => { if (away) { [K.x, K.z, K.h] = away; away = null; K.vx = K.vz = 0; host.place(); } }, end = () => { back(); fleet10.dispose(); host.leave(); };
     for (let i = 0; !host.settled || i < 4; i++) { await nap(250); if (me !== run) return end(); }
     for (const [what, name] of PARTS()) {
       back(); host.leave(what); fleet10.count = what === 'ships' ? 10 : 0; for (let i = 0; i < fleet10.count; i++) { const a = i * .628, r = 16 + i % 3 * 10; fleet10.set(i, K.x + Math.cos(a) * r, K.z + Math.sin(a) * r, a); } fleet10.commit();
       if (what === 'isle') { away = [K.x, K.z, K.h]; [K.x, K.z, K.h] = ISLE; K.vx = K.vz = 0; host.place(); }
-      await nap(lines.length ? 900 : 1800); host.gauge.ms = []; let t = 0; while (t < long || !host.gauge.ms.length) { await nap(100); if (me !== run) return end(); if (!document.hidden && host.playing) t += 100; }
-      const ms = host.gauge.ms; lines.push(`${name}: ${Math.round(ms.reduce((a, b) => a + b, 0) / ms.length)} / ${Math.round(Math.max(...ms))} ms`); out.textContent = lines.join('\n');
+      await nap(lines.length > 1 ? 900 : 1800); seen.length = 0; let t = 0; while (t < long || seen.length < 2) { await nap(100); if (me !== run) return end(); if (!document.hidden && host.playing) t += 100; else seen.length = t = 0; }
+      const gaps = seen.slice(1).map((t, i) => t - seen[i]), due = host.span * 1.5; lines.push(`${name}: ${Math.round(gaps.length * 1000 / (seen.at(-1) - seen[0]))} (${gaps.filter(g => g > due).length})`); out.textContent = lines.join('\n');
     }
     run = 0; end(); trial.set(0); host.frame = null; out.textContent = [...lines, tr('Tap to close')].join('\n');
   };
