@@ -64,6 +64,8 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 **A voyage's weather.** `game/sky.js` holds the first and later sky of each route and moves from one to the other in 72 small steps through `host.easeWeather`, which costs one new sea spectrum and one small sky pass, and lets the strips that redraw the sky anyway pick up the change. `host.setWeather` throws the sky map away and draws all island shadows again: only for a cut. `easeWeather` leaves the sun alone for that reason.
 
+**How a voyage ends.** `game/ending.js`, explained in `docs/design/voyage-code.md`, moves the boat after `drive()` has placed her, so it must bring `U.inv`, the sail triangles `U.sA` to `U.sC` and the lamp `U.ba.w` along. The sea draws its foam along the hull from `x` and `z` in boat space alone, however deep she lies, so `pose()` squeezes `U.inv` to where the water cuts her; without that a white slab lies beside a sinking ship. Once she is under, `U.inv` is sent far down. Look at any second with `node tools/shoot.js '{"name":"x","voyage":"won","boss":"ghost","at":[1,2,3]}'`.
+
 **Game files.** `host` is all that the files under `game/` may use of this page; `borrowView` and `borrowQuality` change view or graphics for a while and return the function that gives the player's back. `game/fleet.js` draws many things on the water in one draw each: its `WATER` and `SEAT` repeat how `wgsl-vert` and `lull` place the sea, so change them together and run `node tools/fleet.js water`.
 
 ## Things that must stay in step

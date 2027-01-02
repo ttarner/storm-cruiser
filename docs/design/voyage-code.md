@@ -12,7 +12,8 @@ Rules know nothing about drawing, drawing knows nothing about rules, and free sa
 | `game/trial.js` | The ship trial | `fleet.js`, `host` |
 | `game/scene.js` | Draws the voyage: foes, bolts, spells, rings, finish, storm. Knows no rules | `fleet.js`, `host` |
 | `game/beasts.js`, `giants.js`, `giant-shapes.js` | Bodies and movements of the later enemies and of the three later bosses, used by the scene | `fleet.js`, `host` |
-| `game/sky.js` | The weather of each route, first and later, eased in along the way | `host` |
+| `game/ending.js` | The end of a voyage: how the player's ship goes down, how the last enemy does, where the camera looks meanwhile | `models.js`, `fit.js`, `host` |
+| `game/sky.js` | The weather of each route, first and later, eased in along the way, and the clearing after a win | `host` |
 | `game/harbour.js`, `words.js` | What stays between voyages: prices, buying, the log, saving. Pure rules and the texts | nothing |
 | `game/fit.js` | How the ship is fitted out for whoever sails her: text, side of the helm, movement, flashes, buzz. Whatever moves or flashes asks it | |
 | `game/table.js` | The table the pages lie on: lean, lamp, strokes cut into a board | |
@@ -58,6 +59,19 @@ run = {
 - `runStep(run, input, dt, rnd, route)` moves it on by a fixed 1/60 s and clears `events` first. `rnd` is a seeded function returning 0 to 1; `makeRnd(seed)` is in `run.js`.
 - `input = { x, z, h, vx, vz, u, aground, dodge, cast, pick }`. The boat moves in `index.html`; the rules only read where it is. `dodge` is -1, 0 or 1, the side to go to (negative is to port, the boat's left). `cast` is -1 or the slot, 0 or 1. `pick` is null, the number of a card, or `'keep'`.
 - Events: `dodge {side}`, `shot`, `hit {id, x, z}`, `sunk {id, kind, x, z}`, `hurt {by, amount}`, `wave`, `shield`, `shieldBroke`, `lightning {points: [[x, z], ...]}`, `shadow {id}`, `rise {id}`, `visit {id}`, `shards {amount}`, `loot {kind, amount, x, z}`, `repair {amount}`, `offer {kind}`, `taken {id}`, `aim {id}`, `broadside {x, z}`, `charge`, `galleon`, `boss`, `stage {stage}`, `blast {r}`, `fog`, `wind`, `whirl`, `geyser`, `phantom`, `phantomShot`, `phantomGone`, `guard`, `ram` (these seven with x, z), `light {amount}`, `won`, `lost {cause}`. Those of the later routes are in [the whole sea](whole-sea.md).
+
+## The end of a voyage
+
+When `phase` becomes `'sunk'` or `'won'` the rules stop, and `game/ending.js` plays what is left to see before the log opens. `voyage.js` hands the screen two functions: `ended()` is true once the page may open, and `hurry()`, for a tap, jumps to the last moment.
+
+- `createEnding(host)` is the clock and the player's boat. `LONG` has the seconds: 4.6 when she sinks, 6.2 after a win, 1.5 for either with less movement, which also keeps the camera still. `step(dt)` moves the time on, `pose()` puts the boat over where the waves have her (`HULL`: how each craft lists, hangs and slides under), `view()` says where the camera looks and how much of the way there it has gone. From a shore she first slides to the nearest deep water.
+- After the last moment the scene goes on behind the page: `s` stays at its end and `after` counts on.
+- `disperse` clears the sea of blows and lets the other enemies go: one after another under, after a win; away, when the player has sunk.
+- `createFinale` holds the fleets that only an ending draws: foam that closes over a ship, the two halves of the ghost ship, those she held. The witch, the leviathan and the face say farewell in `giants.js`.
+- After a win the storm draws off (`arena` in `scene.js`) and the weather clears in 20 steps (`clear` in `sky.js`).
+- `ending.stop()` in `begin` and `leave` gives the boat back at any moment of it.
+- `__qa.ending` is another length in seconds; 0 opens the page at once.
+- `tools/shoot.js` makes pictures of any second: `"voyage":"down"` or `"won"` with `"at"`, see the top of that file.
 
 ## What `index.html` offers
 

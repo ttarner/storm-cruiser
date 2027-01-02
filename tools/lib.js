@@ -10,6 +10,7 @@ const serve = (q, r) => {
   r.setHeader('content-type', MIME[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f));
 };
 // TONGUE=it tries any of these tools in another language: the checks of size hold, those that read an English word do not
+// the ships go down at once at the end of a voyage, and the page opens; qa ending: null lets them take their time
 // offline: true lets the page install its service worker, which is off in the other tests
 const open = async ({ width = 640, height = 420, qa = {}, touch = false, offline = false, scale = 1 }) => {
   if (!fs.existsSync(THREE)) { console.error('Run this first: npm ci --prefix tools'); process.exit(1); }
@@ -21,7 +22,7 @@ const open = async ({ width = 640, height = 420, qa = {}, touch = false, offline
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, serviceWorkers: offline ? 'allow' : 'block' }), p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (/error/i.test(m.text()) && !/ERR_FAILED|MIME type/.test(m.text())) errors.push(m.text().slice(0, 600)); });
   await ctx.route(/^https:/, r => { const u = r.request().url(); if (!u.includes('three@0.187.0')) return r.abort(); r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(THREE, u.split('@0.187.0/')[1])) }); });
-  await p.addInitScript(o => { window.__qa = { errors: [], mode: 'free', ...o }; }, { tongue: process.env.TONGUE || 'en', ...qa });
+  await p.addInitScript(o => { window.__qa = { errors: [], mode: 'free', ...o }; }, { tongue: process.env.TONGUE || 'en', ending: 0, ...qa });
   await p.goto(`http://localhost:${srv.address().port}`);
   return { p, ctx, srv, errors, close: async () => { await browser.close(); srv.close(); } };
 };

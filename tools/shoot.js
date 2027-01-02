@@ -5,12 +5,16 @@
 // ships 10|20|40 = the ship trial, which is at low quality and isometric unless view says otherwise
 // voyage "fight|storm|inside|deep|tentacles|yard|shards|merchant|cursed|galleon|crowd|spells|lightning|fog|wind|loot|finish|boss|brace|eye|maw|sunk|whirl|geyser|phantom|rise|overrun|light|lit" = that moment of a voyage, in the voyage's own weather and view; weather and sea still override it. "warm":6 is enough, 1 for lightning
 //   and of the later routes: "rammer|ram|pack|bite|serpent|coil|marks|tides|current|swirl": a rammer that aims, its charge, a pack circling, a bite, the serpent below, above, warned blows (one has just landed), walls of water from ahead and behind, a band of current, the water round the witch's island; face the last arena, near its storm
+//   how a voyage ends: "voyage":"down" the ship goes down, "voyage":"won" with "boss":"ghost|witch|leviathan|face" the last enemy does. "at":2.5 is the second of the animation, "at":[.5,1.5,3] makes a picture of each, name-0.5.png and so on, without the screen on top.
+//     "by":"rocks" or [metres ahead, metres to starboard] is what struck her, "away":[x, z] where the ship lies from the boss, "calm":true less movement; "craft" and "run" as below
 //   "touch":true,"scale":2 a phone's screen with two dots to a pixel, for the pictures in app/art/store
 //   "route":"tides" sails that route, "sky":"first"|"later" under its first or later weather (game/sky.js); "craft":"cruiser"|"galley" sails it with her; lit is the lighthouse just after it was woken, warm 5 to 14 its fast turn; rise the phantom ship coming up, overrun her last run; "run":{...} is put over the voyage's own fields
 const { open, OUT } = require('./lib'), fs = require('fs'), path = require('path');
 (async () => {
   const o = { name: 'shot', weather: 'Trade wind', at: [-22, 9, -.22], boat: 'cruiser', view: 'chase', orbit: 0, warm: 3, thr: 0, rud: 0, sea: {}, quality: 'medium', w: 640, h: 420, ...JSON.parse(process.argv[2] || '{}') };
-  const g = await open({ width: o.w, height: o.h, touch: !!o.touch, scale: o.scale || 1, qa: { manual: true, dpr: o.scale || 1, sky: 2048, steps: 16, vol: 32, rings: 200, segs: 280, dt: .1, set: o.sea, craft: o.boat, v: o.speed, warm: o.warm, orbit: o.orbit, zoom: o.zoom, drive: { thr: o.thr, rud: o.rud }, gfxSet: { quality: o.quality }, ...(o.voyage ? { fleet: { route: o.route || 'shoals', craft: o.craft || 'yacht', planks: 0, bolts: 0, know: ['whirl', 'phantom'], light: ['light', 'lit'].includes(o.voyage) } } : {}) } });
+  const g = await open({ width: o.w, height: o.h, touch: !!o.touch, scale: o.scale || 1, qa: { manual: true, ending: ['won', 'down'].includes(o.voyage) ? null : 0, dpr: o.scale || 1, sky: 2048, steps: 16, vol: 32, rings: 200, segs: 280, dt: .1, set: o.sea, craft: o.boat, v: o.speed, warm: o.warm, orbit: o.orbit, zoom: o.zoom, drive: { thr: o.thr, rud: o.rud }, gfxSet: { quality: o.quality }, ...(o.voyage ? { fleet: { route: o.route || 'shoals', craft: o.craft || 'yacht', planks: 0, bolts: 0, know: ['whirl', 'phantom'], light: ['light', 'lit'].includes(o.voyage) } } : {}) } });
+  const film = ['down', 'won'].includes(o.voyage) ? [].concat(JSON.parse(process.argv[2]).at ?? 2.5) : null; if (film && o.calm) { await g.ctx.addInitScript(() => localStorage.setItem('storm-cruiser-fit', JSON.stringify({ calm: true, soft: true }))); await g.p.reload(); }
+  if (film) g.p.on('console', m => { if (/^(game|voyage):/.test(m.text())) console.error(m.text()); });
   const fail = setInterval(() => { if (g.errors.length) { console.error(g.errors[0]); process.exit(1); } }, 200);
   await g.p.waitForFunction(() => __qa.shoot, null, { timeout: 45000, polling: 100 });
   const names = await g.p.evaluate(() => Object.keys(__qa.presets)); if (!names.includes(o.weather)) { console.error(`No weather "${o.weather}". Use: ${names.join(', ')}`); process.exit(1); }
@@ -18,7 +22,7 @@ const { open, OUT } = require('./lib'), fs = require('fs'), path = require('path
     await g.p.evaluate(n => { const b = document.querySelector(`#trial [value="${n}"]`); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); }, o.ships);
     await g.p.waitForFunction(() => __qa.trial()?.count && __qa.settled(), null, { timeout: 45000, polling: 100 }); if (!('view' in JSON.parse(process.argv[2]))) o.view = 'iso';
   }
-  const moment = o.voyage && await g.p.evaluate(async ([name, set, over, sky]) => {
+  const moment = o.voyage && await g.p.evaluate(async ([name, set, over, sky, end]) => {
     document.getElementById('go').click(); const nap = () => new Promise(r => setTimeout(r, 50)), t0 = Date.now(); while (!__qa.voyage()?.run) { if (__qa.errors.length || Date.now() - t0 > 6e4) throw new Error('the voyage did not start: ' + (__qa.errors[0] || document.getElementById('note').textContent)); await nap(); } __qa.drive = {};
     const { place, ROUTE } = await import('./game/route.js'), { bossStart, BOSS } = await import('./game/boss.js'), route = __qa.voyage().route, { host } = __qa, { K } = host, r = __qa.voyage().run; if (sky) { const { SKIES } = await import('./game/sky.js'), k = SKIES[route.id], [n, own] = k[sky] || k.first; set = { ...host.presets[n], ...own, sun: host.S.sun, az: host.S.az, ...set }; } if (Object.keys(set).length) { host.setWeather = host.easeWeather = () => {}; Object.assign(host.S, set); } await nap();
     const at = (l, a) => { [K.x, K.z] = place(l, a); r.along = l; r.storm = l - 90; r.next.group = 1e9; r.next.tentacle = r.next.galleon = 99; host.land?.follow(K.z); };
@@ -45,8 +49,24 @@ const { open, OUT } = require('./lib'), fs = require('fs'), path = require('path
       if (name === 'swirl' || name === 'turning') { const { ROCK, landOf } = await import('./game/route.js'), [x, z] = place(ROUTE.arena.along, 0); route.boss = 'witch'; route.rock = { x, z, ...ROCK }; await host.land?.set(landOf(route)); at(ROUTE.arena.along - 34, 0); r.storm = ROUTE.length - 60; bossStart(r, route); Object.assign(r.boss, { t: 9, flow: 2.7, turn: name === 'turning' ? 1.7 : 9 }); r.foes[0].gun = 99; host.land?.follow(K.z); }
       if (name === 'face') { route.boss = 'face'; at(ROUTE.arena.along + 48, 0); r.storm = ROUTE.length - 60; bossStart(r, route); Object.assign(r.boss, { t: 9, wall: 95 }); Object.assign(r.foes[0], { state: 'stare', t: 2, age: 2, gun: 99 }); }
       void scene; }
+    if (name === 'down') {
+      if (end.by === 'rocks') { const o = route.obstacles[0]; let d = 60; const s = -Math.sign(o.across); while (d > 5 && host.groundAt(o.x + s * d, o.z) < -.15) d -= .5; window.ashore = [o.x + s * d, o.z]; at(o.along, o.across + s * (d + 12)); } else at(300, 0); r.storm = r.along - (end.by === 'storm' ? -6 : 46); boats(r.along + 26, 4);
+      window.finish = () => { if (Array.isArray(end.by)) { const [a, b] = end.by, c = Math.cos(K.h), s = Math.sin(K.h); r.balls.push({ x: K.x + c * a * .3 - s * b * .3, z: K.z + s * a * .3 + c * b * .3, vx: 0, vz: 0, left: 1, harm: 4, by: 'galleons' }); } else r.storm = Math.max(r.storm, r.along + 6); if (end.by === 'rocks') { [K.x, K.z] = ashore; r.storm = 0; r.rocks = 0; } r.hull = .01; r.dodge.safe = r.shield.left = 0; };
+    }
+    if (name === 'won') {
+      const { ROCK, landOf } = await import('./game/route.js'), [x, z] = place(ROUTE.arena.along, 0), b = route.boss = end.boss || 'ghost', away = end.away || { ghost: [-20, 30], witch: [6, 36], leviathan: [-8, 32], face: [-12, 62] }[b]; if (b === 'witch') { route.rock = { x, z, ...ROCK }; await host.land?.set(landOf(route)); }
+      at(ROUTE.arena.along - 30, 0); r.storm = ROUTE.length - 60; bossStart(r, route); const f = r.foes[0]; Object.assign(r.boss, { t: 9, wall: 95, flow: b === 'witch' ? 2.7 : 0, turn: 99 }); Object.assign(f, { gun: 99, ring: 99, jaws: 99, special: 99, state: { ghost: 'sail', witch: 'rule', leviathan: 'up', face: 'stare' }[b], t: 2, age: 0 }); [f.x, f.z] = place(ROUTE.arena.along + (b === 'face' ? 101 : 0), 0); if (b === 'leviathan') f.h = .35; K.x = f.x + away[0]; K.z = f.z + away[1]; r.along = ROUTE.start.z - K.z; boats(r.along + 12, 3); host.land?.follow(K.z); r.up.heavy = 0;
+      window.finish = () => { f.hp = .01; if (b === 'leviathan') f.state = 'up'; r.boss.stage = 2; r.hull = 100; r.shots.push({ x: f.x, z: f.z, vx: 0, vz: 0, left: 1 }); for (let i = 0; i < 5; i++) r.balls.push({ x: K.x + 8 + i * 2, z: K.z - 14, vx: 3, vz: 12, left: 5, harm: 0, by: 'ghost' }); };
+    }
     Object.assign(r, over); __qa.voyage().snap(); return true;
-  }, [o.voyage, { ...(JSON.parse(process.argv[2]).weather ? await g.p.evaluate(w => __qa.presets[w], o.weather) : {}), ...o.sea }, o.run || {}, o.sky]);
+  }, [o.voyage, { ...(JSON.parse(process.argv[2]).weather ? await g.p.evaluate(w => __qa.presets[w], o.weather) : {}), ...o.sea }, o.run || {}, o.sky, { by: o.by, boss: o.boss, away: o.away }]);
+  if (film) {
+    const shots = await g.p.evaluate(async ([o, film]) => {
+      const q = __qa, idle = () => q.renderer.backend.device.queue.onSubmittedWorkDone().then(() => new Promise(r => setTimeout(r, 20))), out = []; await q.shoot({}, null, 'iso'); window.finish(); const E = q.voyage().ending;
+      for (const s of film) { q.hold = true; for (let i = 0; i < 200 && !(E.on && E.s + E.after >= s - .1); i++) { q.again(); await idle(); } q.hold = false; q.again(); if (!q.voyage().run) throw new Error('the voyage broke off'); out.push([s, document.querySelector('canvas').toDataURL('image/png'), E.on, E.s, q.voyage().run.phase]); await idle(); } return out;
+    }, [o, film]); clearInterval(fail); const bad = [...g.errors, ...await g.p.evaluate(() => __qa.errors.map(String))];
+    for (const [s, png, on, at, phase] of shots) { const f = path.join(OUT, `${o.name}-${s}.png`); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); console.log(f, phase, on ? at.toFixed(2) : 'NOT ENDING'); } console.log(bad.length ? bad[0] : 'no errors'); await g.close(); process.exit(bad.length || shots.some(s => !s[2]) ? 1 : 0);
+  }
   if (moment) { o.weather = null; o.at = null; o.view = 'iso'; }
   const png = await g.p.evaluate(o => __qa.shoot({ ...__qa.presets[o.weather], ...o.sea }, o.at, o.view), o), f = path.join(OUT, o.name + '.png');
   fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); clearInterval(fail);

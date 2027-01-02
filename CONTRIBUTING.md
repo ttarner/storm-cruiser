@@ -34,7 +34,7 @@ The sea, the weather, the boats, free sailing, the menu and the settings are in 
 | `route.js`, `run.js`, `storm.js`, `enemies.js`, `hunters.js`, `boss.js`, `bosses.js`, `sea.js`, `spells.js`, `growth.js` | The rules. They run without a browser |
 | `harbour.js`, `words.js`, `notes.js` | What stays between voyages, the texts, the notes that teach the first voyage |
 | `tongue.js`, `lang/` | The languages |
-| `scene.js`, `fleet.js`, `sky.js`, `shapes.js`, `models.js`, `beasts.js`, `giants.js`, `giant-shapes.js` | Drawing |
+| `scene.js`, `fleet.js`, `sky.js`, `shapes.js`, `models.js`, `beasts.js`, `giants.js`, `giant-shapes.js`, `ending.js` | Drawing |
 | `screen.js`, `port.js`, `chart.js`, `icons.js`, `table.js`, `fit.js` | What the player reads, presses and sets |
 | `sound.js`, `synth.js`, `music.js` | Everything heard |
 | `voyage.js` | Joins rules, drawing, screen and boat |

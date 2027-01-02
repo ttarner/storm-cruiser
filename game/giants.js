@@ -3,8 +3,9 @@
 import * as G from './giant-shapes.js';
 import { ROUTE, place } from './route.js';
 import { facets } from './shapes.js';
+import { LONG } from './ending.js';
 
-const TAU = Math.PI * 2, W = [1, 1, 1], END = 3, HALF = 27;                                  // seconds each of them takes to go; half the side of the cloud the face is painted on
+const TAU = Math.PI * 2, W = [1, 1, 1], END = LONG.won, HALF = 27;                                  // seconds each of them takes to go: the moments below are written for that; half the side of the cloud the face is painted on
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = v => { v = clamp(v); return v * v * (3 - 2 * v); }, to = (v, w, d) => v < w ? Math.min(w, v + d) : Math.max(w, v - d), turned = a => Math.atan2(Math.sin(a), Math.cos(a));
 const grid = (x, X, nx, z, Z, nz) => { const f = [], a = i => x + (X - x) * i / nx, b = j => z + (Z - z) * j / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) f.push([W, [a(i), 0, b(j)], [a(i), 0, b(j + 1)], [a(i + 1), 0, b(j + 1)], [a(i + 1), 0, b(j)]]); return f; };
 const disc = (R, rings, n) => { const f = [], at = (q, j) => [Math.cos(j / n * TAU) * q, 0, Math.sin(j / n * TAU) * q]; for (let i = 0; i < rings; i++) for (let k = 0; k < n; k++) f.push([W, at(R * i / rings, k), at(R * i / rings, k + 1), at(R * (i + 1) / rings, k + 1), at(R * (i + 1) / rings, k)]); return f; };
@@ -68,8 +69,8 @@ const FX = {
     let e1 = B.z*ship*smoothstep(1.0, 0.86, max(abs(u0.x), abs(u0.y)))*smoothstep(0.0, 3.0, w.y); return vec4f(c*cover, cover)*e1;`,
 };
 
-export function createGiants({ host, F: all, add, one, gush, calm }) {
-  const { T, K } = host, V = [0, 0, 0], R = {}, F = {}, body = (k, r, o) => { R[k] = r; F[k] = add('giant-' + k, r.geometry, { max: 1, ...o }); };
+export function createGiants({ host, F: all = {}, add, one, gush, calm }) {
+  const { T, K } = host, V = [0, 0, 0], R = {}, F = {}, F0 = all, body = (k, r, o) => { R[k] = r; F[k] = add('giant-' + k, r.geometry, { max: 1, ...o }); };
   const paint = (k, faces, o) => { F[k] = add('giant-' + k, faces, { fx: FX[k], ride: 'drape', max: 1, ...o }); };
   body('leviathan', G.leviathan(T), { length: 40, width: 14 }); body('tail', G.tail(T), { ride: 'up' }); body('fortress', G.fortress(T), { ride: 'up' }); body('fetters', G.fetters(T), { ride: 'up' }); body('witch', G.witch(T), { ride: 'up' });
   paint('shade', grid(-35, 33, 34, -16, 16, 12), { max: 4, lift: .35 }); paint('draught', disc(28, 7, 40), { lift: .45 }); body('robe', G.robe(T), { ride: 'up', fx: FX.robe, tint: true, front: true, depth: true });                                                    // it hides what is behind it, as a solid thing does
@@ -80,12 +81,12 @@ export function createGiants({ host, F: all, add, one, gush, calm }) {
   let warm = true, stage = -1; const gone = { t: 9, kind: '', x: 0, z: 0, h: 0 };                                                    // the one that has just been beaten
 
   // ---- the leviathan ----
-  const N = G.SPINE, Y = new Float32Array(N), Z = new Float32Array(N), lev = { gape: 0, broke: [9, 9], hung: 0 }, lash = { up: 0, r: 9, h: 0, x: 0, z: 0, lie: 9 };
+  const N = G.SPINE, Y = new Float32Array(N), Z = new Float32Array(N), lev = { gape: 0, rear: 0, broke: [9, 9], hung: 0 }, lash = { up: 0, r: 9, h: 0, x: 0, z: 0, lie: 9 };
   const follow = (b, s, y, z, roll, pitch) => { R.leviathan.point(s, 0, y, z, V); R.leviathan.put(b, V[0], V[1], V[2], Math.atan2(R.leviathan.at[s * 12 + 5], R.leviathan.at[s * 12 + 3]), pitch, roll); };
   // rise and sink go from 0 to 1, head first
   function bend(now, rise, sink, tail) {
     const L = R.leviathan, g = lev.gape;
-    for (let i = 0; i < N; i++) { const u = i / (N - 1), up = ss(rise * 1.7 - (1 - u) * .7), down = ss(sink * 1.7 - (1 - u) * .7), neck = Math.max(0, u - .62) / .38; Y[i] = Math.sin(now * .9 - i * .4) * .22 * (2.4 - 1.4 * u) + neck * neck * (1.3 + 3.2 * g) - 14 * (1 - up) - 17 * down + 5.5 * Math.sin(Math.min(1, sink * 1.6) * Math.PI) * (1 - u) * (sink > 0 ? 1 : 0) - 3.5 * tail * Math.max(0, .4 - u) / .4; Z[i] = Math.sin(now * .65 - i * .33) * (1.9 - 1.5 * u); }
+    for (let i = 0; i < N; i++) { const u = i / (N - 1), up = ss(rise * 1.7 - (1 - u) * .7), down = ss(sink * 1.7 - (1 - u) * .7), neck = Math.max(0, u - .62) / .38; Y[i] = Math.sin(now * .9 - i * .4) * .22 * (2.4 - 1.4 * u) + neck * neck * (1.3 + 3.2 * g + 7.5 * lev.rear) - 14 * (1 - up) - 17 * down + 5.5 * Math.sin(Math.min(1, sink * 1.6) * Math.PI) * (1 - u) * (sink > 0 ? 1 : 0) - 3.5 * tail * Math.max(0, .4 - u) / .4; Z[i] = Math.sin(now * .65 - i * .33) * (1.9 - 1.5 * u); }
     for (let i = 0; i < N; i++) { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), l = (b - a) * G.STEP, p = Math.atan2(Y[b] - Y[a], l); L.put(i, G.REAR + i * G.STEP, Y[i], Z[i], Math.atan2(Z[b] - Z[a], l), p); }
     const e = N - 1, p = Math.atan2(Y[e] - Y[e - 1], G.STEP), breath = .035 * (1 + Math.sin(now * 1.1)); L.point(e, -1.8, 3, 0, V); L.put(G.SKULL, V[0], V[1], V[2], 0, p * .6 + .62 * g + breath * .5); L.point(e, -2, 1, 0, V); L.put(G.JAW, V[0], V[1] - .3 * g, V[2], 0, p * .5 - .30 * g - breath);
     // chains and masts go one after another as it is hurt
@@ -95,7 +96,7 @@ export function createGiants({ host, F: all, add, one, gush, calm }) {
   function leviathan(run, dt, now, f) {
     const b = run.boss, below = f.state === 'shadow', k = f.state === 'rise' ? f.t / 1.6 : f.state === 'sink' ? f.t / 1.4 : 0, up = !below && f.state !== 'rise' && f.state !== 'sink'; for (let i = 0; i < 2; i++) lev.broke[i] += b.stage > i ? dt : 0;
     lev.gape = f.state === 'gape' ? to(lev.gape, 1, dt / .8) : to(lev.gape, 0, dt / .14); lev.hung = to(lev.hung, f.state === 'tail' ? 1 : 0, dt / .5);
-    const dark = below ? Math.min(1, f.t / .8) : f.state === 'rise' ? 1 - ss(k * 1.5) : f.state === 'sink' ? ss(k * 2 - 1) : 0; if (dark > 0) one(F.shade, f.x, f.z, f.h, 1, 0, 1, dark, 0);
+    const dark = below ? Math.min(1, f.t / .8) : f.state === 'rise' ? 1 - ss(k * 1.5) : f.state === 'sink' ? ss(k * 2 - 1) : 0; if (dark > 0) one(F.shade, f.x, f.z, f.h, 1, 0, 1, dark, 0); lev.rear = 0;
     if (!below) { bend(now, f.state === 'rise' ? k : 1, f.state === 'sink' ? k : 0, lev.hung); one(F.leviathan, f.x, f.z, f.h, 1); const foam = f.state === 'rise' ? ss(k * 2 - .5) : f.state === 'sink' ? 1 - ss(k * 1.6 - .6) : 1; if (foam > 0) one(F.shade, f.x, f.z, f.h, 1, 0, 1, foam, 1); }
     if (f.state === 'gape' || lev.gape > 0) { const x = f.x + Math.cos(f.h) * 17, z = f.z + Math.sin(f.h) * 17; let told = false; for (const m of run.marks || []) if (m.kind === 'jaws' && Math.hypot(m.x - x, m.z - z) < 4) told = true; one(F.draught, x, z, 0, 1, 0, told || f.state !== 'gape' ? 0 : 1, f.state === 'gape' ? ss(f.t / .5) : lev.gape, clamp(f.t / 2.4)); }        // scene.js draws the rim itself when there is a mark
   }
@@ -126,11 +127,12 @@ export function createGiants({ host, F: all, add, one, gush, calm }) {
     for (let i = 0; i < G.STRANDS; i++) { const a = 1.25 + i / (G.STRANDS - 1) * (TAU - 2.5), o = G.HAIR + i * 3; L.point(3, Math.cos(a) * 2.35, .25, Math.sin(a) * 2.35, V); let x = V[0], y = V[1], z = V[2]; const A = a + twist; for (let j = 0; j < 3; j++) { const out = .10 + .10 * j + .10 * Math.sin(now * 1.1 + i * 1.7 - j * .8) + .30 * c, side = -.55 * d * w * (j + 1) * .5 + .10 * Math.sin(now * .9 + i - j); L.put(o + j, x, y, z, A, out, side, Math.max(.001, wash)); x += (Math.cos(A) * Math.sin(out) * 3 + Math.sin(A) * side * 1.5) * wash; z += (Math.sin(A) * Math.sin(out) * 3 - Math.cos(A) * side * 1.5) * wash; y -= Math.cos(out) * 3 * wash; } }
     L.done(); const S = R.robe; for (let b = 0; b < 3; b++) for (let i = 0; i < 12; i++) S.at[b * 12 + i] = L.at[b * 12 + i]; S.done(); tell(S.geometry, 'color', 3, d * w, Math.max(c, w), Math.min(1, end / 1.6)); tell(S.geometry, 'glow', 1, Math.max(0, stage));
   }
-  function witch(run, dt, now, f, x, z, end) {
-    const b = run.boss; hag.left -= dt; hag.cast = to(hag.cast, f?.state === 'cast' ? 1 : 0, dt / .4); hag.turn = to(hag.turn, hag.left > 0 ? 1 : 0, dt / .5); if (f) hag.h = f.h; for (let i = 0; i < 2; i++) hag.snap[i] += b.stage > i ? dt : 0;
-    one(F.fortress, x, z, 0, 1, ground); const L = R.fetters; for (let i = 0; i < 4; i++) { const free = end > 0 ? ss(end / .8) : i % 2 ? 0 : ss(hag.snap[i >> 1] / .7), [a, d, h] = G.TOWERS[i]; L.put(i, Math.cos(a) * (d - 1.4), h - .8, Math.sin(a) * (d - 1.4), 0, 0, 0, free > .99 ? 0 : 1); if (free > 0 && free <= .99) { const o = i * 12, q = free * free; L.at[o + 1] -= 7 * q; } }
+  // end: the script of her end runs slower than it was written, and starts when the water lets go of her
+  function witch(run, dt, now, f, x, z, end, e) {
+    const b = run.boss, calls = end > 0 && end < 1.6 && !e?.still, down = e?.still ? 15 * e.share ** 2 : 0, chains = end; if (end) end = e?.still ? 1e-3 : Math.max(1e-3, (end - 1.6) * .66); hag.left -= dt; hag.cast = to(hag.cast, f?.state === 'cast' || calls ? 1 : 0, dt / (calls ? .8 : .4)); hag.turn = to(hag.turn, hag.left > 0 ? 1 : 0, dt / .5); if (f) hag.h = f.h; for (let i = 0; i < 2; i++) hag.snap[i] += b.stage > i ? dt : 0;
+    one(F.fortress, x, z, 0, 1, ground); const L = R.fetters; for (let i = 0; i < 4; i++) { const free = chains > 0 ? ss(chains / .8) : i % 2 ? 0 : ss(hag.snap[i >> 1] / .7), [a, d, h] = G.TOWERS[i]; L.put(i, Math.cos(a) * (d - 1.4), h - .8, Math.sin(a) * (d - 1.4), 0, 0, 0, free > .99 ? 0 : 1); if (free > 0 && free <= .99) { const o = i * 12, q = free * free; L.at[o + 1] -= 7 * q; } }
     for (let i = 0; i < 3; i++) { const [a, d, y] = G.BELLS[i], swing = (.10 + .55 * Math.max(hag.cast, hag.turn)) * Math.sin(now * 3.1 + i * 1.3); L.put(4 + i, Math.cos(a) * d, y, Math.sin(a) * d, 0, swing); } L.put(7, 0, 0, 0); L.done(); one(F.fetters, x, z, 0, 1, ground);
-    hagPose(now, end); const big = 1.2 + .06 * Math.max(0, stage); one(F.witch, x, z, hag.h, big, ground + G.KEEP); if (end < 1.9) one(F.robe, x, z, hag.h, big, ground + G.KEEP, end ? Math.max(.05, 1 - ss((end - .2) / 1.5)) : 1, end ? 1 - ss((end - 1.1) / .7) : 1);
+    hagPose(now, end); const big = 1.2 + .06 * Math.max(0, stage); if (down < 15) one(F.witch, x, z, hag.h, big, ground + G.KEEP - down); if (end < 1.9 && down < 15) one(F.robe, x, z, hag.h, big, ground + G.KEEP - down, end ? Math.max(.05, 1 - ss((end - .2) / 1.5)) : 1, end ? 1 - ss((end - 1.1) / .7) : 1);
   }
 
   // ---- the storm's face ----
@@ -138,12 +140,13 @@ export function createGiants({ host, F: all, add, one, gush, calm }) {
   // lightning inside it: at least 1.7 s apart, so with the storm's own never more than two in a second. With reduced motion it only glows, slowly
   function bolt(dt, now) { sky.t += dt; if (now > sky.next) { sky.next = now + 1.7 + 1.5 * Math.abs(Math.sin(now * 5.3)); sky.t = 0; } return calm.matches ? .25 + .2 * Math.sin(now * .8) : Math.max(0, 1 - sky.t / .6) ** 1.5; }
   function look(x, z, up, size, seen, light, gather, torn) { const g = mask; tell(g, 'color', 3, vis.yaw, vis.up, Math.round(vis.ember * 20) + .01 + .97 * clamp(light)); tell(g, 'glow', 1, vis.open); tell(g, 'normal', 3, (K.x - x) / size, ((2 - up) * .816 - (K.z - z) * .577) / size, 2 * Math.max(0, stage) + .001 + .998 * clamp(gather)); one(F.visage, x, z, 0, size, up, 1, seen, torn); }
-  function face(run, dt, now, f, x, z, end) {
+  // its end: the mouth opens on nothing, the lightning in it goes out, and the cloud comes apart from the middle, rising, until it is weather like any other
+  function face(run, dt, now, f, x, z, end, e) {
     const at = run.boss.at, s = f?.state || 'end', on = f ? s === 'gone' ? 0 : s === 'come' ? ss(f.t / 1.5) : 1 : 1; vis.seen = s === 'gone' ? to(vis.seen, 0, dt / .7) : on; if (s !== 'gone') vis.at = at; if (vis.seen <= 0) return;
     // it looks towards the middle: turned to the side from east and west, thrown back when it stands south
     vis.yaw = -Math.cos(vis.at) * .78 + .05 * Math.sin(now * .5); vis.up = Math.max(-.12, Math.sin(vis.at) * .50) + .03 * Math.sin(now * .7) + (s === 'cast' ? .10 * Math.sin(Math.min(1, f.t) * Math.PI) : 0);
     vis.ember = to(vis.ember, s === 'aim' ? 1 : s === 'cast' && f.t < 1.1 ? .85 : 0, dt / .3); vis.open = to(vis.open, s === 'cast' ? 1 : s === 'aim' ? .35 + .5 * f.t / 1.1 : end ? 1 : .10 + .05 * Math.sin(now * .9), dt / .35);
-    const light = bolt(dt, now) * (end ? 1 - end / END : 1); if (end) { x = gone.x; z = gone.z; } look(x + 3 * Math.cos(vis.at), z + 41 * ss(Math.sin(vis.at) * 1.6 - .5), 19, HALF * (1 + .03 * Math.max(0, stage)), (s === 'come' ? Math.min(1, f.t / .5) : 1) * (s === 'gone' ? vis.seen : 1), light, vis.seen * (s === 'gone' ? vis.seen : 1), end ? ss(end / END) : 0);
+    const light = end ? .5 * (1 - ss(end / 1.6)) : bolt(dt, now), torn = e?.still ? 0 : clamp((end - 1.1) / 4.2) ** 1.25 * .76 + .2 * clamp(end - 5.2), fade = e?.still ? 1 - e.share : 1; if (end) { x = gone.x; z = gone.z; } look(x + 3 * Math.cos(vis.at), z + 41 * ss(Math.sin(vis.at) * 1.6 - .5), 19 + 9 * torn * torn, HALF * (1 + .03 * Math.max(0, stage) + .30 * torn * torn), (s === 'come' ? Math.min(1, f.t / .5) : 1) * (s === 'gone' ? vis.seen : 1) * fade, light, vis.seen * (s === 'gone' ? vis.seen : 1), torn);
   }
   // the storm behind the ship lets it show, and draws it back at once where there is anything to look out for: once in a while when lightning lights the cloud; then for some seconds; then nearly always
   function behind(run, dt, now, x, much) {
@@ -160,21 +163,33 @@ export function createGiants({ host, F: all, add, one, gush, calm }) {
       if (e.type === 'turning') { hag.left = 1.9; hag.way = e.flow > 0 ? 1 : -1; }
       else if (e.type === 'sunk' && FLEETS[e.kind]) { gone.t = 0; gone.kind = e.kind; gone.x = e.x; gone.z = e.z; gone.h = e.h; gone.n = 0; }
     },
-    draw(run, dt, now, x, route) {
+    draw(run, dt, now, x, route, e = null) {
       const b = run.boss, f = b && run.foes.find(f => f.kind === b.kind);
       if (warm) { warm = false; F.shade.mesh.renderOrder = .95; F.draught.mesh.renderOrder = .96; F.robe.mesh.renderOrder = .97; if (all?.burst) F.visage.mesh.renderOrder = all.burst.mesh.renderOrder - .05; for (const k of [...FLEETS[route.boss] || [], ...(route.face ? ['visage'] : [])]) one(F[k], K.x, K.z, 0, 0, 0, 1, 1, 0); }          // what this route needs, at no size, so that it is ready before the fight. Its water lies under every warning
       if (!b || !FLEETS[b.kind]) { if (route.face && !b) { const front = ROUTE.start.z - run.storm; sky.z = sky.z > 1e8 || front < sky.z ? front : Math.min(front, sky.z + dt * 95); behind(run, dt, now, x, route.face); } return; }
       if (stage !== b.stage) { const from = stage < 0 || stage > 2; stage = b.stage; for (let i = 0; i < 2; i++) { if (from || stage <= i) lev.broke[i] = hag.snap[i] = stage > i ? 9 : 0; } }
-      const end = gone.kind === b.kind ? gone.t = Math.min(END, gone.t + dt) || 1e-3 : 0, [cx, cz] = place(route.arena.along, route.arena.across);
-      if (b.kind === 'witch') { if (end) while (gone.n < 4 && end > .5 + gone.n * .3) { const a = gone.n++ * 1.7 + .6; gush(cx + Math.cos(a) * 15, cz + Math.sin(a) * 15, 13); } witch(run, dt, now, f, cx, cz, end); }
-      else if (b.kind === 'leviathan') { if (f) { leviathan(run, dt, now, f); tail(run, dt, now); } else if (end && end < END) farewell(run, dt, now, end); }
-      else if (f) face(run, dt, now, f, f.x, f.z, 0); else if (end && end < END) face(run, dt, now, null, gone.x, gone.z, end);
+      const end = gone.kind === b.kind && (gone.t < 9) ? gone.t = (e ? e.s * (e.still ? END / LONG.still : 1) : Math.min(END, gone.t + dt)) || 1e-3 : 0, [cx, cz] = place(route.arena.along, route.arena.across);
+      if (b.kind === 'witch') if (end) unspell(run, dt, now, cx, cz, end, e); else witch(run, dt, now, f, cx, cz, 0);
+      else if (b.kind === 'leviathan') { if (f) { leviathan(run, dt, now, f); tail(run, dt, now); } else if (end) farewell(run, dt, now, end, e); }
+      else if (f) face(run, dt, now, f, f.x, f.z, 0); else if (end && end < END) face(run, dt, now, null, gone.x, gone.z, end, e);
     },
   };
-  // the chains are off it. It lifts its head once, goes down of its own will, and the tail follows
-  function farewell(run, dt, now, end) {
-    lev.broke[0] += dt; lev.broke[1] += dt; lev.gape = .55 * Math.sin(clamp(end / 1.1) * Math.PI); const k = clamp((end - .8) / 1.7); while (gone.n < 3 && end > .15 + gone.n * .8) { const d = [12, -4, -16][gone.n++]; gush(gone.x + Math.cos(gone.h) * d, gone.z + Math.sin(gone.h) * d, 15); }
-    if (k < 1) { bend(now, 1, k, 0); one(F.leviathan, gone.x, gone.z, gone.h, 1); } one(F.shade, gone.x, gone.z, gone.h, 1, 0, 1, 1 - ss((end - 2.3) / .7), 1); one(F.shade, gone.x + Math.cos(gone.h) * 14 * k, gone.z + Math.sin(gone.h) * 14 * k, gone.h, 1 - .3 * ss((end - 2) / 1), 0, 1, ss((end - 1.5) / .5) * (1 - ss((end - 2.3) / .7)), 0);
-    if (end > 2.1) { const L = R.tail, n = G.TAIL, step = G.REACH / (n - 1), q = clamp((end - 2.1) / .9), X = gone.x - Math.cos(gone.h) * 16, Z = gone.z - Math.sin(gone.h) * 16; let x = 0, y = -44 + 15 * Math.sin(q * Math.PI); for (let i = 0; i < n; i++) { const u = i / (n - 1), a = 1.5 + (.9 - 1.8 * q) * u * u; L.put(i, x, y, 0, 0, a); x += Math.cos(a) * step; y += Math.sin(a) * step; } L.done(); one(F.tail, X, Z, Math.PI / 2, 1); one(F.shade, X, Z, gone.h, .36, 0, 1, Math.min(1, 3 * Math.sin(q * Math.PI)), 1); }
+  /* The chains are off it. It lifts its head out of the sea as it has not done for a long time, and what was lashed to it slides off; it goes down of its own will, in one long arch; the tail stands up behind it, and comes down */
+  function farewell(run, dt, now, end, e) {
+    const at = d => [gone.x + Math.cos(gone.h) * d, gone.z + Math.sin(gone.h) * d];
+    if (e?.still) { lev.gape = lev.rear = 0; if (e.share < 1) { bend(now, 1, 0, 0); one(F.leviathan, gone.x, gone.z, gone.h, 1, -19 * e.share ** 2); } one(F.shade, gone.x, gone.z, gone.h, 1, 0, 1, 1 - ss(e.share * 2 - 1), 1); return; }
+    lev.broke[0] += dt * .7; if (end > .5) lev.broke[1] += dt * .7; lev.rear = ss(end / 1.5) * (1 - ss((end - 1.9) / 1.3)); lev.gape = .75 * ss((end - .2) / .9) * (1 - ss((end - 1.7) / .7)); const k = clamp((end - 1.8) / 2.3);
+    while (gone.n < 5 && end > [.3, 1.0, 2.5, 3.2, 5.15][gone.n]) { const n = gone.n++; if (!e?.skip) gush(...at([13, -6, 15, 4, -17][n]), [14, 12, 17, 15, 21][n]); }
+    if (k < 1) { bend(now, 1, k, 0); one(F.leviathan, gone.x, gone.z, gone.h, 1); } const left = 1 - ss((end - 3.5) / 1.1); if (left > 0) one(F.shade, gone.x, gone.z, gone.h, 1, 0, 1, left, 1);
+    const go = 16 * k + 7 * clamp(end - 4.1, 0, 2.1), dark = ss((end - 2.9) / .8) * (1 - ss((end - 4.9) / 1.2)); if (dark > 0) one(F.shade, ...at(go), gone.h, 1 - .35 * ss((end - 3.6) / 2.4), 0, 1, dark, 0);
+    // the tail: up, held against the sky, over and down
+    const q = clamp((end - 3.3) / 2.1); if (q > 0 && q < 1) { const L = R.tail, n = G.TAIL, step = G.REACH / (n - 1), up = ss(q / .42) * (1 - ss((q - .66) / .34)), over = ss((q - .5) / .5), [X, Z] = at(-15 + 7 * q); let x = 0, y = -41 + 27 * up; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = 1.5 + (.5 - 1.5 * over) * u * u + .05 * Math.sin(now * 2 - u * 3) * u; L.put(i, x, y, 0, 0, a); x += Math.cos(a) * step; y += Math.sin(a) * step; } L.done(); one(F.tail, X, Z, gone.h, 1.1); one(F.shade, X, Z, gone.h, .36, 0, 1, Math.min(1, 3 * up), 1); }
+    for (const [from, d, size] of [[2.6, 8, 2.2], [5.1, -13, 1.9]]) if (end > from && F0.grave) one(F0.grave, ...at(d), gone.h, size, 0, 1, Math.min(1, (end - from) * 3) * (1 - .6 * ss((e?.after || 0) / 8)), .5 + .5 * clamp((end + (e?.after || 0) - from) / 2.4));
+  }
+  // She reaches up once more, and the tide comes up with her. Then it lets go of her: the water falls back down the rock in one wave that runs out on all sides, and the bell, with nobody under it, drops on the stones
+  function unspell(run, dt, now, x, z, end, e) {
+    while (gone.n < 6 && end > [1.75, 1.95, 2.2, 2.4, 2.9, 3.3][gone.n]) { const a = gone.n++ * 1.7 + .6; if (!e?.skip && !e?.still) gush(x + Math.cos(a) * 15, z + Math.sin(a) * 15, 19 - gone.n); }
+    if (!e?.still && F0.mark) for (const [from, size] of [[1.9, 38], [2.7, 30], [3.7, 34]]) { const k = (end + (e?.after || 0) - from) / 2.6; if (k > 0 && k < 1) one(F0.mark, x, z, 0, size, 0, 4, .95, k); }
+    witch(run, dt, now, null, x, z, end, e);
   }
 }
