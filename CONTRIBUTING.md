@@ -73,7 +73,7 @@ These open the page and need `npm ci --prefix tools` and Playwright with Chromiu
 | The helm, rims and boards at sea | `node tools/hud.js sheet` paints them again, look at `tools/out/hud-sheet.png` |
 | The canvas while the resolution changes | `node tools/grain.js` |
 | What a picture costs | `node tools/cost.js`: only before against after counts, and never as a frame rate |
-| Graphics settings, or what Auto chooses | `node tools/graphics.js change`, `auto`, `limit`, `rest` and `parts` |
+| Graphics settings, or what Auto chooses | `node tools/graphics.js change`, `auto`, `limit`, `rest`, `heat` and `parts` |
 | The look | `node tools/shoot.js '{"name":"gale","weather":"Gale","boat":"yacht"}'`, then look at `tools/out/gale.png` |
 
 They draw in software, so test speed on a real phone. The first lines of each tool say what else it can do.
