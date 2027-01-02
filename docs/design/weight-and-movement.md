@@ -11,6 +11,7 @@ The interface used to be flat ink that appeared and vanished. A log on a ship's 
 | **Other buttons that act** | Bare timber without tar | `.board`, 4 px thick, at most one or two to a screen |
 | **Prices** | A tally stick with one notch for every five shards, split when it is paid: one half falls, the other stays with the harbour. Too dear is only drawn, not lying there | `.tally` |
 | **Entries of a list, a choice from a list** | One leaf, cut between the lines and still held at the binding, so the free right corner lifts | `.strip`, `.pull`. Not separate slips |
+| **The list behind such a choice** | The leaf unfolds from under the strip, cut between its lines, the one that holds underlined in ink as on the tongues of the settings | `#leaf`, laid by `leafs()` over every `select`. Never the device's own list: it belongs to another world |
 | **Switches and steps** | Holes bored in the page's board with a treenail in one of them, as on a traverse board | Dark hole with a rim, pale peg, and the word On or Off beside a switch. Drawn next to the box of the browser, never on it: iOS 26 leaves that blank |
 | **Work that takes a moment** | The sea is painted again | At the foot of the page a wet stroke of ink grows with the work |
 | **Sliders** | A brass knob in a groove | |

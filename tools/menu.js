@@ -1,4 +1,5 @@
 // The menus with the real page and sea. One test per run, about a minute.
+//   node tools/menu.js lists      the game's own lists: languages and graphics, by finger and by keys
 //   node tools/menu.js flow       title, free sailing, pause, settings, voyage and back, with fingers, mouse and keys
 //   node tools/menu.js fit        every page of the settings, plain and with large text; what the choices do
 //   node tools/menu.js pictures   tools/out/menu-*.png at five sizes, with a painted stand-in for the sea
@@ -10,6 +11,16 @@ const ready = p => p.waitForFunction(() => document.documentElement.classList.co
 const still = p => p.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))]).then(() => 0));      // pages have finished turning
 const WIDE = process.argv.slice(3).map(Number).filter(Boolean);        // node tools/menu.js pictures 390 looks at this width alone
 const tests = {
+  // the lists: drawn by the game, never by the device
+  async lists() {
+    const g = await open({ width: 402, height: 874, touch: true, qa: { ...small, gfxSet: { quality: 'low' } } }), p = g.p, shot = async n => { await still(p); await p.screenshot({ path: path.join(OUT, n + '.png') }); }, up = () => p.evaluate(() => !!document.querySelector('#leaf:popover-open')), inside = () => p.evaluate(() => { const r = document.getElementById('leaf').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); await ready(p); await still(p);
+    check(await p.evaluate(() => [...document.querySelectorAll('select')].every(s => s.inert && s.nextElementSibling?.matches('.ask'))), 'no list of the device can be reached');
+    await p.tap('#tongue-ask'); check(await up() && await inside() && await p.evaluate(() => document.activeElement.textContent === 'English'), 'the languages unfold, on the one in use'); await shot('list-tongue'); await p.keyboard.press('Escape'); check(!await up() && await p.isVisible('#go'), 'Escape folds only the list');
+    await p.tap('#set1'); await p.tap('#t-gfx'); await p.tap('#g-quality-ask'); check(await up() && await inside(), 'the qualities unfold'); await shot('list-quality'); await p.touchscreen.tap(60, 165); await p.waitForTimeout(100); check(!await up() && await p.isVisible('#sheet'), 'a tap beside it folds it');
+    await p.locator('#g-plants').evaluate(e => e.scrollIntoView({ block: 'end' })); await p.tap('#g-plants-ask'); check(await inside(), 'near the foot it unfolds where there is room'); await shot('list-up'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    check(await p.evaluate(() => document.getElementById('g-plants').value === 'normal' && __qa.gfx().quality === 'custom' && document.activeElement.id === 'g-plants-ask' && /Normal/.test(document.activeElement.getAttribute('aria-label'))) && !await up(), 'keys choose, and the choice counts');
+    return g;
+  },
   async flow() {
     const g = await open({ width: 390, height: 844, touch: true, qa: small }), p = g.p, see = async s => { await p.waitForTimeout(60); await still(p); return p.isVisible(s); }; await ready(p); await p.waitForTimeout(1000);
     check(await see('#go') && await see('#free') && !await see('#bar') && !await see('#stick'), 'the game opens on the main menu alone');

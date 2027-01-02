@@ -215,7 +215,7 @@ export default {
   'Letting the sea in': 'Entra el mar',
   'The sea, with your ship on it': 'El mar, con tu barco en él',
   'Camera: {0}. Change camera': 'Cámara: {0}. Cambiar cámara',
-  'Ships sail round you at low quality, to test this device.': 'Varios barcos navegan a tu alrededor en calidad baja, para probar este dispositivo.',
+  'Ships sail round you with the graphics you have chosen, to test this device.': 'Varios barcos navegan a tu alrededor con los gráficos que has elegido, para probar este dispositivo.',
   'The ship trial could not load. The rest of the game works. Check your connection and try again.': 'La prueba de barcos no se pudo cargar. El resto del juego funciona. Revisa la conexión e inténtalo de nuevo.',
   // Menus
   'Carry on': 'Seguir',

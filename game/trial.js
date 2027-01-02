@@ -11,10 +11,11 @@ export function createTrial(host, out) {
   const restart = () => { head = tail = 0; told = 0; };
   // true frames over time: how many were drawn in the last 30 seconds, long gaps included
   const measure = now => {
+    if (!host.settled) return restart();                                         // the sea is being painted again: no picture of that time counts
     if (head === tail) since = now; stamps[head] = now; head = (head + 1) % stamps.length; if (head === tail) tail = (tail + 1) % stamps.length;
     while (now - stamps[tail] > SPAN) tail = (tail + 1) % stamps.length;
     if (now - told < 500) return; told = now; const left = Math.ceil((SPAN - (now - since)) / 1000), drawn = (head - tail + stamps.length) % stamps.length - 1;
-    out.textContent = [n ? tr('{0} ships', n) : tr('No ships'), left > 0 ? tr('Measuring, {0} s left', left) : tr('{0} frames a second', Math.round(drawn * 1000 / (now - stamps[tail]))), tr('Resolution {0}%', Math.round(host.resolution * 100)), tr('Drawing {0} ms', Math.round(host.drawing)), ...on ? [] : [tr('Tap to close')]].join('\n');
+    out.textContent = [n ? tr('{0} ships', n) : tr('No ships'), left > 0 ? tr('Measuring, {0} s left', left) : tr('{0} frames a second', Math.round(drawn * 1000 / (now - stamps[tail]))), `${tr('Quality')}: ${host.quality}`, tr('Resolution {0}%', Math.round(host.resolution * 100)), tr('Drawing {0} ms', Math.round(host.drawing)), ...on ? [] : [tr('Tap to close')]].join('\n');
   };
   // four loops round the player, long up the screen when that is where the room is. Isometric looks north-east
   const sail = dt => {
@@ -53,7 +54,7 @@ export function createTrial(host, out) {
       if (run) run++;
       on = want !== 0; if (want > 0) fleet ??= [createFleet(host, { geometry: longboat(T), length: 7, width: 2 })];
       n = Math.max(0, want); for (let i = 0; i < n; i++) turn[i] = (Math.floor(i / 4) + (i % 4) * .37) / Math.ceil(n / 4) * Math.PI * 2;
-      if (on && !giveBack) giveBack = [host.borrowQuality('low'), host.borrowView('iso', TALL)];
+      if (on && !giveBack) giveBack = [host.borrowView('iso', TALL)];
       if (!on) { giveBack?.forEach(f => f()); giveBack = null; } if (!n) { fleet?.forEach(p => p.dispose()); fleet = null; }
       restart(); out.hidden = false; host.frame = frame;
     },
