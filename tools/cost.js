@@ -1,5 +1,5 @@
 // What one frame costs, pass by pass: draw calls, triangles and dispatches (exact), and milliseconds of the software renderer, which only mean something against another run of the same scene on the same machine, never as a phone's speed. About 30 to 60 seconds: node tools/cost.js '{"quality":"medium","view":"chase"}', and PAGE=/path/old.html for the other one
-// quality low|medium|high; view chase|iso|deck; weather, at [x, z, heading], boat, sea, zoom as in shoot.js; w, h in real pixels; n = frames measured (even, because Low draws the mirror every second one)
+// quality low|medium|high; view chase|iso|deck; weather, at [x, z, heading], boat, sea, zoom as in shoot.js; w, h in real pixels; n = frames measured (even, because some work takes every second one: the two lines "one picture" and "the next" tell them apart)
 const { open } = require('./lib');
 (async () => {
   const o = { weather: 'Trade wind', at: [110, -90, -.5], boat: 'yacht', view: 'chase', quality: 'medium', w: 402, h: 874, n: 6, warm: 3, sea: {}, ...JSON.parse(process.argv[2] || '{}') };
@@ -18,7 +18,7 @@ const { open } = require('./lib');
   });
   await g.p.reload(); await g.p.waitForFunction(() => __qa.shoot || __qa.errors.length, null, { timeout: 45000, polling: 100 });
   const r = await g.p.evaluate(async o => {
-    await __qa.shoot({ ...__qa.presets[o.weather], ...o.sea }, o.at, o.view); const all = [], idle = async () => { await __qa.renderer.backend.device.queue.onSubmittedWorkDone(); await new Promise(r => setTimeout(r, 60)); }; await idle(); __cost.on = true;
+    await __qa.shoot({ ...__qa.presets[o.weather], ...o.sea }, o.at, o.view); const all = [], idle = async () => { await __qa.renderer.backend.device.queue.onSubmittedWorkDone(); await new Promise(r => setTimeout(r, 60)); }; await idle(); __qa.dt = 1 / 60; __qa.again(); await idle(); __cost.on = true;      // at the pace of a quick device, because some work takes every second picture then
     for (let i = 0; i < o.n; i++) { __cost.list = []; __qa.again(); await idle(); all.push(await __cost.read()); }
     return { all, kinds: __qa.kinds() };
   }, o);
@@ -28,6 +28,7 @@ const { open } = require('./lib');
   console.log(`${o.quality}, ${o.view}, ${o.weather}, ${o.boat}, ${o.w}x${o.h}. Each figure is for one frame; ms of the software renderer, compare only with the same scene`);
   console.log('pass'.padEnd(24), 'passes'.padStart(7), 'draws'.padStart(7), 'triangles'.padStart(10), 'ms'.padStart(8), '  size'); let sum = 0;
   for (const [k, q] of rows) { const few = q.n / o.n <= 2, ms = few ? mid(q.ms) * q.n / o.n : q.ms.reduce((a, b) => a + b, 0) / o.n; sum += ms || 0; console.log(k.padEnd(24), (q.n / o.n).toFixed(1).padStart(7), (q.draws / o.n).toFixed(1).padStart(7), String(Math.round(q.tris / o.n)).padStart(10), (ms ? ms.toFixed(1) : '-').padStart(8), ' ', q.size); }      // the middle of the runs, unless a frame has many such passes
+  const turns = [0, 1].map(k => { const l = r.all.filter((_, i) => i % 2 === k), of = f => mid(l.map(x => x.reduce((a, p) => a + f(p), 0))); return `${of(() => 1)} passes, ${of(p => p.kind === 'compute' ? p.draws : 0)} dispatches, ${of(p => p.kind === 'compute' ? 0 : p.draws)} draws, ${of(p => name(p) === 'the view' ? 0 : p.ms || 0).toFixed(1)} ms besides the view, ${of(p => name(p) === 'sea and wakes' ? p.ms || 0 : 0).toFixed(1)} of them the sea and wakes`; }); console.log(`one picture: ${turns[0]}\nthe next:    ${turns[1]}`);
   console.log('all'.padEnd(50), sum.toFixed(1).padStart(8)); console.log('plants in view, from the finest shape to the plainest:', r.kinds.map(([k, , ...l]) => `${k} ${l.map(x => x[0] ?? 0).join(' ')}`).join(', '));
   const bad = [...g.errors, ...await g.p.evaluate(() => __qa.errors.map(String))]; if (bad.length) console.error(bad[0]); await g.close(); process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.error(e.message.slice(0, 500)); process.exit(1); });
