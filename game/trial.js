@@ -14,8 +14,9 @@ export function createTrial(host, out) {
     if (!host.settled) return restart();                                         // the sea is being painted again: no picture of that time counts
     if (head === tail) since = now; stamps[head] = now; head = (head + 1) % stamps.length; if (head === tail) tail = (tail + 1) % stamps.length;
     while (now - stamps[tail] > SPAN) tail = (tail + 1) % stamps.length;
-    if (now - told < 500) return; told = now; const left = Math.ceil((SPAN - (now - since)) / 1000), drawn = (head - tail + stamps.length) % stamps.length - 1;
-    out.textContent = [n ? tr('{0} ships', n) : tr('No ships'), left > 0 ? tr('Measuring, {0} s left', left) : tr('{0} frames a second', Math.round(drawn * 1000 / (now - stamps[tail]))), `${tr('Quality')}: ${host.quality}`, tr('Resolution {0}%', Math.round(host.resolution * 100)), tr('Drawing {0} ms', Math.round(host.drawing)), ...on ? [] : [tr('Tap to close')]].join('\n');
+    if (now - told < 500) return; told = now; const left = Math.ceil((SPAN - (now - since)) / 1000), drawn = (head - tail + stamps.length) % stamps.length - 1, due = host.span * 1.5; let late = 0;
+    for (let i = 0, a = tail; i < drawn; i++) { const b = (a + 1) % stamps.length; if (stamps[b] - stamps[a] > due) late++; a = b; }      // a rate alone hides a stumble: the eye sees it
+    out.textContent = [n ? tr('{0} ships', n) : tr('No ships'), left > 0 ? tr('Measuring, {0} s left', left) : tr('{0} frames a second', Math.round(drawn * 1000 / (now - stamps[tail]))), `${tr('Quality')}: ${host.quality}`, tr('Resolution {0}%', Math.round(host.resolution * 100)), tr('Late pictures: {0}', late), tr('Drawing {0} ms', Math.round(host.drawing)), ...on ? [] : [tr('Tap to close')]].join('\n');
   };
   // four loops round the player, long up the screen when that is where the room is. Isometric looks north-east
   const sail = dt => {

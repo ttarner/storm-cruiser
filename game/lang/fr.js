@@ -288,6 +288,7 @@ export default {
   'Empty slot': 'Place vide',
   // The trial of the device
   '{0} ships': '{0} navires',
+  'Late pictures: {0}': 'Images en retard : {0}',
   'No ships': 'Aucun navire',
   'Measuring, {0} s left': 'Mesure en cours, encore {0} s',
   '{0} frames a second': '{0} images par seconde',

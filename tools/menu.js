@@ -1,4 +1,5 @@
 // The menus with the real page and sea. One test per run, about a minute.
+//   node tools/menu.js chart      the small chart turns with the ship, the large one does not
 //   node tools/menu.js lists      the game's own lists: languages and graphics, by finger and by keys
 //   node tools/menu.js flow       title, free sailing, pause, settings, voyage and back, with fingers, mouse and keys
 //   node tools/menu.js fit        every page of the settings, plain and with large text; what the choices do
@@ -11,6 +12,14 @@ const ready = p => p.waitForFunction(() => document.documentElement.classList.co
 const still = p => p.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))]).then(() => 0));      // pages have finished turning
 const WIDE = process.argv.slice(3).map(Number).filter(Boolean);        // node tools/menu.js pictures 390 looks at this width alone
 const tests = {
+  // the small chart lies as the ship does, and so does the wind on it; the large one has north up
+  async chart() {
+    const g = await open({ width: 402, height: 874, touch: true, scale: 2, qa: { ...small, mode: 'free' } }), p = g.p; await ready(p); await frames(p, 4);
+    const vane = () => p.evaluate(() => +document.getElementById('vane').getAttribute('transform').match(/-?\d+/)[0]), lie = h => p.evaluate(async h => { const { K } = __qa, t = performance.now(); while (performance.now() - t < 2500) { K.x = 120; K.z = 40; K.h = h; K.r = 0; await new Promise(requestAnimationFrame); } }, h), apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+    const r = {}; for (const [n, h] of [['north', -Math.PI / 2], ['east', 0], ['south', Math.PI / 2], ['west', Math.PI]]) { await lie(h); r[n] = await vane(); await p.locator('#nav').screenshot({ path: path.join(OUT, `chart-${n}.png`) }); }
+    check(apart(r.north - 90, r.east) < 25 && apart(r.north - 180, r.south) < 25 && apart(r.north + 90, r.west) < 25, 'the wind turns on the page as the ship turns: ' + JSON.stringify(r)); await p.tap('#chart'); await p.waitForTimeout(600); check(apart(await vane(), r.north) < 25, 'the large chart has north up');
+    return g;
+  },
   // the lists: drawn by the game, never by the device
   async lists() {
     const g = await open({ width: 402, height: 874, touch: true, qa: { ...small, gfxSet: { quality: 'low' } } }), p = g.p, shot = async n => { await still(p); await p.screenshot({ path: path.join(OUT, n + '.png') }); }, up = () => p.evaluate(() => !!document.querySelector('#leaf:popover-open')), inside = () => p.evaluate(() => { const r = document.getElementById('leaf').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); await ready(p); await still(p);
