@@ -1648,7 +1648,8 @@ async function main() {
     k: uniform(new T.Vector4()), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), ink: uniform(new T.Vector4(2, 4, 0, 0)), px: uniform(new T.Vector2(1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), an: uniform(Q.an), gap: uniform(new T.Vector2(.017, 3.2)), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
     lz: uniform(0),                                                           // z of the middle of the land map, which moves only in a voyage
   };
-  const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1);
+  const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1); mirC.layers.enable(2);      // layer 1: the boats and the buoy, 2: land and plants
+  mirT.texture.mipmaps = Array.from({ length: 5 }, () => ({}));                 // the picture and four smaller copies: oceanColor looks no further, see blur there
   const lib = wgsl(src('wgsl-lib') + src('wgsl-paint'));
 
   // polar grid: a hand apart at your feet, because the wave textures hold nothing finer, and metres apart at the horizon. gap.x * (r + gap.y) is the step there, which wgsl-vert, wgsl-air and game/fleet.js use too.
@@ -1683,9 +1684,10 @@ async function main() {
     return boat + 2 * walk;
   };
   const seaF = new T.Frustum(), seaM = new T.Matrix4(), seaCull = () => {
-    const g = water.geometry, { x, y } = U.off.value, s = U.gap.value.y, w = 2 + Hs * 1.7, h = 1.5 + Hs * 1.4; let end = -1, was = -1; g.clearGroups(); seaF.setFromProjectionMatrix(seaM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
+    const g = water.geometry, { x, y } = U.off.value, s = U.gap.value.y, w = 2 + Hs * 1.7, h = 1.5 + Hs * 1.4; let end = -1, was = -1, need = 0; g.clearGroups(); seaF.setFromProjectionMatrix(seaM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
     const planes = seaF.planes.map(({ normal: n, constant: c }) => [n.x, n.y, n.z, -(c + n.x * x + n.z * y + Math.hypot(n.x, n.z) * w + Math.abs(n.y) * h)]), seen = p => planes.every(([a, b, c, d]) => { for (let i = 0; i < 15; i += 3) if ((a * p[i] + b * p[i + 1] * s + c * p[i + 2]) * s > d) return true; return false; });
-    for (const [at, n, p, m, o, e] of g.userData.blocks) { if (!seen(p)) continue; const kind = seaKind(m * s + x, o * s + y, e * s + w); if (at === end && kind === was) g.groups.at(-1).count += n; else g.addGroup(at, n, kind); end = at + n; was = kind; }
+    for (const [at, n, p, m, o, e] of g.userData.blocks) { if (!seen(p)) continue; const kind = seaKind(m * s + x, o * s + y, e * s + w); if (at === end && kind === was) g.groups.at(-1).count += n; else g.addGroup(at, n, kind); end = at + n; was = kind; need |= kind; }
+    return need;                                                                // what the mirror has to show: 1 the boat and the buoy, 2 the islands
   };
   // the step in the middle of the mesh, in metres: about ten dots of the picture from above, never finer than 3.2 * gap.x
   const seaStep = () => { const g = U.gap.value; g.y = Math.max(3.2, (iso ? .007 * tallOf() : .02 * (camera.position.y - K.wl)) / g.x); };
@@ -2337,7 +2339,7 @@ async function main() {
       let fine = 0; for (const k of [1, 2]) { for (let j = 0; j < n; j += k) for (let i = 0; i < n; i += k) { const a = j * (n + 1) + i, b = a + (n + 1) * k; if (Math.max(p[a * 3 + 1], p[(a + k) * 3 + 1], p[b * 3 + 1], p[(b + k) * 3 + 1]) > -3.2) ix.push(a, b, a + k, a + k, b, b + k); } fine ||= ix.length; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(ix), 1)); g.computeBoundingSphere();
       const g2 = new T.BufferGeometry(); g2.setAttribute('position', g.attributes.position); g2.setIndex(g.index); g2.boundingSphere = g.boundingSphere; g2.setDrawRange(fine, ix.length - fine); g.setDrawRange(0, fine);
-      const m = group.children[k] || new T.Mesh(g, gm); if (!m.parent) { const t = m.userData.twin = new T.Mesh(g2, gm); t.layers.set(1); m.add(t); m.renderOrder = t.renderOrder = 2; group.add(m); } m.geometry = g; m.userData.twin.geometry = g2; m.userData.fine = [fine, ix.length, step]; m.userData.at = [cx, cz]; m.visible = true; m.userData.z = cz; m.userData.half = o;
+      const m = group.children[k] || new T.Mesh(g, gm); if (!m.parent) { const t = m.userData.twin = new T.Mesh(g2, gm); t.layers.set(2); m.add(t); m.renderOrder = t.renderOrder = 2; group.add(m); } m.geometry = g; m.userData.twin.geometry = g2; m.userData.fine = [fine, ix.length, step]; m.userData.at = [cx, cz]; m.visible = true; m.userData.z = cz; m.userData.half = o;
     }
   };
   const buildLand = step => { raise(isles, ISL, homeAt, step); if (route) raise(wayIsles, route.isles, groundAt, step); };
@@ -2442,7 +2444,7 @@ async function main() {
       const o = new T.Mesh(g, m); o.frustumCulled = false; o.visible = false; scene.add(o); return { o, g, d, m };
     });
     // the mirror is coarse and the waves bend it, so it shows each plant plainer: the same places, another shape
-    lods.forEach((x, i) => { const s = lods[[2, 3, 3, 4, 4][i]] || lods[i ? 3 : 1]; if (!x || !s || x === s) return; const g = new T.InstancedBufferGeometry(); for (const a in s.g.attributes) g.setAttribute(a, s.g.attributes[a]); for (const a of ['iA', 'iB']) g.setAttribute(a, x.g.attributes[a]); if (s.g.index) g.setIndex(s.g.index); g.instanceCount = 0; x.twin = new T.Mesh(g, x.m); x.twin.frustumCulled = false; x.twin.layers.set(1); scene.add(x.twin); });
+    lods.forEach((x, i) => { const s = lods[[2, 3, 3, 4, 4][i]] || lods[i ? 3 : 1]; if (!x || !s || x === s) return; const g = new T.InstancedBufferGeometry(); for (const a in s.g.attributes) g.setAttribute(a, s.g.attributes[a]); for (const a of ['iA', 'iB']) g.setAttribute(a, x.g.attributes[a]); if (s.g.index) g.setIndex(s.g.index); g.instanceCount = 0; x.twin = new T.Mesh(g, x.m); x.twin.frustumCulled = false; x.twin.layers.set(2); scene.add(x.twin); });
     kinds.push({ k, list, lods, far });
   };
   plant('palm', [.070, .112, .020], 1e9, palm(2), palm(1), null, spare(() => palm(0)));
@@ -2461,7 +2463,7 @@ async function main() {
         ball.center.set(a[0], a[1] + 3, a[2]); ball.radius = 9 + (iso ? 4 : way * .06); if (!fr.intersectsSphere(ball) && (Q.mirror !== 'all' || (ball.center.y *= -1, !fr.intersectsSphere(ball)))) continue;      // in the picture, or its reflection is. With some room, because the view may turn before the next look; from above it turns round the boat, not round the eye
         const px = dots * big * a[4] / way; let q = !lods[1] || d < near && px > 28 ? 0 : d < near + 75 && px > 16 ? 1 : px > (k === 'rock' ? 6 : 9) ? 2 : px > 4 ? 3 : 4; while (!lods[q]) q--; if (n[q] * 8 < lods[q].d.array.length) lods[q].d.array.set(a, n[q]++ * 8);   // there is room for free sailing's plants, far more than a voyage has in view
       }
-      lods.forEach((x, i) => { if (!x) return; x.g.instanceCount = n[i]; x.o.visible = n[i] > 0; if (n[i]) { x.d.clearUpdateRanges(); x.d.addUpdateRange(0, n[i] * 8); x.d.needsUpdate = true; } x.o.layers[Q.mirror === 'all' && k !== 'grass' && !x.twin ? 'enable' : 'disable'](1); if (x.twin) { x.twin.visible = Q.mirror === 'all' && n[i] > 0; x.twin.geometry.instanceCount = n[i]; } });
+      lods.forEach((x, i) => { if (!x) return; x.g.instanceCount = n[i]; x.o.visible = n[i] > 0; if (n[i]) { x.d.clearUpdateRanges(); x.d.addUpdateRange(0, n[i] * 8); x.d.needsUpdate = true; } x.o.layers[Q.mirror === 'all' && k !== 'grass' && !x.twin ? 'enable' : 'disable'](2); if (x.twin) { x.twin.visible = Q.mirror === 'all' && n[i] > 0; x.twin.geometry.instanceCount = n[i]; } });
     }
     for (const g of [isles, wayIsles]) for (const { visible, geometry, userData: { twin, fine: [n, all, step], at: [x, z], half } } of g.children) {
       twin.visible = Q.mirror === 'all'; if (!visible) continue;
@@ -2554,7 +2556,7 @@ async function main() {
   };
   // everything in the scene made ready for its two pictures, the view and the mirror, a little at a time: drawn without this, the page stands still until the last shader is done
   const prime = async tell => {
-    const both = Q.mirror === 'off' ? [[sp.renderTarget, camera]] : [[sp.renderTarget, camera], [mirT, mirC]]; sp.renderTarget.samples = sp.options.samples; renderer.info.calls++;      // three.js looks at the lights once for each call it counts, and would not see that the shadows have changed
+    const both = Q.mirror === 'off' ? [[sp.renderTarget, camera]] : [[sp.renderTarget, camera], [mirT, mirC]]; mirC.layers.enable(2); sp.renderTarget.samples = sp.options.samples; renderer.info.calls++;      // three.js looks at the lights once for each call it counts, and would not see that the shadows have changed
     for (const [i, [to, eye]] of both.entries()) { water.geometry.clearGroups(); seas.forEach((_, k) => water.geometry.addGroup(0, 3, k)); /* all four shaders of the sea */ renderer.setRenderTarget(to); renderer.depth = true; /* the page needs no depth, these two do, and three.js asks here */ const job = renderer.compileAsync(scene, eye, null, e => tell((i + e.loaded / Math.max(1, e.total)) / both.length)); renderer.setRenderTarget(null); renderer.depth = false; await job; }
   };
   setPost(); buildLand(Q.step);
@@ -2690,10 +2692,10 @@ async function main() {
 
   /* ---------- resolution follows the frame rate ---------- */
   const dpr = devicePixelRatio || 1, full = Math.min(dpr, phone ? 3 : 2); let slow = 16, tick = 0, strain = 0, room = 0, rose = 0, lid = 9;      // full: 100% in the settings, every dot of a phone's screen. lid: the finest that was found too much, for a while
-  const topS = () => Math.min(dpr, 2), pickS = () => QA.dpr || (gfx.res === 'auto' ? Math.min(topS(), learnt.scale || (phone ? 2 : 1.5)) : gfx.res * full); let scale = pickS(), paper = 0, stale = true;
+  const topS = () => Math.min(dpr, 2), pickS = () => QA.dpr || (gfx.res === 'auto' ? Math.min(topS(), learnt.scale || (phone ? 2 : 1.5)) : gfx.res * full); let scale = pickS(), paper = 0, stale = true, inMirror = 0;
   const sheet = () => QA.dpr || (gfx.res === 'auto' ? topS() : scale);         // the canvas itself: as fine as it may ever need to be, and then left alone
   const mp = new T.Vector3(), md = new T.Vector3(), mirN = new T.Vector3(), mirP = new T.Plane();
-  const mirror = () => {                                                      // the scene as seen from under the surface
+  const mirror = land => { mirC.layers[land ? 'enable' : 'disable'](2);                                                     // the scene as seen from under the surface
     const y = Math.min(K.wl, camera.position.y - .3); mp.copy(camera.position); mp.y = 2 * y - mp.y; camera.getWorldDirection(md); md.y *= -1;
     mirC.up.set(0, 1, 0).applyQuaternion(camera.quaternion); mirC.up.y *= -1; mirC.position.copy(mp); mirC.lookAt(md.add(mp)); mirC.fov = camera.fov; mirC.aspect = camera.aspect; mirC.near = camera.near; mirC.far = camera.near + (Q.mirror === 'all' ? 1500 : 400) + camera.position.distanceTo(ctl.target); mirC.coordinateSystem = camera.coordinateSystem; mirC.updateProjectionMatrix(); mirC.updateMatrixWorld();
     // what is under water is cut off by a slanted near plane (Lengyel's), always above the mirrored eye, so that no shader needs a discard, which would make a phone paint what is hidden
@@ -2792,8 +2794,10 @@ async function main() {
     U.W.value.set(S.rain, time % 600, WX * S.wind * wind.gust, WZ * S.wind * wind.gust); U.bc.value.set(K.x, K.y + 1.2, K.z); rainM.visible = S.rain > .005; rnG.instanceCount = Math.min(Q.drops, Q.drops * S.rain + 1.5 * Math.sqrt(Q.drops) | 0); drA.value = T.MathUtils.smoothstep(Hs, 4.5, 10) * T.MathUtils.smoothstep(S.wind * wind.gust, 12, 20); drift3.visible = drA.value > .02; rainC.value.set(probe[36], probe[37], probe[38]).multiplyScalar(1.1).addScalar(U.fl.value.x * .5);
     { const c = iso ? boat.position : camera.position; U.off.value.set(c.x, c.z); U.mid.value.set(c.x, c.y, c.z, iso ? Math.max(1, tallOf() / 20) : 1); seaStep(); } dome.position.copy(camera.position);
     if (host.frame) try { host.frame(go ? dt : 0, now); } catch (e) { console.warn('game:', e.message); host.frame = null; }       // a fault there must not stop the sea
-    const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 3 === 0 || QA.n) cull(); if (Q.mirror !== 'off' && !without.mirror && !QA.hold && (QA.n ? frames >= QA.n - 1 : stale || frames % Q.skip === 0)) { stale = false; mirror(); }
-    if (!QA.hold && (!QA.n || frames >= QA.n - 1)) { seaCull(); sunL.shadow.needsUpdate = true; (without.brush ? plain : scale > paper * .99 ? post : post2).render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
+    const y = camera.position.y; camH += (probe[13] - camH) * .3; if (!deck && !iso) camera.position.y = Math.max(y, camH + .75, groundAt(camera.position.x, camera.position.z) + 1.1); camera.updateMatrixWorld(); if (frames % 3 === 0 || QA.n) cull();
+    if (!QA.hold && (!QA.n || frames >= QA.n - 1)) {
+      const need = seaCull(); if (Q.mirror === 'off' || without.mirror) inMirror = 0; else if (stale || need & ~inMirror || frames % Q.skip === 0) { stale = false; inMirror = need; if (need) mirror(need > 1); }      // only when some of the sea in the picture can show it, and at once when it shows more than the last one holds
+      sunL.shadow.needsUpdate = true; (without.brush ? plain : scale > paper * .99 ? post : post2).render(); if (QA.n) { QA.png = cv.toDataURL('image/png'); lost = true; } } camera.position.y = y;
     if (!calmly || QA.pace) slow += (Math.min(raw, 200) - slow) * .05; else tick = Math.min(tick, (QA.beat || 60) - 9);      // a rate held back on purpose says nothing about the device
     if (++tick % 8 === 0 || QA.manual) hud({ x: K.x, z: K.z, h: K.h, u: K.u, depth: K.wl - groundAt(K.x, K.z), waves: Hs * lull(K.x, K.z), fps: Math.round(1000 / slow), res: `${Math.round(innerWidth * scale)} × ${Math.round(tall() * scale)}`, rig, tw: windAt(K.x, K.z) });
     if (sails() && tick % 2 === 0) dialUp(rig);
