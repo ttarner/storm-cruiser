@@ -406,12 +406,21 @@ fn fft(j: u32, line: u32, c: u32, vert: bool) {
   textureStore(dst, g.xy, 0.25*(textureLoad(src, min(q, m), 0) + textureLoad(src, min(q + vec2i(1,0), m), 0)
     + textureLoad(src, min(q + vec2i(0,1), m), 0) + textureLoad(src, min(q + vec2i(1,1), m), 0)));
 }
-// the same for the two textures of a cascade at once, half of the dispatches
-@group(0) @binding(2) var sb: texture_2d<f32>;
-@group(0) @binding(3) var db: texture_storage_2d<rgba16float, write>;
+// two levels in one go, for square maps whose size is a power of two: every second point also takes the mean of the sixteen for the level after. Past the last level dd and de are spare
+@group(0) @binding(2) var dd: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(3) var sb: texture_2d<f32>;
+@group(0) @binding(4) var db: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(5) var de: texture_storage_2d<rgba16float, write>;
 fn four(t: texture_2d<f32>, q: vec2i) -> vec4f { return 0.25*(textureLoad(t, q, 0) + textureLoad(t, q + vec2i(1,0), 0) + textureLoad(t, q + vec2i(0,1), 0) + textureLoad(t, q + vec2i(1,1), 0)); }
+fn rest(t: texture_2d<f32>, q: vec2i, a: vec4f) -> vec4f { return 0.25*(a + four(t, q + vec2i(2,0)) + four(t, q + vec2i(0,2)) + four(t, q + vec2i(2,2))); }
 @compute @workgroup_size(8,8) fn two(@builtin(global_invocation_id) g: vec3u) {
-  if (any(g.xy >= textureDimensions(dst))) { return; } let q = vec2i(g.xy)*2; textureStore(dst, g.xy, four(src, q)); textureStore(db, g.xy, four(sb, q));
+  if (any(g.xy >= textureDimensions(dst))) { return; } let q = vec2i(g.xy)*2; let a = four(src, q); textureStore(dst, g.xy, a);
+  if (all((g.xy & vec2u(1u)) == vec2u(0u))) { textureStore(dd, g.xy/2u, rest(src, q, a)); }
+}
+// and of both maps of a patch
+@compute @workgroup_size(8,8) fn both(@builtin(global_invocation_id) g: vec3u) {
+  if (any(g.xy >= textureDimensions(dst))) { return; } let q = vec2i(g.xy)*2; let a = four(src, q); let b = four(sb, q); textureStore(dst, g.xy, a); textureStore(db, g.xy, b);
+  if (all((g.xy & vec2u(1u)) == vec2u(0u))) { textureStore(dd, g.xy/2u, rest(src, q, a)); textureStore(de, g.xy/2u, rest(sb, q, b)); }
 }
 </script>
 
@@ -1539,7 +1548,7 @@ async function main() {
   const uSea = buf(80, UNIFORM | COPY_DST), dSea = new Float32Array(20);
   let poseSurfer = () => {}, poseYacht = () => {}, poseGalley = null, rigWorld = () => {}, castIsles = () => {}, sunAt = () => 1, pSpec, pEvo, pX, pY, pFin, g0, casc, seaBufs = [], pRip, gRip, tRip, RN = 1024, rb = [], flip = 0, gPr;
   /* mip chains */
-  const mMip = mod('wgsl-mip'), [pMip, pMip2] = await Promise.all([pipe(mMip, 'main'), pipe(mMip, 'two')]);
+  const mMip = mod('wgsl-mip'), [pMip, pTwo, pBoth] = await Promise.all(['main', 'two', 'both'].map(e => pipe(mMip, e)));
   const mipSets = new Map();
   const mips = (ps, t) => {
     if (!mipSets.has(t)) mipSets.set(t, Array.from({ length: t.mipLevelCount - 1 }, (_, i) => [bind(pMip.getBindGroupLayout(0), [lvl(t, i), lvl(t, i + 1)]), Math.max(1, t.width >> (i + 1)), Math.max(1, t.height >> (i + 1))]));
@@ -1547,9 +1556,10 @@ async function main() {
     for (const [g, w, h] of mipSets.get(t)) { ps.setBindGroup(0, g); ps.dispatchWorkgroups(Math.ceil(w / 8), Math.ceil(h / 8)); }
   };
 
-  const mips2 = (ps, c) => {
-    const [a, b] = c.t; c.mips ??= Array.from({ length: a.mipLevelCount - 1 }, (_, i) => [bind(pMip2.getBindGroupLayout(0), [lvl(a, i), lvl(a, i + 1), lvl(b, i), lvl(b, i + 1)]), Math.ceil((a.width >> i + 1) / 8)]);
-    ps.setPipeline(pMip2); for (const [g, n] of c.mips) { ps.setBindGroup(0, g); ps.dispatchWorkgroups(n, n); }
+  // the same two levels at a time, for square maps whose size is a power of two: one map, or both maps of a patch
+  const waste = tex(4, 4), mips2 = (ps, ...maps) => {
+    const t = maps[0], pipe = maps[1] ? pBoth : pTwo; if (!mipSets.has(t)) mipSets.set(t, Array.from({ length: t.mipLevelCount >> 1 }, (_, i) => [bind(pipe.getBindGroupLayout(0), maps.flatMap((m, k) => [lvl(m, 2 * i), lvl(m, 2 * i + 1), 2 * i + 2 < m.mipLevelCount ? lvl(m, 2 * i + 2) : lvl(waste, k)])), Math.ceil((t.width >> 2 * i + 1) / 8)]));
+    ps.setPipeline(pipe); for (const [g, n] of mipSets.get(t)) { ps.setBindGroup(0, g); ps.dispatchWorkgroups(n, n); }
   };
 
   /* ---------- islands ---------- */
@@ -2639,8 +2649,11 @@ async function main() {
     return true;
   };
   const brush = new Float32Array(28); brush[2] = brush[6] = 1;
+  let age = 9;                                                                  // pictures since the finest patch was last worked out
   const sim = (dt, t) => {
     const respec = dirtySea && seaState(); dirtySea = false;
+    // the finest patch is only sparkle and moves nothing, so while pictures come quickly it takes every second one. It keeps nothing from one time to the next: no sum has to be caught up
+    const n = respec || dt > .022 || age > 0 ? C : C - 1; age = n === C ? 0 : age + 1;
     dSea[0] = t; dSea[1] = dt; dev.queue.writeBuffer(uSea, 0, dSea);
     const cs = [K.x, K.z, Math.cos(K.h), Math.sin(K.h)], tl = 128 / RN, fastU = K.u * magic.boost, ahead = Math.min(34, Math.max(0, fastU) * 3), gx = Math.round((K.x - cs[2] * ahead) / tl) * tl, gz = Math.round((K.z - cs[3] * ahead) / tl) * tl, ease = Math.min(1, dt * 1.5);
     const cx = rip.was ? Math.round((rip.x + K.vx * magic.boost * dt + (gx - rip.x) * ease) / tl) * tl : gx, cz = rip.was ? Math.round((rip.z + K.vz * magic.boost * dt + (gz - rip.z) * ease) / tl) * tl : gz;
@@ -2652,11 +2665,11 @@ async function main() {
     const en = dev.createCommandEncoder(), ps = en.beginComputePass();
     ps.setBindGroup(0, g0);
     if (respec) { ps.setPipeline(pSpec); ps.dispatchWorkgroups(N / 8, N / 8, C); }
-    ps.setPipeline(pEvo); ps.dispatchWorkgroups(N / 8, N / 8, C);
-    ps.setPipeline(pX); ps.dispatchWorkgroups(N, C); ps.setPipeline(pY); ps.dispatchWorkgroups(N, C);
-    ps.setPipeline(pFin); for (const c of casc) { ps.setBindGroup(1, c.g); ps.dispatchWorkgroups(N / 8, N / 8); }
-    for (const c of casc.slice(0, 3)) mips2(ps, c); mips(ps, casc[3].t[1]);
-    if (dt) { ps.setPipeline(pRip); ps.setBindGroup(0, gRip[flip]); ps.dispatchWorkgroups(RN / 8, RN / 8); flip ^= 1; mips(ps, tRip); brush.fill(0); brush[2] = brush[6] = 1; }
+    ps.setPipeline(pEvo); ps.dispatchWorkgroups(N / 8, N / 8, n);
+    ps.setPipeline(pX); ps.dispatchWorkgroups(N, n); ps.setPipeline(pY); ps.dispatchWorkgroups(N, n);
+    ps.setPipeline(pFin); for (const c of casc.slice(0, n)) { ps.setBindGroup(1, c.g); ps.dispatchWorkgroups(N / 8, N / 8); }
+    for (const c of casc.slice(0, 3)) mips2(ps, ...c.t); if (n === C) mips2(ps, casc[3].t[1]);
+    if (dt) { ps.setPipeline(pRip); ps.setBindGroup(0, gRip[flip]); ps.dispatchWorkgroups(RN / 8, RN / 8); flip ^= 1; mips2(ps, tRip); brush.fill(0); brush[2] = brush[6] = 1; }
     ps.setPipeline(pPr); ps.setBindGroup(0, gPr); ps.dispatchWorkgroups(1); ps.end();
     const r = back.find(x => x.free); if (r) { r.free = false; en.copyBufferToBuffer(oPr, 0, r.b, 0, 160); }
     dev.queue.submit([en.finish()]);
