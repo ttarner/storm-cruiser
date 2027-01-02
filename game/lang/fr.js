@@ -240,6 +240,8 @@ export default {
   'Way out': 'La passe',
   '{0} m so far': '{0} m jusqu\'ici',
   'Back': 'Retour',
+  'Next page': 'Page suivante',
+  'Previous page': 'Page précédente',
   'No voyages yet.': 'Encore aucun voyage.',
   'Voyage {0}': 'Voyage {0}',
   '{0} m out': 'à {0} m',

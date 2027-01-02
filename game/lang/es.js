@@ -240,6 +240,8 @@ export default {
   'Way out': 'El paso',
   '{0} m so far': '{0} m hasta ahora',
   'Back': 'Atrás',
+  'Next page': 'Página siguiente',
+  'Previous page': 'Página anterior',
   'No voyages yet.': 'Aún no hay viajes.',
   'Voyage {0}': 'Viaje {0}',
   '{0} m out': 'a {0} m',

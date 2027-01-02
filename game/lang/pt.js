@@ -240,6 +240,8 @@ export default {
   'Way out': 'A passagem',
   '{0} m so far': '{0} m até agora',
   'Back': 'Voltar',
+  'Next page': 'Página seguinte',
+  'Previous page': 'Página anterior',
   'No voyages yet.': 'Ainda sem viagens.',
   'Voyage {0}': 'Viagem {0}',
   '{0} m out': 'a {0} m',

@@ -240,6 +240,8 @@ export default {
   'Way out': 'Il varco',
   '{0} m so far': 'Record: {0} m',
   'Back': 'Indietro',
+  'Next page': 'Pagina successiva',
+  'Previous page': 'Pagina precedente',
   'No voyages yet.': 'Non hai ancora fatto viaggi.',
   'Voyage {0}': 'Viaggio {0}',
   '{0} m out': '{0} m percorsi',

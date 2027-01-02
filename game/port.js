@@ -1,4 +1,5 @@
 // The harbour as the player sees it: a chart with five places, and a page for each. It knows the rules only through `harbour` (game/harbour.js).
+import { leaves } from './leaves.js';
 import { GOODS, SHIPS, owned, priceOf, lineOf, opened } from './harbour.js';
 import * as W from './words.js';
 import { NOTE_IDS } from './notes.js';
@@ -30,6 +31,7 @@ const CSS = `
 #port .over{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#120a04a6;padding:calc(10px + var(--st)) 12px 12px}
 #port .over .lean{width:100%;max-width:520px;max-height:100%;display:flex}#port .leaf{position:relative;box-sizing:border-box;width:100%;max-height:100%;display:flex;flex-direction:column;rotate:-.4deg}#port .under p{margin:0 0 8px;min-height:2.3em;color:var(--soft)}
 #port .goods{min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px;-webkit-overflow-scrolling:touch}
+#port .goods.whole{overflow:clip}#port .goods.split{flex:1}#port .over .lean:has(.split){height:100%}#port .turns{margin:2px 0 0}
 #port .good{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}#port .good>svg{width:44px;height:44px}#port .good b{font:400 var(--t-m)/1 var(--old)}#port .good p{grid-column:2/-1;margin:2px 0 0;font-size:var(--t-text);line-height:1.22}#port .good.far>svg{opacity:.35}#port .fork{position:relative;padding-top:34px}#port .fork .good:first-child{border-top:0;padding-top:0}#port .fork .good{padding-left:28px}#port .fork .good.far p{color:var(--soft)}#port .fork .ink{position:absolute;left:4px;top:0;width:70px;pointer-events:none}#port .ink .line{fill:none;stroke:var(--ink);stroke-width:2.6}#port .ink .dim{opacity:.36}#port .ink .lost{fill:none;stroke:#a32a1b;stroke-width:2}#port .fork .good button{padding:0 11px}#port .good>svg{grid-row:1/3;align-self:start}
 #port .good button{min-width:92px;min-height:46px;font:400 var(--t-m)/1 var(--old);padding:0 4px}#port .good .price{display:inline-flex;align-items:center;gap:4px;justify-content:center}#port .good .price svg{width:22px;height:22px}
 #port .good .have{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:46px;font-size:var(--t-note);font-weight:700;color:var(--soft)}#port .good .have b{display:flex;align-items:center;gap:4px;color:var(--shard)}#port .good .have svg{width:22px;height:22px}#port .good .have.yes{color:var(--ink)}
@@ -54,7 +56,7 @@ const button = (cls, into, text, f) => { const b = el('button', cls, into, text)
 
 export function createPort(ui, harbour, { closed }) {
   const root = document.documentElement, sheet = el('style', '', document.head, CSS), box = el('section', '', null); void sheet; box.id = 'port'; box.hidden = true; box.setAttribute('role', 'dialog'); box.ariaModal = 'true'; box.ariaLabel = tr('Harbour'); box.tabIndex = -1; ui.append(box);
-  let seen = null, seen2 = null, place = '', at = '', turned = true, paid = null; const dry = new Set();                                                    // the place whose page is open; what was just bought
+  let seen = null, seen2 = null, place = '', at = '', held = '', turned = true, paid = null; const dry = new Set();                                                    // the place whose page is open; what was just bought
   const flat = e => !e.getAnimations().length;                              // a page that is being turned cannot be measured
   const has = id => id === 'yacht' || owned(harbour.save, id) > 0;
 
@@ -119,6 +121,12 @@ export function createPort(ui, harbour, { closed }) {
       for (const s of [up, low]) for (let i = 0; i < s.length;) { let k = i; while (k < s.length && mine(s[k][2]) === mine(s[i][2])) k++; sv('path', { class: mine(s[i][2]) ? 'shore' : 'shore faint2', d: line(s.slice(i, k + 1)) }, land); i = k; }
     }
   }
+  // never scrolled, see leaves.js; what was just pressed is on the leaf that shows. extra(many): what the list looks like in one piece, or as many
+  function split(list, page, extra) {
+    list.classList.add('whole'); const turns = el('div', 'turns', page), l = leaves(() => list, turns, i => tr(i ? 'Next page' : 'Previous page')), fold = first => { extra?.(true); l.fold(first); if (l.count === 1 && extra) { extra(false); if (list.scrollHeight > list.clientHeight + 1) extra(true); } }; turns.setAttribute('role', 'group'); fold(true);
+    const mine = held && list.querySelector(`[data-id="${held}"]`); while (mine && mine.classList.contains('away') && l.at < l.count - 1) l.go(l.at + 1);
+    seen2?.disconnect(); let size = ''; seen2 = new ResizeObserver(() => { const now = innerWidth + ' ' + innerHeight; if (now !== size) { if (size) fold(); size = now; } }); seen2.observe(box);
+  }
   function leaf() {
     const s = harbour.save, over = el('div', 'over', box), page = el('div', 'leaf page', el('div', 'lean still', over)), head = el('header', '', page); over.addEventListener('click', e => { if (e.target === over) open(''); }); page.setAttribute('role', 'dialog'); page.ariaLabel = W.PLACES[place][0];
     el('h2', '', head, W.PLACES[place][0]); button('done board', head, tr('Back'), () => open('')).dataset.key = 'back'; const under = el('div', 'under', page); el('p', '', under, W.PLACES[place][1]); if (place !== 'log' && place !== 'way') { const purse = el('span', 'purse', under); pic(ICON.shards, purse); if (paid) el('s', '', purse, paid.had).ariaHidden = 'true'; el('span', '', purse, s.shards); }
@@ -135,22 +143,24 @@ export function createPort(ui, harbour, { closed }) {
     if (place === 'way') {
       for (const id in ROUTES) {
         const [icon, name, text, how] = W.ROUTES[id], can = opened(s, id), row = el('div', 'good' + (can ? '' : ' far'), list), far = Math.min(s.far[id] || 0, ROUTE.length); pic(ICON[icon] || ICON.skull, row); const t = el('div', '', row); el('b', '', t, name);
-        row.dataset.id = id; if (can && s.route === id) { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(tr('Next voyage')); } else if (can) { const c = button('pick strip', row, tr('This way'), () => { harbour.pickRoute(id); at = 'back'; draw(); }); c.dataset.key = id; c.ariaLabel = `${tr('This way')}: ${name}`; }
+        row.dataset.id = id; if (can && s.route === id) { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(tr('Next voyage')); } else if (can) { const c = button('pick strip', row, tr('This way'), () => { harbour.pickRoute(id); held = id; at = 'back'; draw(); }); c.dataset.key = id; c.ariaLabel = `${tr('This way')}: ${name}`; }
         const say = el('p', '', row, can ? text : how), note = s.beat[id] ? many(s.beat[id], 'Won once.', 'Won {0} times.') : far ? tr('{0} m so far', nr(far)) + '.' : ''; if (can && note) { say.append(' '); el('span', 'been', say, note); }
       }
-      list.classList.add('fork'); const g = sv('svg', { class: 'ink', 'aria-hidden': 'true' }, list); fork(list, g, s); seen2?.disconnect(); seen2 = new ResizeObserver(() => { if (flat(page)) fork(list, g, s); }); seen2.observe(list); page.addEventListener('animationend', e => { if (e.target === page) fork(list, g, s); }); return;
+      list.classList.add('fork'); const g = sv('svg', { class: 'ink', 'aria-hidden': 'true' }, list); let parted = false; const draw2 = many => { parted = many; list.classList.toggle('fork', !many); g.style.display = many ? 'none' : ''; if (!many && flat(page)) fork(list, g, s); };      // the lines join all the ways, so they need all of them on one leaf
+      fork(list, g, s); split(list, page, draw2); page.addEventListener('animationend', e => { if (e.target === page && !parted) fork(list, g, s); }); return;
     }
     for (const id of place === 'ships' ? SHIPS : sells(place)) {
-      const [icon, name, text] = W.GOODS[id] || W.SHIPS[id], n = owned(s, id), price = id === 'yacht' ? null : priceOf(s, id), row = el('div', 'good' + (has(id) || price <= s.shards ? '' : ' far'), list); pic(ICON[icon], row);
+      const [icon, name, text] = W.GOODS[id] || W.SHIPS[id], n = owned(s, id), price = id === 'yacht' ? null : priceOf(s, id), row = el('div', 'good' + (has(id) || price <= s.shards ? '' : ' far'), list); row.dataset.id = id; pic(ICON[icon], row);
       const t = el('div', '', row), b = el('b', '', t, name), say = el('p', '', null, text); if (id !== 'yacht' && GOODS[id].price.length > 1) { el('span', 'pips', t, tr('{0} of {1}', n, GOODS[id].price.length)); } void b;
-      if (price !== null && price <= s.shards) { const c = button('tally price', row, undefined, () => { const had = harbour.save.shards; if (harbour.buy(id)) { at = id; paid = { id, had }; dry.add(id); draw(); paid = null; } }); c.dataset.key = id; pic(ICON.shards, c); c.append(String(price)); notch(c, price); c.ariaLabel = tr('Buy: {0}, {1} shards', name, price); }
+      if (price !== null && price <= s.shards) { const c = button('tally price', row, undefined, () => { const had = harbour.save.shards; if (harbour.buy(id)) { at = held = id; paid = { id, had }; dry.add(id); draw(); paid = null; } }); c.dataset.key = id; pic(ICON.shards, c); c.append(String(price)); notch(c, price); c.ariaLabel = tr('Buy: {0}, {1} shards', name, price); }
       else if (price !== null) { const h = el('div', 'have', row), v = el('b', '', h); pic(ICON.shards, v); v.append(String(price)); h.append(tr('{0} short', price - s.shards)); }
-      else if (place === 'ships' && s.ship !== id) { const c = button('pick strip', row, tr('Sail her'), () => { harbour.pickShip(id); at = 'back'; draw(); }); c.dataset.key = id; }
+      else if (place === 'ships' && s.ship !== id) { const c = button('pick strip', row, tr('Sail her'), () => { harbour.pickShip(id); held = id; at = 'back'; draw(); }); c.dataset.key = id; }
       else { const h = el('div', 'have yes', row); pic(ICON.keep, h); h.append(tr(place === 'ships' ? 'Sails next' : 'Yours')); }
       row.append(say); if (paid?.id === id) el('i', 'half', row);
     }
+    split(list, page);
   }
-  function open(p) { const from = place; place = p; at = ''; turned = !!p; draw(); turned = false; if (!p && from) box.querySelector(`[data-key="${from}"]`)?.focus({ preventScroll: true }); }
+  function open(p) { const from = place; place = p; at = held = ''; turned = !!p; draw(); turned = false; if (!p && from) box.querySelector(`[data-key="${from}"]`)?.focus({ preventScroll: true }); }
   function close() { if (box.hidden) return; box.hidden = true; box.textContent = ''; seen?.disconnect(); seen2?.disconnect(); place = ''; root.classList.remove('port'); closed(); }
   addEventListener('keydown', e => { if (box.hidden || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); if (place) open(''); else close(); } }, true);
   return { open() { harbour.again(); place = at = ''; box.hidden = false; root.classList.add('port'); turned = true; draw(); turned = false; }, close, get on() { return !box.hidden; } };

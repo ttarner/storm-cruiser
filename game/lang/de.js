@@ -240,6 +240,8 @@ export default {
   'Way out': 'Durchfahrt',
   '{0} m so far': 'bisher {0} m',
   'Back': 'Zurück',
+  'Next page': 'Nächste Seite',
+  'Previous page': 'Vorherige Seite',
   'No voyages yet.': 'Noch keine Fahrten.',
   'Voyage {0}': 'Fahrt {0}',
   '{0} m out': '{0} m weit',
