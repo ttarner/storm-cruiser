@@ -2,7 +2,7 @@
 //   node tools/graphics.js change   a change is painted in the background: what was heavy is made ahead, the page says that it is at work and then stops saying it, the switches say what they are
 //   node tools/graphics.js rest     a game that stands still is hardly drawn and wakes at a touch; the main volume works
 //   node tools/graphics.js parts    the test that leaves out one part of the picture at a time
-//   node tools/graphics.js heat     the scene under the strokes gives way while the device has too much to do
+//   node tools/graphics.js heat     the scene under the strokes gives way while pictures come late
 //   node tools/graphics.js auto     Auto with a pretended frame time: as fine as the device can do, and a better quality only while nobody plays
 //   node tools/graphics.js limit    where that is too much: a little coarser, no back and forth, and back to a lower quality when nothing else helps
 const { open, OUT } = require('./lib'), path = require('path'); let bad = 0; const check = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok    ' : 'FAIL  ', t); };
@@ -34,16 +34,17 @@ const tests = {
     return g;
   },
   async parts() {
-    const g = await open({ width: 390, height: 760, touch: true, qa: { mode: 'free', gfxSet: { quality: 'medium' }, dpr: .25, rings: 60, segs: 80, vol: 16, sky: 256 } }), p = g.p; await ready(p); await p.tap('#play'); await p.tap('#set2'); await p.tap('#t-gfx'); await p.locator('#gauge').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'gauge.png') });
-    await p.evaluate(() => __qa.host.leave()); const was = await p.evaluate(() => JSON.stringify([__qa.gfx().quality, __qa.gfx().scale, __qa.host.view, document.getElementById('sea').width])); await p.tap('#gauge'); await p.waitForFunction(() => document.getElementById('tally').textContent.split('\n').length === 10, null, { timeout: 90000, polling: 100 }); await p.waitForFunction(() => __qa.settled()); await p.screenshot({ path: path.join(OUT, 'gauge-done.png') });
+    const g = await open({ width: 390, height: 760, touch: true, qa: { mode: 'free', gfxSet: { quality: 'medium' }, dpr: .25, rings: 60, segs: 80, vol: 16, sky: 256 } }), p = g.p; await ready(p); await p.tap('#play'); await p.tap('#set2'); await p.tap('#t-gfx'); await p.screenshot({ path: path.join(OUT, 'gauge.png') });
+    await p.evaluate(() => __qa.host.leave()); const was = await p.evaluate(() => JSON.stringify([__qa.gfx().quality, __qa.gfx().scale, __qa.host.view, document.getElementById('sea').width])); await p.tap('#try'); check(await p.evaluate(() => { const t = document.getElementById('p-gfx'); return t.scrollHeight <= t.clientHeight && document.getElementById('gauge').checkVisibility(); }), 'the whole test fits the page'); await p.tap('#gauge'); await p.waitForFunction(() => document.getElementById('tally').textContent.split('\n').length === 10, null, { timeout: 90000, polling: 100 }); await p.waitForFunction(() => __qa.settled()); await p.screenshot({ path: path.join(OUT, 'gauge-done.png') });
     const text = await p.textContent('#tally'); check(text.split('\n').slice(0, 9).every(l => /: \d+ \/ \d+ ms$/.test(l)), 'nine parts measured, in software: ' + text.replace(/\n/g, ', ')); check(await p.evaluate(() => JSON.stringify([__qa.gfx().quality, __qa.gfx().scale, __qa.host.view, document.getElementById('sea').width]) + __qa.host.scene.visible) === was + 'true', 'and everything is as it was'); await p.tap('#tally'); check(!await p.isVisible('#tally'), 'a tap closes it');
     return g;
   },
   async heat() {
     const g = await open({ width: 100, height: 130, touch: true, scale: 3, qa: { mode: 'free', gfxSet: { quality: 'low', res: '1' }, rings: 60, segs: 80, vol: 16, beat: 2, sky: 256 } }), p = g.p; await ready(p);
-    const bed = () => p.evaluate(() => __qa.renderer && __qa.bedNow()), until = (f, t = 30000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false); check(Math.abs(await bed() - 1.5) < .01, 'at rest the scene is as fine as the settings say: ' + await bed());
-    await p.evaluate(() => { __qa.work = b => b * b * 8; }); check(await until(() => __qa.bedNow() < 1.15), 'with too much to do it gives way: ' + (await bed()).toFixed(2)); await p.waitForTimeout(3000); const a = await bed(); await p.waitForTimeout(2000); check(a === await bed() && a >= .8, 'and then stays put: ' + a.toFixed(2));
-    await p.evaluate(() => { __qa.work = () => 50; }); await until(() => __qa.bedNow() < .81); await p.waitForTimeout(2000); check(Math.abs(await bed() - .8) < .01, 'never below 0.8 dots to a point: ' + await bed()); await p.evaluate(() => { __qa.work = () => 3; }); check(await until(() => __qa.bedNow() > 1.49), 'and comes back'); check(await p.evaluate(() => __qa.gfx().scale === 3), 'the strokes stay as fine as chosen');
+    const bed = () => p.evaluate(() => __qa.renderer && __qa.bedNow()), until = (f, t = 30000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false); check(Math.abs(await bed() - 1.2) < .01, 'in time, the scene stays at 1.2 dots to a point: ' + await bed());
+    await p.evaluate(() => { __qa.late = b => b > 1 ? 25 : 16.7; }); check(await until(() => __qa.bedNow() < 1.05), 'when pictures come late it gives way: ' + (await bed()).toFixed(2));
+    await p.evaluate(() => { window.LOW = []; window.T0 = setInterval(() => LOW.push(__qa.bedNow()), 50); }); await p.waitForTimeout(12000); const l = await p.evaluate(() => { clearInterval(T0); return LOW; }), ups = l.filter((v, i) => i && v > l[i - 1]).length; check(ups <= 4, `and tries again less and less: ${ups} times`);
+    await p.evaluate(() => { __qa.late = () => 50; }); await until(() => __qa.bedNow() < .81); await p.waitForTimeout(1500); check(Math.abs(await bed() - .8) < .01, 'never below 0.8 dots to a point: ' + await bed()); await p.evaluate(() => { __qa.late = () => 16.7; }); check(await until(() => __qa.bedNow() > 1.19, 60000), 'and comes back'); check(await p.evaluate(() => __qa.gfx().scale === 3), 'the strokes stay as fine as chosen');
     return g;
   },
   async auto() {

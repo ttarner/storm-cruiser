@@ -125,7 +125,7 @@ kbd{font:inherit;font-weight:700;display:inline-grid;place-content:center;min-wi
 #show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 8px}
 .bare #ui>:not(#show){display:none}#gauge{margin-top:14px}
 #note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px));margin:0;z-index:8}
-.voyage :is(#nav,#bar,#hint,#tally,#show),:is(.voyage,.title) #trialbox{display:none!important}
+.voyage :is(#nav,#bar,#hint,#tally,#show),:is(.voyage,.title) :is(#trialbox,#try),#p-gfx:not(.trying) #trialbox,#p-gfx.trying #opts{display:none!important}
 
 /* menus: the title over the live sea with a page of the log below it, and one pause menu for both modes */
 .title #ui>:not(#title,#sheet,#note,#port){display:none!important}
@@ -247,7 +247,7 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
       <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
     <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd"><div class="row vol"><label for="vol">Volume</label><output id="vol-out" for="vol"></output><span class="peg"><input type="checkbox" id="sndon" aria-label="Sound" checked><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span><input type="range" id="vol" min="0" max="100" step="5"></div><div class="parts"><label class="row" for="v-sea">Sea and weather<output id="o-sea" for="v-sea"></output><input type="range" id="v-sea" min="0" max="100" step="5"></label><label class="row" for="v-fx">Ship and fight<output id="o-fx" for="v-fx"></output><input type="range" id="v-fx" min="0" max="100" step="5"></label><label class="row" for="v-music">Music<output id="o-music" for="v-music"></output><input type="range" id="v-music" min="0" max="100" step="5"></label></div>
       <div class="act"><button id="install" class="board" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
-    <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><div id="trialbox"><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p><button id="gauge" class="board" type="button">Measure each part</button></div></div>
+    <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><div class="row"><p id="fps">Measuring frame rate</p><button id="try" class="board" type="button">Test</button></div><div id="opts"></div><div id="trialbox"><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p><button id="gauge" class="board" type="button">Measure each part</button></div></div>
     <div id="p-fit" class="tab" role="tabpanel" aria-labelledby="t-fit" hidden><div class="row" role="radiogroup" aria-label="Text"><span>Text</span><div class="seg" id="f-text"><label><input type="radio" name="f-text" value="normal"><span>Normal</span></label><label><input type="radio" name="f-text" value="large"><span>Large</span></label></div></div><div class="row" role="radiogroup" aria-label="Helm"><span>Helm</span><div class="seg" id="f-helm"><label><input type="radio" name="f-helm" value="left"><span>Left</span></label><label><input type="radio" name="f-helm" value="right"><span>Right</span></label></div></div><label class="row" for="f-calm">Less motion<span class="peg"><input type="checkbox" id="f-calm"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><label class="row" for="f-soft">Softer flashes<span class="peg"><input type="checkbox" id="f-soft"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><label class="row" for="f-buzz">Buzz when struck<span class="peg"><input type="checkbox" id="f-buzz"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><div class="act"><button id="f-notes" class="board" type="button">Show the notes again</button></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
     <p id="wet" role="status"><span>Repainting the sea</span><i></i></p><p id="made" hidden></p>
@@ -1265,7 +1265,8 @@ const pause = () => {
   if (!playing && !titled()) { grow(false); $('facts').textContent = away() ? facts() : ''; $('cost').textContent = away() ? tr('The voyage waits for you') : ''; $('halt').focus({ preventScroll: true }); } else document.activeElement?.closest('.menu')?.contains(document.activeElement) && document.activeElement.blur();
 };
 $('play').onclick = $('on').onclick = pause;
-let from = null; const sheet = on => { if (on) from = document.activeElement; $('sheet').hidden = !on; document.body.classList.toggle('open', on); if (on) $('shut').focus({ preventScroll: true }); else { from?.focus({ preventScroll: true }); from = null; } };
+let from = null; const trying = on => { const t = $('p-gfx'); t.classList.toggle('trying', on); t.scrollTop = 0; $('try').textContent = tr(on ? 'Back' : 'Test'); };      // the test has the page to itself, so nothing of it lies below the fold: there, iOS left it unpainted
+const sheet = on => { trying(false); if (on) from = document.activeElement; $('sheet').hidden = !on; document.body.classList.toggle('open', on); if (on) $('shut').focus({ preventScroll: true }); else { from?.focus({ preventScroll: true }); from = null; } };
 $('set1').onclick = $('set2').onclick = () => sheet(true); $('shut').onclick = () => sheet(false);
 const grow = on => { $('nav').classList.toggle('big', on); $('chart').setAttribute('aria-expanded', on); $('chart').setAttribute('aria-label', tr(on ? 'Shrink the chart' : 'Enlarge the chart')); plotter.draw(); };
 const tidy = () => { sheet(false); grow(false); };
@@ -2603,8 +2604,9 @@ async function main() {
   };
   // how finely the sea is painted changes as often as it likes. Only the pictures behind the canvas change with it: a canvas that is resized goes black, and on a phone it stays black until the new ones are drawn
   // the strokes are laid at the full fineness, but the scene below them needs far fewer dots: the brush hides the rest. And it is the scene that costs
-  let ease = 1;                                                                // how much coarser still, while the device has too much to do: see where the frame is timed
-  const bed = () => QA.bed || Math.max(Math.min(scale, .8), Math.min(scale, .6 + Q.fine * scale) * ease) * (without.bed ? .5 : 1);
+  let ease = 1, calmTicks = 0, spell = 8;                                        // how much coarser still, while pictures come late: see where the frame is timed
+  const fine = () => Math.min(scale, .6 + Q.fine * (phone && Q.fine < .4 ? Math.min(scale, 2) : scale));      // a phone at Low or Medium stops at 1.2 dots to a point: more hardly shows under the strokes, and warms it
+  const bed = () => QA.bed || Math.max(Math.min(scale, .8), fine() * ease) * (without.bed ? .5 : 1);
   const grain = () => { const q = Math.min(bed(), 2) * Q.mirS, k = scale / paper; mirT.setSize(Math.max(64, innerWidth * q | 0), Math.max(64, tall() * q | 0)); stale = true; sp.setResolutionScale(bed() / paper); art.setResolutionScale(k); glow?.setResolutionScale(bed() / paper * .5); };
   const gauge = { own: 0, ms: null };      // the test of the parts: what the drawing took, picture by picture, and the resolution to give back
   const size = small => { const w = innerWidth, h = tall(), d = small === true ? scale : sheet(); if (d !== paper || w !== size.w || h !== size.h) { paper = d; size.w = w; size.h = h; renderer.setPixelRatio(d); renderer.setSize(w, h, false); } grain(); camera.aspect = w / h; lens(); };
@@ -2653,7 +2655,7 @@ async function main() {
   $('f-notes').onclick = async () => { await fetchHarbour().catch(() => {}); voyage?.relearn(); harbour?.learned({}); $('f-notes').textContent = tr('They come back next voyage'); };
   fetchHarbour().then(entries, () => {});                                    // small, and the menu needs to know
   host.home = home; home(); if (QA.mode === 'free') setOut(); QA.home = home;
-  $('gauge').onclick = async () => { const first = $('trial').querySelector('input'); if (!playing) pause(); else sheet(false); try { trial ??= (await import('./game/trial.js')).createTrial(host, $('tally')); first.checked = true; await trial.parts(); } catch (e) { console.warn('ship trial:', e.message); host.leave(); } };
+  $('try').onclick = () => trying(!$('p-gfx').classList.contains('trying')); $('gauge').onclick = async () => { const first = $('trial').querySelector('input'); if (!playing) pause(); else sheet(false); try { trial ??= (await import('./game/trial.js')).createTrial(host, $('tally')); first.checked = true; await trial.parts(); } catch (e) { console.warn('ship trial:', e.message); host.leave(); } };
   $('trial').addEventListener('change', runTrial); if (window.__qa) { QA.host = host; QA.kit = () => sound.kit && { takes: sound.kit.takes, ...sound.kit.count }; QA.settled = () => !building; QA.trial = () => trial; QA.voyage = () => voyage; QA.renderer = renderer; QA.bedNow = () => bed(); QA.grain = s => { scale = s; grain(); return [sp.renderTarget.width, art.renderTarget.width]; }; QA.maps = () => ({ dev, land: nLand.value.sourceTexture, vis: nVis.value.sourceTexture, mid: U.lz.value, home: tLand, isles: wayIsles }); }
 
   // a touch, a key or a new setting: every picture again, for some seconds
@@ -2699,12 +2701,19 @@ async function main() {
     if (tick >= (QA.beat || 60)) {
       tick = 0;
       const cap = gfx.cap === '30', lag = cap ? 37 : 20, span = cap ? 33 : 16.6, work = QA.pace ? 1 : load, easy = !phone || work < span * .6, well = slow < (cap ? 34 : 17.5), top = Math.min(topS(), lid); lid = Math.min(9, lid * 1.002);
-      if (!QA.dpr && !document.hidden && gfx.res === 'auto' && !gauge.own) {
+      // when pictures come late, the scene under the strokes gives way first, whatever the settings say, because that shows least. It comes back after some good seconds, and waits longer each time that was too early.
+      // only late pictures count: the ms from handing a picture over to its end stay near a whole frame whatever is drawn, as if the device slowed itself down to fill it
+      let gave = false;
+      if (phone && !gauge.own && !document.hidden && !calmly && (!QA.errors || QA.late)) {
+        const ms = QA.late?.(bed()) ?? slow, was = bed(), least = Math.min(1, .8 / fine());
+        if (ms > lag) { if (ease > least) { gave = true; if (calmTicks < 0) spell = Math.min(240, spell * 2); ease = Math.max(least, ease * .85); } calmTicks = 0; }
+        else if (ms < (cap ? 34 : 17.8) && ease < 1 && ++calmTicks >= spell) { ease = Math.min(1, ease * 1.18); calmTicks = -4; }      // below 0: it has just risen
+        if (Math.abs(bed() - was) > .01) grain();
+      }
+      if (!QA.dpr && !document.hidden && gfx.res === 'auto' && !gauge.own && !gave) {
         let s = scale; if (slow > lag) { s = Math.max(.5, scale * .85); lid = Math.max(s, scale * .96); rose = 0; } else if (rose && slow > (cap ? 36 : 18.6)) { lid = s = rose; rose = 0; } else if (phone && work > span * .85 && scale > 2) { s = Math.max(2, scale * .92); lid = scale * .97; } else if (well && easy && scale < top && !strain) { rose = scale; s = Math.min(top, scale * 1.08); } else rose = 0;
         if (Math.abs(s - scale) > .02) { scale = s; grain(); } if (gfx.quality === 'auto') learn({ scale });
       }
-      // a phone should be at rest for a good part of each picture, or it gets hot and slows down. The scene under the strokes gives way first, whatever the settings say, because that hardly shows
-      if (phone && !gauge.own && !document.hidden && (!QA.errors || QA.work)) { const w = (QA.work?.(bed()) ?? load) / span, t = w > .6 ? Math.max(Math.min(1, .8 / (.6 + Q.fine * scale)), ease * .9) : w < .35 ? Math.min(1, ease * 1.08) : ease, was = bed(); ease = t; if (Math.abs(bed() - was) > .01) grain(); }
       if (gfx.quality === 'auto' && !document.hidden && !QA.n) {
         // still behind with the resolution as low as it may go: step the whole quality level down, and do not try the finer one again
         const i = LEVELS.indexOf(level), low = i > LEVELS.indexOf(START) ? 1.3 : .72; strain = slow > (cap ? 42 : 26) && (scale <= low || gfx.res !== 'auto') ? strain + 1 : 0; if (strain >= 3 && i > 0) { strain = room = 0; learn({ most: level = LEVELS[i - 1], level }); retune(); }

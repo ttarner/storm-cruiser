@@ -9,7 +9,7 @@ const small = { rings: 90, segs: 120, gfxSet: { quality: 'medium' }, dpr: .25, v
 const checks = []; const check = (ok, t) => { checks.push(ok); console.log(ok ? 'ok    ' : 'FAILED', t); };
 const pick = (p, n) => p.evaluate(n => { const b = document.querySelector(`#trial [value="${n}"]`); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); }, n);
 // through the pause menu, as a player does
-const set = async (p, n) => { await p.click('#play'); await p.click('#set2'); await p.click('#t-gfx'); await p.click(`#trial label:${n ? 'last' : 'first'}-child`); await p.click('#shut'); await p.click('#on'); };
+const set = async (p, n) => { await p.click('#play'); await p.click('#set2'); await p.click('#t-gfx'); await p.click('#try'); await p.click(`#trial label:${n ? 'last' : 'first'}-child`); await p.click('#shut'); await p.click('#on'); };
 const frames = async (p, n) => { const f = await p.evaluate(() => __qa.frames || 0); await p.waitForFunction(x => (__qa.frames || 0) >= x, f + n, { timeout: 45000, polling: 30 }); };
 const tests = {
   async water(weather = 'Gale') {
