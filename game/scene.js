@@ -49,7 +49,7 @@ const MORE = {
   ball: `
     let u = vec2f(p.x, p.y/0.816); let d = vec2f(cos(B.w), sin(B.w)); let l = dot(u, d); let s = abs(u.x*d.y-u.y*d.x); let n = fxNoise(vec2f(l*5.0+t*14.0, s*9.0+A.x));
     let wide = 0.25*select((0.80-l)/0.95, (l+0.45)/0.30, l < -0.15); let e = s-wide; let core = smoothstep(0.03, -0.03, e); let rim = exp(-abs(e)*13.0)*smoothstep(0.98, 0.78, l)*smoothstep(-0.98, -0.40, l);
-    let tail = exp(-s*s*22.0/(1.15+l*0.9))*smoothstep(0.05, -0.55, l)*smoothstep(-1.0, -0.62, l)*(0.6+0.7*n); let hot = core*smoothstep(0.10, -0.42, l);
+    let tail = exp(-s*s*22.0/max(1.15+l*0.9, 0.2))*smoothstep(0.05, -0.55, l)*smoothstep(-1.0, -0.62, l)*(0.6+0.7*n); let hot = core*smoothstep(0.10, -0.42, l);
     return vec4f(vec3f(0.04,0.006,0.004)*core+vec3f(1.9,0.50,0.09)*hot+vec3f(1.9,0.24,0.035)*(rim*0.95+tail*0.85), clamp(core+rim*0.6+tail*0.5, 0.0, 1.0));`,
   // fog called up by the player: pale, green where it is thin, thicker at its edge so that the ship stays clear
   fog: `

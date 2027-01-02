@@ -88,7 +88,7 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
   if (fx) {
     noise ??= wgsl(NOISE); m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor;
     const f = wgslFn(`fn fleetFx(p: vec3f, A: vec4f, B: vec4f, w: vec3f, N: vec3f, V: vec3f, t: f32${tint ? ', C: vec4f' : ''}) -> vec4f {${fx}}`, [noise])({ p: varying(p), A: varying(A), B: b, w: positionWorld, N: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), V: cameraPosition.sub(positionWorld).normalize(), t: U.W.y, ...(tint ? { C: varying(tsl.vec4(attribute('color', 'vec3'), attribute('glow', 'float'))) } : {}) }).toVar();
-    m.outputNode = tsl.vec4(f.xyz.mul(U.ink.y), f.w);
+    m.outputNode = tsl.vec4(f.xyz.clamp(0, 64).mul(U.ink.y), f.w.clamp(0, 1));       // the glow spreads one dot that is no number over the whole picture, and it goes black
   } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(varying(attribute('glow', 'float')))) : vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
   if (!fx && opacity < 1) m.opacityNode = b.z.mul(opacity);
   const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);               // not on the mirror's layer, so never drawn twice
