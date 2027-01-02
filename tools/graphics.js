@@ -1,5 +1,6 @@
 // The graphics settings. One test per run, about a minute.
 //   node tools/graphics.js change   a change is painted in the background: what was heavy is made ahead, the page says that it is at work and then stops saying it, the switches say what they are
+//   node tools/graphics.js rest     a game that stands still is hardly drawn and wakes at a touch; the main volume works
 //   node tools/graphics.js auto     Auto with a pretended frame time: as fine as the device can do, and a better quality only while nobody plays
 //   node tools/graphics.js limit    where that is too much: a little coarser, no back and forth, and back to a lower quality when nothing else helps
 const { open, OUT } = require('./lib'), path = require('path'); let bad = 0; const check = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok    ' : 'FAIL  ', t); };
@@ -8,6 +9,7 @@ const tests = {
   async change() {
     const g = await open({ width: 390, height: 760, touch: true, qa: { mode: 'free', gfxSet: { quality: 'low' }, dpr: .25, rings: 90, segs: 120, vol: 16 } }), p = g.p;
     await ready(p); await p.tap('#play'); await p.tap('#set2'); await p.tap('#t-gfx');
+    check(await p.evaluate(() => { const t = document.getElementById('p-gfx'); t.style.overflowX = 'auto'; const ok = t.scrollWidth === t.clientWidth; t.style.overflowX = ''; return ok; }), 'nothing is wider than the page');
     const r = await p.evaluate(async () => {
       const made = [], out = {}, nap = t => new Promise(r => setTimeout(r, t)), sync = GPUDevice.prototype.createRenderPipeline, later = GPUDevice.prototype.createRenderPipelineAsync; let ahead = 0;
       GPUDevice.prototype.createRenderPipeline = function (d) { made.push(d.label || ''); return sync.call(this, d); }; GPUDevice.prototype.createRenderPipelineAsync = function (d) { ahead++; return later.call(this, d); };
@@ -21,6 +23,12 @@ const tests = {
     });
     for (const [k, o] of Object.entries(r)) { check(o.shown && o.gone, `${k}: the page says that it is painting, and stops when it is done`); check(o.most === 1 && !o.back, `${k}: the stroke only grows, to its end`); check(o.ahead > 5 && !o.late.length, `${k}: ${o.ahead} made ahead, ${o.late.length} while the page waits`); }
     const word = id => p.$eval('#' + id, e => [...e.parentNode.querySelectorAll('b')].filter(b => getComputedStyle(b).visibility === 'visible').map(b => b.textContent).join()); check(await word('g-shadows') === 'On' && await word('g-glow') === 'Off', 'a switch says On or Off'); await p.locator('#g-glow').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'graphics.png') }); await p.tap('#g-glow'); await p.waitForTimeout(60); check(await word('g-glow') === 'On', 'and a finger turns it'); await p.screenshot({ path: path.join(OUT, 'graphics-wet.png') });
+    return g;
+  },
+  async rest() {
+    const g = await open({ width: 100, height: 130, touch: true, scale: 3, qa: { mode: 'free', gfxSet: { quality: 'low' }, rings: 60, segs: 80, vol: 16, sky: 256, dpr: .5 } }), p = g.p; await ready(p); const rate = async ms => p.evaluate(async ms => { const a = __qa.frames; await new Promise(r => setTimeout(r, ms)); return (__qa.frames - a) * 1000 / ms; }, ms);
+    check(await p.$eval('#g-cap', e => e.value) === '60', 'a phone starts at 60 pictures a second at most'); await p.evaluate(() => document.getElementById('play').click()); await p.waitForTimeout(12000); const still = await rate(3000), calm = await p.evaluate(() => __qa.calm); await p.evaluate(() => dispatchEvent(new PointerEvent('pointerdown'))); await p.waitForTimeout(1500); check(still < 9 && calm && !await p.evaluate(() => __qa.calm), 'a standing game is hardly drawn, and a touch wakes it');
+    await p.evaluate(() => { const v = document.getElementById('vol'); v.value = 35; v.dispatchEvent(new Event('input', { bubbles: true })); }); check(await p.evaluate(() => document.getElementById('vol-out').textContent === '35%' && JSON.parse(localStorage.getItem('open-ocean-sound'))[1] === 35), 'the main volume is heard, shown and kept');
     return g;
   },
   async auto() {

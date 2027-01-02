@@ -343,6 +343,8 @@ export default {
   'Resolution': 'Resolução',
   'Frame rate': 'Quadros',
   'Unlimited': 'Sem limite',
+  '60 fps': '60 fps',
+  'Drawing {0} ms': 'Desenho {0} ms',
   '30 fps, saves battery': '30 fps, poupa bateria',
   'Water detail': 'Detalhe da água',
   'Reflections': 'Reflexos',

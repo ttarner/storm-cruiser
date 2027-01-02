@@ -343,6 +343,8 @@ export default {
   'Resolution': 'Résolution',
   'Frame rate': 'Images',
   'Unlimited': 'Sans limite',
+  '60 fps': '60 ips',
+  'Drawing {0} ms': 'Dessin {0} ms',
   '30 fps, saves battery': '30 ips, économise la batterie',
   'Water detail': 'Détail de l\'eau',
   'Reflections': 'Reflets',
