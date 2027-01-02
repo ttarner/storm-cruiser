@@ -284,12 +284,11 @@ struct P {
 };
 @group(0) @binding(0) var<uniform> p: P;
 @group(0) @binding(1) var<storage, read_write> h0: array<vec4f>;
-@group(0) @binding(2) var<storage, read_write> F: array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> F: array<vec4u>;                 // four complex numbers a place, in half precision: the textures that come out of it hold no more, and a phone moves half as much memory
 @group(0) @binding(3) var<storage, read_write> foam: array<f32>;
-@group(1) @binding(0) var oDisp: texture_storage_2d<rgba16float, write>;
-@group(1) @binding(1) var oDeriv: texture_storage_2d<rgba16float, write>;
-@group(1) @binding(2) var oMom: texture_storage_2d<rgba16float, write>;
-@group(1) @binding(3) var<uniform> which: vec4u;
+@group(1) @binding(0) var oDisp: texture_storage_2d<rgba16float, write>;       // where the water goes, and the square of its slope, which the smaller copies average
+@group(1) @binding(1) var oSlope: texture_storage_2d<rgba16float, write>;      // slope x, slope z, how far the surface closes up, foam. In the finest patch, whose slopes nobody sees one by one: their squares and product, and how far it closes up
+@group(1) @binding(2) var<uniform> which: vec4u;
 
 fn cmul(a: vec2f, b: vec2f) -> vec2f { return vec2f(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
 fn pcg3(v0: vec3u) -> vec3f {
@@ -352,24 +351,26 @@ fn amp(id: vec2u, c: u32) -> vec2f {
   let dxz = -h*k.x*q.y; let sx = ih*k.x; let sz = ih*k.y;
   let dxx = -h*k.x*q.x; let dzz = -h*k.y*q.y;
   // two real fields per complex transform: a + i b
-  F[2u*i]    = vec4f(dx + vec2f(-h.y, h.x), dz + vec2f(-dxz.y, dxz.x));
-  F[2u*i+1u] = vec4f(sx + vec2f(-sz.y, sz.x), dxx + vec2f(-dzz.y, dzz.x));
+  F[i] = pack(vec4f(dx + vec2f(-h.y, h.x), dz + vec2f(-dxz.y, dxz.x)), vec4f(sx + vec2f(-sz.y, sz.x), dxx + vec2f(-dzz.y, dzz.x)));
 }
+fn pack(a: vec4f, b: vec4f) -> vec4u { return vec4u(pack2x16float(a.xy), pack2x16float(a.zw), pack2x16float(b.xy), pack2x16float(b.zw)); }
+fn open(u: vec2u) -> vec4f { return vec4f(unpack2x16float(u.x), unpack2x16float(u.y)); }
 var<workgroup> A: array<vec4f, 512>;
 fn at(n: u32, line: u32, c: u32, vert: bool) -> u32 {
-  return 2u*(c*N*N + select(line*N + n, n*N + line, vert));
+  return c*N*N + select(line*N + n, n*N + line, vert);
 }
 fn fft(j: u32, line: u32, c: u32, vert: bool) {
+  let half = c == 3u;                                                          // the finest patch only needs its second pair: nothing moves with it
   for (var q = 0u; q < 2u; q++) {
     let n = 2u*j + q; let s = at(reverseBits(n) >> 24u, line, c, vert);
-    A[2u*n] = F[s]; A[2u*n+1u] = F[s+1u];
+    let u = F[s]; if (!half) { A[2u*n] = open(u.xy); } A[2u*n+1u] = open(u.zw);
   }
   workgroupBarrier();
   for (var s = 0u; s < 8u; s++) {
     let hf = 1u << s; let m = j & (hf - 1u);
     let a = ((j >> s) << (s + 1u)) | m; let b = a + hf;
     let an = PI * f32(m) / f32(hf); let w = vec2f(cos(an), sin(an));
-    for (var q = 0u; q < 2u; q++) {
+    for (var q = select(0u, 1u, half); q < 2u; q++) {
       let x = A[2u*a+q]; let y = A[2u*b+q];
       let z = vec4f(cmul(w, y.xy), cmul(w, y.zw));
       A[2u*a+q] = x + z; A[2u*b+q] = x - z;
@@ -378,7 +379,7 @@ fn fft(j: u32, line: u32, c: u32, vert: bool) {
   }
   for (var q = 0u; q < 2u; q++) {
     let n = 2u*j + q; let s = at(n, line, c, vert);
-    F[s] = A[2u*n]; F[s+1u] = A[2u*n+1u];
+    F[s] = pack(select(A[2u*n], vec4f(0.0), half), A[2u*n+1u]);
   }
 }
 @compute @workgroup_size(128) fn fftX(@builtin(workgroup_id) w: vec3u, @builtin(local_invocation_index) j: u32) { fft(j, w.x, w.y, false); }
@@ -386,14 +387,14 @@ fn fft(j: u32, line: u32, c: u32, vert: bool) {
 
 @compute @workgroup_size(8,8) fn finish(@builtin(global_invocation_id) g: vec3u) {
   let c = which.x; let i = c*N*N + g.y*N + g.x;
-  let a = F[2u*i]; let b = F[2u*i+1u]; let l = p.chop;
+  let b = open(F[i].zw); let l = p.chop; let m = vec3f(b.x*b.x, b.y*b.y, b.x*b.y); let fold = l*(b.z+b.w);
+  if (c == 3u) { textureStore(oSlope, g.xy, vec4f(m, fold)); return; } let a = open(F[i].xy);
   let J = (1.0 + l*b.z)*(1.0 + l*b.w) - l*l*a.w*a.w;
   let fresh = clamp((p.wind.w - J)*p.swell.w, 0.0, 1.0);
   let f = max(foam[i]*exp(-p.dt*p.foamDecay*(1.0 + f32(c))), fresh);
   foam[i] = f;
-  textureStore(oDisp, g.xy, vec4f(l*a.x, a.y, l*a.z, l*a.w));
-  textureStore(oDeriv, g.xy, vec4f(b.x, b.y, l*b.z, l*b.w));
-  textureStore(oMom, g.xy, vec4f(b.x*b.x, b.y*b.y, b.x*b.y, f));
+  textureStore(oDisp, g.xy, vec4f(l*a.x, a.y, l*a.z, m.x+m.y));
+  textureStore(oSlope, g.xy, vec4f(b.xy, fold, f));
 }
 </script>
 
@@ -405,14 +406,12 @@ fn fft(j: u32, line: u32, c: u32, vert: bool) {
   textureStore(dst, g.xy, 0.25*(textureLoad(src, min(q, m), 0) + textureLoad(src, min(q + vec2i(1,0), m), 0)
     + textureLoad(src, min(q + vec2i(0,1), m), 0) + textureLoad(src, min(q + vec2i(1,1), m), 0)));
 }
-// the same for the three textures of a cascade at once, a third of the dispatches
+// the same for the two textures of a cascade at once, half of the dispatches
 @group(0) @binding(2) var sb: texture_2d<f32>;
-@group(0) @binding(3) var sc: texture_2d<f32>;
-@group(0) @binding(4) var db: texture_storage_2d<rgba16float, write>;
-@group(0) @binding(5) var dc: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(3) var db: texture_storage_2d<rgba16float, write>;
 fn four(t: texture_2d<f32>, q: vec2i) -> vec4f { return 0.25*(textureLoad(t, q, 0) + textureLoad(t, q + vec2i(1,0), 0) + textureLoad(t, q + vec2i(0,1), 0) + textureLoad(t, q + vec2i(1,1), 0)); }
-@compute @workgroup_size(8,8) fn three(@builtin(global_invocation_id) g: vec3u) {
-  if (any(g.xy >= textureDimensions(dst))) { return; } let q = vec2i(g.xy)*2; textureStore(dst, g.xy, four(src, q)); textureStore(db, g.xy, four(sb, q)); textureStore(dc, g.xy, four(sc, q));
+@compute @workgroup_size(8,8) fn two(@builtin(global_invocation_id) g: vec3u) {
+  if (any(g.xy >= textureDimensions(dst))) { return; } let q = vec2i(g.xy)*2; textureStore(dst, g.xy, four(src, q)); textureStore(db, g.xy, four(sb, q));
 }
 </script>
 
@@ -428,13 +427,13 @@ struct B {
   c: vec4f,                  // craft size against the cruiser: length, width; then how hard the galley's oars pull now, to port and to starboard
 };
 @group(0) @binding(0) var<uniform> br: B;
-@group(0) @binding(1) var<storage, read> S: array<vec4f>;
-@group(0) @binding(2) var<storage, read_write> D: array<vec4f>;
+@group(0) @binding(1) var<storage, read> S: array<vec2u>;                       // height and speed, foam: in half precision, a million places are read five times each
+@group(0) @binding(2) var<storage, read_write> D: array<vec2u>;
 @group(0) @binding(3) var dst: texture_storage_2d<rgba16float, write>;
-fn at(q0: vec2i) -> vec4f {
+fn at(q0: vec2i) -> vec3f {
   let q = q0 + vec2i(br.win.zw);
-  if (any(q < vec2i(0)) || any(q >= vec2i(R))) { return vec4f(0.0); }
-  return S[q.y*R + q.x];
+  if (any(q < vec2i(0)) || any(q >= vec2i(R))) { return vec3f(0.0); }
+  let s = S[q.y*R + q.x]; return vec3f(unpack2x16float(s.x), unpack2x16float(s.y).x);
 }
 fn hat(x: vec2f, b: vec4f) -> f32 { let r2 = dot(x-b.xy, x-b.xy)/(b.z*b.z); return b.w*(1.0-r2)*exp(-min(r2, 40.0)); }
 fn loc(x: vec2f, b: vec4f) -> vec2f { let d = x-b.xy; return vec2f(dot(d, b.zw), dot(d, vec2f(-b.w, b.z)))/br.c.xy; }
@@ -463,7 +462,7 @@ fn hull(l: vec2f) -> f32 { let u = l.x/4.3; let w = 1.35*(1.0-0.55*smoothstep(0.
   let steep = clamp((length(vec2f(r.x-l.x, u.x-d.x))/(2.0*dx)-0.42)*0.8, 0.0, 0.5);
   var f = (s.z + 0.05*lap.z)*exp(-dt*(0.10+0.25*smoothstep(0.5,0.0,s.z)));
   f = max(f, max(max(wash, bow), max(max(steep, oars), abs(poke)*0.22)))*edge;
-  D[q.y*R + q.x] = vec4f(h, v, f, 0.0);
+  D[q.y*R + q.x] = vec2u(pack2x16float(vec2f(h, v)), pack2x16float(vec2f(f, 0.0)));
   textureStore(dst, g.xy, vec4f(h*edge, (r.x-l.x)/(2.0*dx)*edge, (u.x-d.x)/(2.0*dx)*edge, f));
 }
 </script>
@@ -879,36 +878,43 @@ fn march(p: vec2f, y0: f32, own: f32) -> f32 {
 }
 </script>
 <script type="text/wgsl" id="wgsl-landf">
-fn landColor(T: texture_2d<f32>, G: texture_2d<f32>, can: texture_2d<f32>, vis: texture_2d<f32>, sm: sampler, wp: vec3f, cam: vec3f, sun: vec3f, W: vec4f, fl: vec4f, kz: f32, lens: f32, ink: vec4f) -> vec3f {
-  let x = wp.xz; let t = textureSample(T, sm, x/1024.0+0.5);
-  let g1 = textureSample(G, sm, x/4.3); let g2 = textureSample(G, sm, x.yx/31.0+0.2); let g3 = textureSample(G, sm, x/1.1);
-  let tx = textureSample(G, sm, wp.zy/vec2f(7.0,5.0)); let tz = textureSample(G, sm, wp.xy/vec2f(7.0,5.0)); let ty = textureSample(G, sm, x/6.0);
-  let fx = textureSample(G, sm, wp.zy/1.7); let fz = textureSample(G, sm, wp.xy/1.7);
-  let c1 = textureSample(can, sm, (x + sun.xz/max(sun.y, 0.16)*2.6)/1024.0+0.5).r;
-  let lit = textureSample(vis, sm, x/1024.0+0.5).r;
-  let toC = cam-wp; let V = normalize(toC); let dist = length(toC)*lens; let nr = 1.0-smoothstep(25.0, 140.0, dist);
+fn landColor(T: texture_2d<f32>, G: texture_2d<f32>, can: texture_2d<f32>, vis: texture_2d<f32>, sm: sampler, s1: sampler, wp: vec3f, cam: vec3f, sun: vec3f, W: vec4f, fl: vec4f, lens: f32, ink: vec4f, air: vec4f) -> vec3f {
+  // five looks at the maps for sand and grass, and up to three more for rock. s1 takes one look where sm takes several across a slanted view
+  let x = wp.xz; let t = textureSample(T, s1, x/1024.0+0.5); let gx = dpdx(wp); let gy = dpdy(wp);
+  let g1 = textureSample(G, sm, x/4.3); let g2 = textureSample(G, s1, x.yx/31.0+0.2);
+  let c1 = textureSample(can, s1, (x + sun.xz/max(sun.y, 0.16)*2.6)/1024.0+0.5).r;
+  let lit = textureSample(vis, s1, x/1024.0+0.5).r;
+  let nr = 1.0-smoothstep(25.0, 140.0, distance(cam, wp)*lens);
   var N = normalize(vec3f(t.y, sqrt(max(1.0-t.y*t.y-t.z*t.z, 0.02)), t.z));
   let y = wp.y; let steep = 1.0-N.y;
   let rock = clamp(smoothstep(0.20, 0.34, steep+(g2.x-0.5)*0.42+(g1.x-0.5)*0.12+t.w*0.14) + t.w*0.75*smoothstep(0.3,0.6,g2.x+0.12), 0.0, 1.0);
   let veg = smoothstep(1.9, 2.9, y+(g2.x-0.5)*3.0+(g1.x-0.5)*0.8)*(1.0-rock*0.85);
   let wet = max(smoothstep(0.75, 0.25, y+(g2.x-0.5)*0.7), W.x*0.7);
-  let bw = pow(abs(N), vec3f(3.0)); let bs = bw/(bw.x+bw.y+bw.z);
-  let ra = tx*bs.x+ty*bs.y+tz*bs.z; let rb = fx*bs.x+g3*bs.y+fz*bs.z;
-  let bump = mix(mix(g3.yz*0.10+g1.yz*0.09, g3.yz*0.45+g1.yz*0.2, veg), (ra.yz*0.8+rb.yz*0.75), rock)*nr;
-  N = normalize(N - vec3f(bump.x, 0.0, bump.y));
+  var ra = vec4f(0.0);                                                         // cracks and grain of bare rock, from the three sides that it faces
+  if (rock > 0.28) {
+    let bw = abs(N*N*N); let bs = bw/(bw.x+bw.y+bw.z); let q = vec2f(7.0,5.0);
+    if (bs.x > 0.04) { ra += bs.x*textureSampleGrad(G, sm, wp.zy/q, gx.zy/q, gy.zy/q); } if (bs.y > 0.04) { ra += bs.y*textureSampleGrad(G, sm, x/6.0, gx.xz/6.0, gy.xz/6.0); } if (bs.z > 0.04) { ra += bs.z*textureSampleGrad(G, sm, wp.xy/q, gx.xy/q, gy.xy/q); }
+    N = normalize(N - vec3f(ra.y, 0.0, ra.z)*1.1*rock*nr);
+  }
   let sh = (1.0-0.88*smoothstep(0.08, 0.75, c1+(g1.x-0.5)*0.5*step(0.02,c1)))*lit;                              // dappled shade under the crowns
   let b = smoothstep(0.30, 0.70, g2.x*0.6+g1.x*0.4); var a = mix(vec3f(0.190,0.175,0.168), vec3f(0.320,0.295,0.262), b); a = mix(a, vec3f(0.085,0.082,0.092), wet*0.85);
   let gr = mix(mix(vec3f(0.016,0.032,0.026), vec3f(0.050,0.066,0.040), b), vec3f(0.125,0.120,0.060), smoothstep(0.50, 0.72, g2.x));
   var ro = mix(vec3f(0.046,0.046,0.060), vec3f(0.150,0.140,0.145), smoothstep(0.35, 0.65, ra.x*0.7+g2.x*0.3)); ro = mix(ro, vec3f(0.270,0.245,0.215), smoothstep(0.62, 0.86, ra.x*0.5+N.y*0.4)); ro *= mix(0.40, 1.0, mix(1.0, smoothstep(0.12, 0.60, ra.w), nr)); ro = mix(ro, vec3f(0.050,0.066,0.036), smoothstep(0.80, 0.95, N.y)*smoothstep(0.45, 0.6, g2.x)*smoothstep(2.0, 4.0, y)*0.7);
   a = mix(mix(a, gr, smoothstep(0.35, 0.65, veg)), ro, smoothstep(0.30, 0.62, rock));
   let N1 = normalize(vec3f(t.y, sqrt(max(1.0-t.y*t.y-t.z*t.z, 0.02)), t.z)-vec3f(ra.y,0.0,ra.z)*0.35*rock);
-  return seaHaze(paintLit(a, smoothstep(0.02, 0.62+0.2*sun.y, max(dot(N1,sun),0.0)*sh+(g1.x-0.5)*0.16), ink)+a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y, V, dist, kz, fl, ink, sun);
+  return mix(paintLit(a, smoothstep(0.02, 0.62+0.2*sun.y, max(dot(N1,sun),0.0)*sh+(g1.x-0.5)*0.16), ink)+a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y, air.xyz, air.w);
 }
 </script>
 <script type="text/wgsl" id="wgsl-haze">
 fn seaHaze(c: vec3f, V: vec3f, dist: f32, kz: f32, fl: vec4f, ink: vec4f, sun: vec3f) -> vec3f {
   let hz = paintSky(vec3f(-V.x, 0.01, -V.z), sun, ink)+vec3f(0.62,0.72,1.0)*fl.x*0.05*ink.y;
   return mix(c, hz, 1.0-exp(-pow(dist/kz, 1.25)));
+}
+</script>
+<script type="text/wgsl" id="wgsl-hazeat">
+// worked out at the corners of land and plants: the colour of the haze before them, and how much of it there is
+fn hazeAt(wp: vec3f, cam: vec3f, kz: f32, lens: f32, fl: vec4f, ink: vec4f, sun: vec3f) -> vec4f {
+  let d = wp-cam; let l = length(d); return vec4f(paintSky(vec3f(d.x/l, 0.01, d.z/l), sun, ink)+vec3f(0.62,0.72,1.0)*fl.x*0.05*ink.y, 1.0-exp(-pow(l*lens/kz, 1.25)));
 }
 </script>
 <script type="text/wgsl" id="wgsl-plantv">
@@ -924,19 +930,24 @@ fn plantVertex(p: vec3f, lf: vec4f, A: vec4f, B: vec4f, W: vec4f) -> vec3f {
 </script>
 <script type="text/wgsl" id="wgsl-plantf">
 // lf: sway, kind (0 bark, 1 leaf, 2 rock), openness, tone
-fn plantColor(G: texture_2d<f32>, vis: texture_2d<f32>, sm: sampler, n0: vec3f, lf: vec4f, yaw: f32, tint: vec3f, wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, kz: f32, lens: f32, vary0: f32, ink: vec4f) -> vec3f {
-  let g = textureSample(G, sm, vec2f(wp.x+wp.z, wp.y)*vec2f(0.9, 0.55)); let gt = textureSample(G, sm, wp.xz/2.1); let vs = textureSample(vis, sm, wp.xz/1024.0+0.5);
-  let toC = cam-wp; let V = normalize(toC); let dist = length(toC)*lens;
-  let cy = cos(yaw); let sy = sin(yaw); let N = normalize(vec3f(cy*n0.x-sy*n0.z, n0.y, sy*n0.x+cy*n0.z));
-  let open = lf.z; let sunny = mix(vs.r, vs.b, clamp(open*1.3, 0.0, 1.0));
-  let nl = dot(N, sun); var a = mix(vec3f(0.090,0.074,0.068), vec3f(0.190,0.155,0.130), g.x);
-  if (lf.y > 1.5) { a = mix(vec3f(0.050,0.050,0.062), vec3f(0.230,0.210,0.195), smoothstep(0.35, 0.70, g.x*0.5+gt.x*0.3+N.y*0.2)); }
-  else if (lf.y > 0.5) {
-    let hue = tint.r/tint.g; a = mix(vec3f(0.018,0.044,0.038), vec3f(0.086,0.098,0.046), clamp((hue-0.5)*3.0+0.30+0.35*(vary0-0.5), 0.0, 1.0)); a *= 0.80+0.45*lf.w*step(lf.w, 1.5); a = mix(a, vec3f(0.150,0.090,0.050), step(1.5, lf.w));
-    let k = smoothstep(0.05, 0.85, (nl*0.55+0.35)*mix(0.35, 1.0, sunny)*(0.25+0.95*open)); let c = paintLit(a, k, ink)*(0.45+0.65*open) + paintLit(vec3f(0.150,0.115,0.030), 1.0, ink)*pow(max(dot(-V, sun), 0.0), 3.0)*open*sunny*0.45*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
-    return seaHaze(c, V, dist, kz, fl, ink, sun);
+// n: the way it faces; sky, from plantSun: how much sun gets there, how much of it shines through the leaves, metres to the eye
+fn plantColor(G: texture_2d<f32>, sm: sampler, n: vec3f, lf: vec4f, tint: vec3f, wp: vec3f, sun: vec3f, fl: vec4f, vary0: f32, ink: vec4f, air: vec4f, sky: vec3f) -> vec3f {
+  let N = normalize(n); let open = lf.z; let sunny = sky.x; let nl = dot(N, sun);
+  if (lf.y > 0.5 && lf.y < 1.5) {
+    let hue = tint.r/tint.g; var a = mix(vec3f(0.018,0.044,0.038), vec3f(0.086,0.098,0.046), clamp((hue-0.5)*3.0+0.30+0.35*(vary0-0.5), 0.0, 1.0)); a *= 0.80+0.45*lf.w*step(lf.w, 1.5); a = mix(a, vec3f(0.150,0.090,0.050), step(1.5, lf.w));
+    let k = smoothstep(0.05, 0.85, (nl*0.55+0.35)*mix(0.35, 1.0, sunny)*(0.25+0.95*open)); let c = paintLit(a, k, ink)*(0.45+0.65*open) + paintLit(vec3f(0.150,0.115,0.030), 1.0, ink)*sky.y*open*sunny*0.45*(1.0-ink.w) + a*vec3f(0.6,0.7,1.1)*fl.x*0.35*ink.y;
+    return mix(c, air.xyz, air.w);
   }
-  return seaHaze(paintLit(a, smoothstep(0.0, 0.7, nl*sunny), ink), V, dist, kz, fl, ink, sun);
+  // bark and boulders. The level is worked out from the distance, because neighbouring dots may be leaves
+  let lv = log2(max(sky.z*0.32, 1.0)); let g = textureSampleLevel(G, sm, vec2f(wp.x+wp.z, wp.y)*vec2f(0.9, 0.55), lv); var a = mix(vec3f(0.090,0.074,0.068), vec3f(0.190,0.155,0.130), g.x);
+  if (lf.y > 1.5) { let gt = textureSampleLevel(G, sm, wp.xz/2.1, lv); a = mix(vec3f(0.050,0.050,0.062), vec3f(0.230,0.210,0.195), smoothstep(0.35, 0.70, g.x*0.5+gt.x*0.3+N.y*0.2)); }
+  return mix(paintLit(a, smoothstep(0.0, 0.7, nl*sunny), ink), air.xyz, air.w);
+}
+</script>
+<script type="text/wgsl" id="wgsl-plants">
+fn plantSun(vis: texture_2d<f32>, sm: sampler, lf: vec4f, wp: vec3f, cam: vec3f, sun: vec3f, lens: f32) -> vec3f {
+  let vs = textureSampleLevel(vis, sm, wp.xz/1024.0+0.5, 0.0); let d = wp-cam; let l = length(d); let k = max(dot(d, sun)/l, 0.0);
+  return vec3f(mix(vs.r, vs.b, clamp(lf.z*1.3, 0.0, 1.0)), k*k*k, l*lens);
 }
 </script>
 <script type="text/wgsl" id="wgsl-drift">
@@ -970,30 +981,46 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
   return vec4f(hz, textureSampleLevel(reef, sm, (wp.xz-vec2f(0.0, lz))/1024.0+0.5, 0.0).x-gap.x*(r+gap.y)-4.0);
 }
 </script>
-<script type="text/wgsl" id="wgsl-frag">fn oceanColor(v0: texture_2d<f32>, v1: texture_2d<f32>, v2: texture_2d<f32>, v3: texture_2d<f32>,
-  m0: texture_2d<f32>, m1: texture_2d<f32>, m2: texture_2d<f32>, m3: texture_2d<f32>,
+<script type="text/wgsl" id="wgsl-bed">
+// how much the sun reaches past the hills; the height of the sea bed; the broad patches of the lace
+fn seaBed(wp: vec3f, xz: vec2f, land: texture_2d<f32>, vis: texture_2d<f32>, lace: texture_2d<f32>, sm: sampler, r: f32, gap: vec2f, lz: f32) -> vec3f {
+  let st = log2(max(gap.x*(r+gap.y), 0.01)); let m = max(abs(wp.x), abs(wp.z-lz)); let u = wp.xz/1024.0+0.5; var o = vec2f(1.0, -30.0);
+  if (m < 505.0) { o = vec2f(textureSampleLevel(vis, sm, u, max(st-1.0, 0.0)).r, textureSampleLevel(land, sm, u, max(st, 0.0)).x); }
+  return vec3f(o, textureSampleLevel(lace, sm, xz/67.0, max(st+log2(f32(textureDimensions(lace).x)/67.0), 0.0)).z);
+}
+</script>
+<script type="text/wgsl" id="wgsl-rough">
+// how steep the three larger patches are on average, the squares of their slopes, for the roughness of water too far to show them; and how much of the haze lies before it
+fn seaRough(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, sm: sampler, wp: vec3f, cam: vec3f, lens: f32, kz: f32) -> vec4f {
+  let c = vec2f(0.5); return vec4f(textureSampleLevel(d0, sm, c, 12.0).w, textureSampleLevel(d1, sm, c, 12.0).w, textureSampleLevel(d2, sm, c, 12.0).w, 1.0-exp(-pow(distance(cam, wp)*lens/kz, 1.25)));
+}
+</script>
+<script type="text/wgsl" id="wgsl-frag">fn oceanColor(v0: texture_2d<f32>, v1: texture_2d<f32>, v2: texture_2d<f32>, m3: texture_2d<f32>,
   sky: texture_2d<f32>, rip: texture_2d<f32>, lace: texture_2d<f32>, sm: sampler,
-  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32, land: texture_2d<f32>, nn: f32, isl: f32, ink: vec4f, vis: texture_2d<f32>, cr: f32, sA: vec3f, sB: vec3f, sC: vec3f, lz: f32, s1: sampler, air: vec4f) -> vec3f {
-  let h = 0.5/nn;
-  let a0 = textureSample(v0, sm, xz/L.x+h); let a1 = textureSample(v1, sm, xz/L.y+h);
-  let a2 = textureSample(v2, sm, xz/L.z+h); let a3 = textureSample(v3, sm, xz/L.w+h);
-  let b0 = textureSample(m0, s1, xz/L.x+h); let b1 = textureSample(m1, s1, xz/L.y+h);
-  let b2 = textureSample(m2, s1, xz/L.z+h); let b3 = textureSample(m3, s1, xz/L.w+h);
-  // s1 takes one look where sm takes several across a slanted view. Only the slopes of the waves need that: roughness, foam and lace look the same without
-  let la = textureSample(lace, s1, xz/3.1); let lb = textureSample(lace, s1, xz.yx/11.7+0.37); let lc = textureSample(lace, s1, xz/67.0);
-  // maps that cover only a part of the sea are read only there. fp: log2 of a pixel's size in metres; ni: metres to the nearest island's edge, 1.4 radii from its middle, from wgsl-air
-  let gx = dpdx(xz); let gy = dpdy(xz); let fp = 0.5*log2(max(abs(gx.x*gy.y-gx.y*gy.x), 1e-6)); let ni = air.w;
+  xz: vec2f, wp: vec3f, cam: vec3f, sun: vec3f, sunE: vec3f, L: vec4f, k: vec4f, ba: vec4f, bb: vec4f, rc: vec2f, inv: mat4x4<f32>, W: vec4f, fl: vec4f, mir: texture_2d<f32>, mvp: mat4x4<f32>, bc: vec3f, lens: f32, nn: f32, isl: f32, ink: vec4f, vis: texture_2d<f32>, cr: f32, sA: vec3f, sB: vec3f, sC: vec3f, lz: f32, s1: sampler, an: f32, air: vec4f, bed: vec3f, rough: vec4f) -> vec3f {
+  let h = 0.5/nn; let gx = dpdx(xz); let gy = dpdy(xz);
+  // slopes x and z, how far the surface closes up, foam: one look a patch. s1 takes one look where sm takes several across a slanted view; from above (a long lens) one is enough
+  var a0: vec4f; var a1: vec4f; var a2: vec4f;
+  if (lens < 0.5) { a0 = textureSample(v0, s1, xz/L.x+h); a1 = textureSample(v1, s1, xz/L.y+h); a2 = textureSample(v2, s1, xz/L.z+h); }
+  else { a0 = textureSample(v0, sm, xz/L.x+h); a1 = textureSample(v1, sm, xz/L.y+h); a2 = textureSample(v2, sm, xz/L.z+h); }
+  let b3 = textureSample(m3, s1, xz/L.w+h);                                    // the finest patch: only how rough it is
+  let la = textureSample(lace, s1, xz/3.1); let lb = textureSample(lace, s1, xz.yx/11.7+0.37); let lc = bed.z;
+  // fp: log2 of a pixel's size in metres; ni: metres to the nearest island's edge, 1.4 radii from its middle, from wgsl-air
+  let fp = 0.5*log2(max(abs(gx.x*gy.y-gx.y*gy.x), 1e-6)); let ni = air.w;
   var rp = vec4f(0.0); if (max(abs(wp.x-rc.x), abs(wp.z-rc.y)) < 63.6) { rp = textureSampleLevel(rip, s1, (wp.xz-rc)/128.0+0.5, fp+log2(f32(textureDimensions(rip).x))-7.0); }
-  var dep = 30.0; if (ni < 95.0 && max(abs(wp.x), abs(wp.z-lz)) < 500.0) { dep = wp.y-textureSampleLevel(land, s1, wp.xz/1024.0+0.5, fp).x; } let shoal = 1.0-smoothstep(0.0, 9.0, dep);
+  let dep = min(wp.y-bed.y, 30.0); let shoal = 1.0-smoothstep(0.0, 9.0, dep);
   let lp = (inv*vec4f(wp, 1.0)).xyz; let sl = (inv*vec4f(sun, 0.0)).xyz;
   let brd = cr > 0.5 && cr < 1.5; let yac = cr > 1.5 && cr < 2.5; let gal = cr > 2.5; let bq = vec2f(lp.x/1.24, lp.z/0.30);
+  // BOAT: the boat or the buoy may be near; WALK: so may an island. The page puts true or false there and gives each block of the sea the plainest of the four shaders that will do, see seaCull
+  var sh = 0.0; var hd = 99.0;                                                // the hull's shadow; metres to the planking, and nothing asks for it far away
+  if (BOAT) {
   if (brd && lp.y < 0.30 && lp.y > -0.1 && dot(bq*bq, bq*bq) < 0.85) { discard; }
   if (yac) { if (abs(lp.x) < 4.4 && lp.y < 1.7 && abs(lp.z) < yachtHalf(lp.x, lp.y)-0.02) { discard; } }
   else if (gal) { if (abs(lp.x) < 4.5 && lp.y < 1.3 && abs(lp.z) < galleyHalf(lp.x, lp.y)-0.02) { discard; } }
   else if (!brd && abs(lp.x) < 5.0 && lp.y < 2.2 && abs(lp.z) < hullHalf(lp.x, lp.y)-0.025) { discard; }   // no sea inside the boat
 
   // hull shadow: direct sun blocked by hull and wheelhouse. Only where a ray to the sun passes near the boat
-  var sh = 0.0; let ax = lp-sl*dot(lp, sl);
+  let ax = lp-sl*dot(lp, sl);
   if (dot(ax, ax) > select(64.0, 196.0, yac)) {
   } else if (yac) { if (dot(lp.xz, lp.xz) < 4900.0) {
     let st = sailHit(wp, sun, sA, sB, sC); if (st.x > 0.0) { sh = st.y*0.8; }
@@ -1007,22 +1034,22 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
     if (eggHit(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)).x > -0.5) { sh = eggSoft(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)); }
     if (eggHit(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35)).x > -0.5) { sh = max(sh, eggSoft(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35))); }
   }
-  var vs = 1.0; if (ni < min(420.0, 34.0*length(sun.xz)/max(sun.y, 0.01))+40.0 && max(abs(wp.x), abs(wp.z-lz)) < 505.0) { vs = textureSampleLevel(vis, s1, wp.xz/1024.0+0.5, fp-1.0).r; }      // no hill's shadow reaches further
-  let sE = sunE*(1.0-0.94*sh)*vs;
-  var hd = 99.0;                                                              // metres to the planking; nothing asks for it far away
   if (dot(lp.xz, lp.xz) < 400.0) {
     if (brd) { hd = max(length(bq)-1.0, 0.0)*0.9; }
     else if (yac) { hd = length(vec2f(max(abs(lp.x-0.1)-4.0, 0.0), max(abs(lp.z)-max(yachtHalf(clamp(lp.x, -3.95, 4.1), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))); }
     else if (gal) { hd = length(vec2f(max(abs(lp.x-0.1)-4.2, 0.0), max(abs(lp.z)-max(galleyHalf(clamp(lp.x, -4.1, 4.2), clamp(lp.y, 0.0, 0.6)), 0.0), 0.0))); }
     else { hd = length(vec2f(max(abs(lp.x)-4.6, 0.0), max(abs(lp.z)-max(hullHalf(clamp(lp.x, -4.6, 4.6), clamp(lp.y, 0.0, 0.8)), 0.0), 0.0))); }
   }
+  }
+  let vs = bed.x; let sE = sunE*(1.0-0.94*sh)*vs;
   let toC = cam - wp; let V = normalize(toC); let dist = length(toC)*lens;   // a long lens far away counts as a normal one nearby
   let high = smoothstep(0.35, 0.55, V.y)*smoothstep(35.0, 110.0, dist); let wy = wp.y*(1.0-0.9*high);   // from high up the swell has no visible height, so lighting crests by height would look like clouds
-  let d = a0+a1+a2+a3;
   var rr = vec3f(0.0); if (W.x > 0.01 && dist < 30.0) { rr = rainRings(wp.xz, W.y, W.x)*(1.0-smoothstep(7.0, 30.0, dist)); }
   // slopes lost to filtering become roughness, so far water keeps its true glitter
-  let v = (b0.xyz-vec3f(a0.xy*a0.xy, a0.x*a0.y)) + (b1.xyz-vec3f(a1.xy*a1.xy, a1.x*a1.y))
-        + (b2.xyz-vec3f(a2.xy*a2.xy, a2.x*a2.y)) + (b3.xyz-vec3f(a3.xy*a3.xy, a3.x*a3.y));
+  // how much is lost: none while a pixel is finer than the shortest waves of a patch, all when it is as long as the longest. Measured from the smaller copies of the maps themselves, the same curve in any weather
+  let wide = max(max(dot(gx, gx), dot(gy, gy)), 1e-9); let big = log2(nn); let one = 0.5*log2(wide)+big; let many = max(2.0*fp-0.5*log2(wide), 0.5*log2(wide)-log2(an))+big;      // the level that s1 and sm look at, for a patch of a metre
+  let lv = select(many, one, lens < 0.5)-log2(L.xyz)-big+8.0; let rest = 0.5*dot(rough.xyz, smoothstep(vec3f(0.4, 0.6, 0.6), vec3f(4.6, 5.6, 5.6), lv));
+  let l3 = clamp((one-log2(L.w))/(big-2.6), 0.0, 1.0); let v = b3.xyz*(1.45-0.45*l3)*l3+vec3f(rest, rest, 0.0);
   let kx = k.x + W.x*0.010*smoothstep(4.0, 30.0, dist);                        // rain roughens what is too far to resolve
   let vx = max(v.x,0.0)+kx; let vz = max(v.y,0.0)+kx; let vxz = clamp(v.z, -0.9*sqrt(vx*vz), 0.9*sqrt(vx*vz));
   let hl = max(length(V.xz), 1e-4); let vh = V.xz/hl;
@@ -1038,11 +1065,15 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
   var R = reflect(-V, n); R.y = abs(R.y)+0.004; R = normalize(R);
   // boat and buoy: a mirrored render, looked up where the reflected ray would meet them
   let bd = length(wp.xz-ba.xz); let bt = length(lp.xz); let nb = min(bd, bt); var mk = vec4f(0.0);
-  {
+  if (BOAT || WALK) {
     let rl = (inv*vec4f(R, 0.0)).xyz; var t = -1.0; var own = false; var hitc = 0.0; let Rh = max(length(R.xz), 1e-3);
-    if (nb < 34.0) {                                                           // does the ray meet the boat or the buoy?
+    if (BOAT) {                                                                // does the ray meet the boat or the buoy? Most pass by the ball around her, sails and all
+    let q0 = vec3f(0.0, select(1.5, 4.5, yac), 0.0)-lp; let ball = bt < 34.0 && dot(q0, q0)-pow(max(dot(q0, rl), 0.0), 2.0) < 52.0;
+    if (bd < 34.0) {
       let W2 = ba.xz-wp.xz; let al = max(dot(W2, R.xz)/Rh, 0.0); let miss = length(W2-R.xz/Rh*al);
-      if (bd < 34.0 && miss < 1.9 && R.y*al < 5.0*Rh) { t = max(al/Rh, 0.25); own = true; }
+      if (miss < 1.9 && R.y*al < 5.0*Rh) { t = max(al/Rh, 0.25); own = true; }
+    }
+    if (ball) {
       if (yac) {
         let st = sailHit(wp, R, sA, sB, sC); if (st.x > 0.0 && st.y > 0.02) { t = st.x; own = true; }
         if (eggMeets(lp, rl, vec3f(0.1,0.7,0.0), vec3f(4.9,1.5,1.8))) { let b = boatRay(lp, rl, true, false); if (!(st.x > 0.0 && st.y > 0.02 && st.x < b)) { t = b; } own = true; }
@@ -1052,19 +1083,21 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
       } else if (gal) { if (eggMeets(lp, rl, vec3f(0.0,0.9,0.0), vec3f(5.2,2.2,1.9))) { t = boatRay(lp, rl, false, true); own = true; }
       } else if (eggMeets(lp, rl, vec3f(-0.2,1.5,0.0), vec3f(6.0,4.2,2.6))) { t = boatRay(lp, rl, false, false); own = true; }
     }
-    if (!own && dist < 900.0 && R.y < 0.75 && ni-26.0 < min(260.0, (34.0-wp.y)/R.y)) {      // walk the ray over the islands, if it can reach one
-      let st = select(1.62, 1.42, isl > 0.5); var q = 2.5;
-      for (var i = 0; i < 13; i++) {
-        if (q < ni-26.0) { q *= st; continue; } let p = wp+R*q; if (p.y > 34.0 || q > 260.0) { break; }
-        let u = p.xz/1024.0+0.5; if (max(abs(p.x), abs(p.z-lz)) < 505.0) { let s = textureSampleLevel(vis, sm, u, clamp(log2(q*0.12), 0.0, 3.0)).g; let cv = smoothstep(-0.5, 0.5, (s-p.y)/(0.8+q*(0.03+sig*0.9)))*smoothstep(0.0, 0.8, s); if (cv > hitc) { hitc = cv; t = q; if (cv > 0.97) { break; } } }
-        q *= st;
-      }
     }
+    if (WALK) { let to = min(240.0, (34.0-wp.y)/R.y);                                      // where the ray is above every tree
+    if (!own && dist < 900.0 && R.y < 0.75 && ni-26.0 < to) {                  // walk the ray over the islands, if it can reach one
+      var q = max(2.5, ni-26.0);
+      for (var i = 0; i < 8; i++) {
+        if (q > to) { break; } let p = wp+R*q; let wide = 0.8+q*(0.03+sig*0.9);
+        if (max(abs(p.x), abs(p.z-lz)) < 505.0) { let s = textureSampleLevel(vis, s1, p.xz/1024.0+0.5, clamp(log2(q*0.12), 0.0, 3.0)).g; let cv = smoothstep(-0.5, 0.5, (s-p.y)/wide)*smoothstep(0.0, 0.8, s); if (cv > hitc) { hitc = cv; t = q; if (cv > 0.97) { break; } } }
+        q *= 1.75;
+      }
+    } }
     if (t > 0.0) {
       let P = mvp*vec4f(wp+R*t, 1.0); let u = vec2f(P.x, -P.y)/P.w*0.5+0.5; let e = min(u, vec2f(1.0)-u); let seen = step(0.0, P.w)*smoothstep(0.0, 0.03, min(e.x, e.y))*step(-0.5, isl)*select(step(0.5, isl), 1.0, own);
       let blur = clamp(log2(max(sig*1.5*t/max(dist+t, 1.0)*f32(textureDimensions(mir).y)*1.3, 1.0)), 0.0, 4.0);
       mk = textureSampleLevel(mir, sm, clamp(u, vec2f(0.002), vec2f(0.998)), blur)*seen; mk.a = clamp(mk.a, 0.0, 1.0);
-      if (!own) { let hz = 1.0-exp(-pow((dist+t*lens)/k.z, 1.25)); let bare = mix(vec3f(0.030,0.050,0.018), vec3f(0.30,0.26,0.19), smoothstep(3.0, 1.0, wp.y+R.y*t)); let est = mix(bare*(seaAmb(sky, sm)*0.75+sunE*0.12)/3.14159*1.6, seaSky(sky, sm, R, sig, fl), hz); mk = vec4f(mk.rgb+est*(1.0-mk.a), 1.0)*hitc; }   // off screen or not drawn: a plain dark shore
+      if (!own) { let bare = mix(vec3f(0.030,0.050,0.018), vec3f(0.30,0.26,0.19), smoothstep(3.0, 1.0, wp.y+R.y*t)); mk = vec4f(mk.rgb+mix(paintLit(bare, 0.3, ink), air.xyz, rough.w)*(1.0-mk.a), 1.0)*hitc; }   // off screen or not drawn: a plain dark shore
     }
   }
   // sun glitter: anisotropic slope distribution
@@ -1075,16 +1108,17 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
   let spec = min(pz*Fh/(4.0*pow(max(H.y,0.05),4.0)*max(cosV,0.06+0.5*sig)), 45.0)*smoothstep(-0.01,0.03,sun.y);
 
   // foam: fresh on breaking crests, thinning into lace behind them
-  let J = (1.0+d.z)*(1.0+d.w);
-  let patchy = smoothstep(0.25, 0.75, lc.z*0.6+lb.z*0.4);
-  let trail = b0.w*0.9 + b1.w*(0.35+0.65*patchy) + b2.w*0.35*patchy;
+  let T = a0.z+a1.z+a2.z+b3.w; let J = 1.0+T+0.23*T*T;
+  let patchy = smoothstep(0.25, 0.75, lc*0.6+lb.z*0.4);
+  let trail = a0.w*0.9 + a1.w*(0.35+0.65*patchy) + a2.w*0.35*patchy;
   let fresh = clamp((0.6-J)*2.6, 0.0, 1.0);
   let hug = exp(-hd/(0.05+0.10*lb.z+0.06*k.w*la.x+bb.w*(0.12+0.4*lb.x*lb.z)))*(0.62+0.35*lb.x+0.3*bb.w);                // foam worked up along the planking
   let ring = exp(-pow(max(bd-1.15,0.0)/0.42, 1.2))*0.62*(0.5+lb.z);
   var cov = clamp((trail*0.8 + fresh)*k.y + ring + rp.w*0.95 + hug, 0.0, 1.0);
-  if (dep < 5.0) {                                                             // surf: lines of white water rolling in, lace left on the sand
-    let ph = dep*2.9 + W.y*0.95 + lc.z*7.0 + lb.z*1.3; let line = pow(0.5+0.5*sin(ph), 7.0); let push = clamp(0.30+0.38*k.w, 0.3, 1.4);
-    let surf = line*smoothstep(1.9*push+0.5, 0.5, dep)*(0.45+0.75*lc.x) + 0.75*exp(-max(dep,0.0)/(0.07+0.10*lb.z)) + 0.28*smoothstep(1.3, 0.1, dep)*lb.x;
+  if (dep < 5.0) { let wl = textureSampleLevel(lace, s1, xz/67.0, 0.5*log2(wide)+log2(f32(textureDimensions(lace).x)/67.0));
+    // surf: lines of white water rolling in, lace left on the sand
+    let ph = dep*2.9 + W.y*0.95 + wl.z*7.0 + lb.z*1.3; let line = pow(0.5+0.5*sin(ph), 7.0); let push = clamp(0.30+0.38*k.w, 0.3, 1.4);
+    let surf = line*smoothstep(1.9*push+0.5, 0.5, dep)*(0.45+0.75*wl.x) + 0.75*exp(-max(dep,0.0)/(0.07+0.10*lb.z)) + 0.28*smoothstep(1.3, 0.1, dep)*lb.x;
     cov = clamp(cov*smoothstep(0.0, 1.0, dep) + surf*min(k.y, 1.2)*push, 0.0, 1.0);
   }
   cov *= mix(1.0, 0.25+0.95*smoothstep(0.35, 0.70, lb.z*0.7+la.z*0.3), high);   // and whitecaps break into streaks instead of puffs
@@ -1097,11 +1131,11 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
   var body2 = mood(ink, vec3f(0.0110,0.0680,0.0830), vec3f(0.0400,0.0330,0.0620), vec3f(0.0620,0.0700,0.1120), vec3f(0.0220,0.0600,0.0660), vec3f(0.0060,0.0330,0.0390));
   let lit2 = mood(ink, vec3f(0.0550,0.3700,0.3300), vec3f(0.4600,0.1500,0.0800), vec3f(0.2100,0.2500,0.3000), vec3f(0.0800,0.2400,0.2150), vec3f(0.0350,0.2300,0.2150));
   let look = max(dot(sun, -V), 0.0); let face = dot(slope, V.xz)*-1.0;                                                             // faces turned to the eye show the water inside
-  let e = dep + (lb.z-0.5)*0.9 + (lc.z-0.5)*1.4; let sha = exp(-max(e, 0.0)*0.20);
+  let e = dep + (lb.z-0.5)*0.9 + (lc-0.5)*1.4; let sha = exp(-max(e, 0.0)*0.20);
   // the shelf: murky, with one brushed step where a keel should turn away and a paler one at the beach
   let shelf1 = smoothstep(4.3, 3.7, e); let shelf2 = smoothstep(1.5, 1.0, e); let murk = mix(body2*vec3f(1.5,1.2,1.0), lit2, 0.07)*(1.0-0.14*high);
   deep = mix(deep, murk*0.62, sha*0.8); body2 = mix(body2, murk*1.25, sha*0.8); deep = mix(deep, murk*0.95, shelf1*0.8); body2 = mix(body2, murk*1.45, shelf1*0.8);
-  let b = smoothstep(-0.10, 0.80, up*0.85+face*1.5+(lc.z-0.5)*0.35*(1.0-high)+0.18*(1.0-nv)+high*(0.10+2.2*dot(slope, sd))); var w = mix(deep, body2, b)*(1.0+0.95*high);      // from above, waves are told by the side that faces the light
+  let b = smoothstep(-0.10, 0.80, up*0.85+face*1.5+(lc-0.5)*0.35*(1.0-high)+0.18*(1.0-nv)+high*(0.10+2.2*dot(slope, sd))); var w = mix(deep, body2, b)*(1.0+0.95*high);      // from above, waves are told by the side that faces the light
   let glowc = smoothstep(0.55, 1.35, up+0.45*length(slope)+face*0.8+(lb.z-0.5)*0.30)*(0.30+1.1*pow(look, 2.0)+0.25*max(sun.y, 0.0)); w = mix(w, lit2, clamp(glowc, 0.0, 0.85)*mix(0.45, 1.0, shade));
   if (dep < 14.0) { w = mix(w, mix(murk*2.0, vec3f(dot(murk, W3))*vec3f(2.7,2.5,2.2), 0.55)*(0.88+0.24*la.x), max(shelf2*0.75, exp(-max(e,0.0)*0.9)*0.6)*(1.0-0.45*high)); }
   let st = dot(slope, normalize(vec2f(0.86,0.51)))+(la.x-0.5)*0.05; w *= 1.0+0.30*smoothstep(0.03, 0.09, st)*(1.0-far)-0.26*smoothstep(0.03, 0.10, -st)*(1.0-far);        // strokes along the faces
@@ -1116,7 +1150,7 @@ fn seaAir(wp: vec3f, cam: vec3f, sun: vec3f, fl: vec4f, ink: vec4f, reef: textur
   var c = w*ink.y*(1.0+vec3f(0.9,1.1,1.5)*fl.x*0.9);
   if (rr.z > 0.0) { c += (seaAmb(sky, sm)*0.25+sE*0.03)*rr.z*1.2; }
 
-  return mix(c, air.xyz, 1.0-exp(-pow(dist/k.z, 1.25)));                       // sea haze
+  return mix(c, air.xyz, rough.w);                                             // sea haze
 }
 fn seaAmb(sky: texture_2d<f32>, sm: sampler) -> vec3f { return 3.14159*0.5*(textureSampleLevel(sky, sm, vec2f(0.25,0.72), 7.0).rgb + textureSampleLevel(sky, sm, vec2f(0.75,0.72), 7.0).rgb); }
 // the sky in the water, with lightning
@@ -1449,7 +1483,7 @@ setGfx(window.claude?.hot?.data?.gfx); setGfx(QA.gfxSet);
 const resolveGfx = () => {
   if (gfx.quality !== 'custom') Object.assign(gfx, LEVEL[gfx.quality === 'auto' ? level : gfx.quality]);
   for (const k in LEVEL.high) gfx[k] ??= LEVEL[level][k];
-  const small = phone || gfx.water === 'low' || gfx.water === 'medium', lazy = phone ? { rest: 2, an: Math.min(4, PARTS.water[gfx.water].an) } : {};      // on a phone's screen nobody sees the difference, but its battery does
+  const small = phone || gfx.water === 'low' || gfx.water === 'medium', lazy = phone ? { rest: 2, an: gfx.water === 'ultra' ? 4 : 2, RN: gfx.water === 'ultra' ? 1024 : 512 } : {};      // on a phone's screen nobody sees the difference, but its battery does
   return { ...PARTS.water[gfx.water], ...PARTS.plants[gfx.plants], ...PARTS.clouds[gfx.clouds], ...lazy, mirror: gfx.mirror, mirS: { low: .42, medium: .5 }[gfx.water] || .6, skip: small ? 2 : 1, cast: small ? 1024 : 2048, shadows: gfx.shadows === 'on', aa: gfx.aa === 'on', glow: gfx.glow === 'on', fine: gfx.water === 'ultra' ? 1 : gfx.water === 'high' ? .5 : .3 };
 };
 let Q = resolveGfx();
@@ -1502,12 +1536,12 @@ async function main() {
   const st = t => ({ visibility: CS, buffer: { type: t } });
   const sto = { visibility: CS, storageTexture: { format: HF, access: 'write-only' } };
   const lay = l => dev.createBindGroupLayout({ entries: l.map((e, binding) => ({ binding, ...e })) });
-  const l0 = lay([st('uniform'), st('storage'), st('storage'), st('storage')]), l1 = lay([sto, sto, sto, st('uniform')]);
+  const l0 = lay([st('uniform'), st('storage'), st('storage'), st('storage')]), l1 = lay([sto, sto, st('uniform')]);
   const pl0 = dev.createPipelineLayout({ bindGroupLayouts: [l0] }), pl1 = dev.createPipelineLayout({ bindGroupLayouts: [l0, l1] });
   const uSea = buf(80, UNIFORM | COPY_DST), dSea = new Float32Array(20);
   let poseSurfer = () => {}, poseYacht = () => {}, poseGalley = null, rigWorld = () => {}, castIsles = () => {}, sunAt = () => 1, pSpec, pEvo, pX, pY, pFin, g0, casc, seaBufs = [], pRip, gRip, tRip, RN = 1024, rb = [], flip = 0, gPr;
   /* mip chains */
-  const mMip = mod('wgsl-mip'), [pMip, pMip3] = await Promise.all([pipe(mMip, 'main'), pipe(mMip, 'three')]);
+  const mMip = mod('wgsl-mip'), [pMip, pMip2] = await Promise.all([pipe(mMip, 'main'), pipe(mMip, 'two')]);
   const mipSets = new Map();
   const mips = (ps, t) => {
     if (!mipSets.has(t)) mipSets.set(t, Array.from({ length: t.mipLevelCount - 1 }, (_, i) => [bind(pMip.getBindGroupLayout(0), [lvl(t, i), lvl(t, i + 1)]), Math.max(1, t.width >> (i + 1)), Math.max(1, t.height >> (i + 1))]));
@@ -1515,9 +1549,9 @@ async function main() {
     for (const [g, w, h] of mipSets.get(t)) { ps.setBindGroup(0, g); ps.dispatchWorkgroups(Math.ceil(w / 8), Math.ceil(h / 8)); }
   };
 
-  const mips3 = (ps, c) => {
-    const [a, b, d] = c.t; c.mips ??= Array.from({ length: a.mipLevelCount - 1 }, (_, i) => [bind(pMip3.getBindGroupLayout(0), [lvl(a, i), lvl(a, i + 1), lvl(b, i), lvl(d, i), lvl(b, i + 1), lvl(d, i + 1)]), Math.ceil((a.width >> i + 1) / 8)]);
-    ps.setPipeline(pMip3); for (const [g, n] of c.mips) { ps.setBindGroup(0, g); ps.dispatchWorkgroups(n, n); }
+  const mips2 = (ps, c) => {
+    const [a, b] = c.t; c.mips ??= Array.from({ length: a.mipLevelCount - 1 }, (_, i) => [bind(pMip2.getBindGroupLayout(0), [lvl(a, i), lvl(a, i + 1), lvl(b, i), lvl(b, i + 1)]), Math.ceil((a.width >> i + 1) / 8)]);
+    ps.setPipeline(pMip2); for (const [g, n] of c.mips) { ps.setBindGroup(0, g); ps.dispatchWorkgroups(n, n); }
   };
 
   /* ---------- islands ---------- */
@@ -1553,11 +1587,11 @@ async function main() {
     const P = await Promise.all([pipe(mo, 'spectrum', pl0), pipe(mo, 'evolve', pl0), pipe(mo, 'fftX', pl0), pipe(mo, 'fftY', pl0), pipe(mo, 'finish', pl1), pipe(mod('wgsl-ripple', c => c.replace('const R = 1024', `const R = ${rn}`)), 'step'), pipe(pr, 'main')]);
     const old = [...seaBufs, ...rb, ...(casc ? casc.flatMap(c => c.t) : []), ...(tRip ? [tRip] : [])]; setTimeout(() => old.forEach(x => { mipSets.delete(x); x.destroy(); }), 1500);
     [pSpec, pEvo, pX, pY, pFin, pRip, pPr] = P; N = n; RN = rn; flip = 0;
-    seaBufs = [buf(n * n * C * 16, STORAGE), buf(n * n * C * 32, STORAGE), buf(n * n * C * 4, STORAGE)]; g0 = bind(l0, [uSea, ...seaBufs]);
-    casc = LS.map((_, c) => { const u = buf(16, UNIFORM | COPY_DST); dev.queue.writeBuffer(u, 0, new Uint32Array([c, 0, 0, 0])); const t = [tex(n, n), tex(n, n), tex(n, n)]; return { t, g: bind(l1, [...t.map(x => lvl(x, 0)), u]) }; });
-    tRip = tex(rn, rn); rb = [buf(rn * rn * 16, STORAGE), buf(rn * rn * 16, STORAGE)]; gRip = [0, 1].map(i => bind(pRip.getBindGroupLayout(0), [uRip, rb[i], rb[1 - i], lvl(tRip, 0)]));
+    seaBufs = [buf(n * n * C * 16, STORAGE), buf(n * n * C * 16, STORAGE), buf(n * n * C * 4, STORAGE)]; g0 = bind(l0, [uSea, ...seaBufs]);
+    casc = LS.map((_, c) => { const u = buf(16, UNIFORM | COPY_DST); dev.queue.writeBuffer(u, 0, new Uint32Array([c, 0, 0, 0])); const t = [c < 3 ? tex(n, n) : tex(1, 1), tex(n, n)]; return { t, g: bind(l1, [...t.map(x => lvl(x, 0)), u]) }; });
+    tRip = tex(rn, rn); rb = [buf(rn * rn * 8, STORAGE), buf(rn * rn * 8, STORAGE)]; gRip = [0, 1].map(i => bind(pRip.getBindGroupLayout(0), [uRip, rb[i], rb[1 - i], lvl(tRip, 0)]));
     gPr = bind(pPr.getBindGroupLayout(0), [uPr, oPr, repeat, ...casc.slice(0, 3).map(c => c.t[0].createView()), tLo.createView()]);
-    if (X) { casc.forEach((c, i) => c.t.forEach((t, j) => { X[i][j].value = ext(t, j ? an : 1); })); nRip.value = ext(tRip, Math.min(an, 4)); U.nn.value = n; }
+    if (X) { casc.forEach((c, i) => c.t.forEach((t, j) => { X[i][j].value = ext(t, j ? an : 1); })); nRip.value = ext(tRip, Math.min(an, 4)); U.nn.value = n; U.an.value = an; }
     dirtySea = true;
   };
   let pPr;
@@ -1613,7 +1647,7 @@ async function main() {
   const xVis = ext(tVis, 4), xLand = ext(tLand, 4), nVis = texture(xVis), nLand = texture(xLand), nLo = texture((() => { const e = ext(tLo); e.wrapT = T.ClampToEdgeWrapping; return e; })()), nHa = texture(xHi[0]), nHb = texture(xHi[1]), nRip = texture(ext(tRip, 4)), nLace = texture(ext(lace, 8));
   const U = {
     off: uniform(new T.Vector2()), sun: uniform(new T.Vector3(0, 1, 0)), sunE: uniform(new T.Vector3()), L: uniform(new T.Vector4(...LS)),
-    k: uniform(new T.Vector4()), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), ink: uniform(new T.Vector4(2, 4, 0, 0)), px: uniform(new T.Vector2(1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), gap: uniform(new T.Vector2(.017, 3.2)), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
+    k: uniform(new T.Vector4()), ba: uniform(new T.Vector4()), bb: uniform(new T.Vector4()), ready: uniform(0), blend: uniform(0), W: uniform(new T.Vector4()), fl: uniform(new T.Vector4()), sea: uniform(new T.Vector3()), mvp: uniform(new T.Matrix4()), bc: uniform(new T.Vector3()), ink: uniform(new T.Vector4(2, 4, 0, 0)), px: uniform(new T.Vector2(1, 1)), lens: uniform(1), shelf: uniform(9), nn: uniform(Q.N), an: uniform(Q.an), gap: uniform(new T.Vector2(.017, 3.2)), isl: uniform(1), mid: uniform(new T.Vector4(0, 0, 0, 1)), rc: uniform(new T.Vector2()), inv: uniform(new T.Matrix4()), cr: uniform(0), sA: uniform(new T.Vector3()), sB: uniform(new T.Vector3()), sC: uniform(new T.Vector3()),
     lz: uniform(0),                                                           // z of the middle of the land map, which moves only in a voyage
   };
   const mirT = new T.RenderTarget(480, 270, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true }), nMir = texture(mirT.texture), mirC = new T.PerspectiveCamera(); mirC.layers.set(1);
@@ -1626,32 +1660,55 @@ async function main() {
     for (let i = 0, v = 0; i <= rings; i++) for (let j = 0; j <= segs; j++, v++) { const r = Math.exp(gr * i) - 1, a = (j % segs) / segs * Math.PI * 2; pos[v * 3] = Math.cos(a) * r; pos[v * 3 + 2] = Math.sin(a) * r; rad[v] = r; }
     // in blocks, from the middle outwards and then round, so that only those in the picture need drawing
     // near the middle only every second or fourth corner round a ring is used, as long as they stay closer than the rings
-    // from afar the water is seen so flat that its rings crowd together: only every second or fourth is drawn
-    const blocks = [], far = i => { const r = rad[i * (segs + 1)]; return r > 500 ? 4 : r > 100 ? 2 : 1; }, skip = i => { const r = rad[i * (segs + 1)], w = gr * (r + 1) * segs / (Math.PI * 2 * max(r, .01)); return w >= 4.4 ? 4 : w >= 2.2 ? 2 : 1; }; let q = 0;
-    for (let b = 0; b < 16; b++) for (let s = 0; s < 36; s++) {
-      const i0 = min(rings, round(b * rings / 64) * 4), i1 = b === 15 ? rings : min(rings, round((b + 1) * rings / 64) * 4), j0 = round(s * segs / 144) * 4, j1 = round((s + 1) * segs / 144) * 4, at = q, turn = Math.PI * 2 / segs, bulge = Math.cos((j1 - j0) * turn / 2), r0 = rad[i0 * (segs + 1)], r1 = rad[i1 * (segs + 1)];
+    // from afar the water is seen so flat that its rings crowd together: only every second, fourth or eighth is drawn
+    const blocks = [], far = i => { const r = rad[i * (segs + 1)]; return r > 500 ? 8 : r > 150 ? 4 : r > 40 ? 2 : 1; }, skip = i => { const r = rad[i * (segs + 1)], w = gr * (r + 1) * segs / (Math.PI * 2 * max(r, .01)); return w >= 4.4 ? 4 : w >= 2.2 ? 2 : 1; }; let q = 0;
+    for (let b = 0; b < 24; b++) for (let s = 0; s < 36; s++) {
+      const i0 = min(rings, round(b * rings / 96) * 4), i1 = b === 23 ? rings : min(rings, round((b + 1) * rings / 96) * 4), j0 = round(s * segs / 144) * 4, j1 = round((s + 1) * segs / 144) * 4, at = q, turn = Math.PI * 2 / segs, bulge = Math.cos((j1 - j0) * turn / 2), r0 = rad[i0 * (segs + 1)], r1 = rad[i1 * (segs + 1)];
       for (let i = i0, up; i < i1; i = up) for (let j = (up = min(i1, i + far(i)), j0), k = skip(i), n = skip(up); j < j1; j += k) { const a = i * (segs + 1) + j, b = up * (segs + 1) + j, o = n < k ? [a, b + n, b, a, a + k, b + n, a + k, b + k, b + n] : [a, a + k, b, b, a + k, b + k]; idx.set(o, q); q += o.length; }
-      blocks.push([at, q - at, [[r0, j0], [r0, j1], [r1, j0], [r1, j1], [r1 / bulge, (j0 + j1) / 2]].flatMap(([r, j]) => [Math.cos(j * turn) * r, r > r0 ? -r * r / 12742000 : 0, Math.sin(j * turn) * r])]);      // five corners that it lies between
+      const mid = (r0 + r1) / 2, half = Math.hypot((r1 - r0) / 2, r1 * (j1 - j0) * turn / 2), a = (j0 + j1) / 2 * turn;
+      blocks.push([at, q - at, [[r0, j0], [r0, j1], [r1, j0], [r1, j1], [r1 / bulge, (j0 + j1) / 2]].flatMap(([r, j]) => [Math.cos(j * turn) * r, r > r0 ? -r * r / 12742000 : 0, Math.sin(j * turn) * r]), Math.cos(a) * mid, Math.sin(a) * mid, half]);      // five corners that it lies between; a circle that holds it
     }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('rad', new T.BufferAttribute(rad, 1)); g.setIndex(new T.BufferAttribute(idx.slice(0, q), 1)); g.userData.blocks = blocks; g.addGroup(0, q, 0); return g;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('rad', new T.BufferAttribute(rad, 1)); g.setIndex(new T.BufferAttribute(idx.slice(0, q), 1)); g.userData.blocks = blocks; return g;
   };
   // the blocks of the sea that are in the picture, neighbours in one draw. Waves carry the corners sideways and up, by less than w and h
-  const seaF = new T.Frustum(), seaM = new T.Matrix4(), seaCull = () => {
-    const g = water.geometry, { x, y } = U.off.value, s = U.gap.value.y, w = 2 + Hs * 1.7, h = 1.5 + Hs * 1.4; let end = -1; g.clearGroups(); seaF.setFromProjectionMatrix(seaM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    const planes = seaF.planes.map(({ normal: n, constant: c }) => [n.x, n.y, n.z, -(c + n.x * x + n.z * y + Math.hypot(n.x, n.z) * w + Math.abs(n.y) * h)]), seen = p => planes.every(([a, b, c, d]) => { for (let i = 0; i < 15; i += 3) if ((a * p[i] + b * p[i + 1] * s + c * p[i + 2]) * s > d) return true; return false; });
-    for (const [at, n, p] of g.userData.blocks) { if (!seen(p)) continue; if (at === end) g.groups.at(-1).count += n; else g.addGroup(at, n, 0); end = at + n; }
+  // each with the plainest shader that will do: the looks for the boat and the walk over the islands are left out where nothing of them can be seen. Rays reflected at a place p run away from the eye, up to 34 m to the boat and 260 m to an island.
+  // meets: does something at x, z, r wide, lie before the block (m, n, e wide) in the direction a, b, within reach? open: how much the waves turn the rays to the side
+  const meets = (x, z, r, m, n, e, a, b, reach, open) => { const u = x - m, v = z - n, w = r + e, on = u * a + v * b; return on > -w && on < reach + w && Math.abs(u * b - v * a) < w + open * Math.max(on, 0); };
+  const seaKind = (m, n, e) => {
+    const dx = m - camera.position.x, dz = n - camera.position.z, l = Math.hypot(dx, dz) || 1, a = dx / l, b = dz / l, d = U.sun.value, q = Math.hypot(d.x, d.z) || 1e-3, bx = U.ba.value.x, bz = U.ba.value.z, loose = iso ? .4 : l < e * 1.5 ? 9 : .6;
+    const boat = Math.hypot(K.x - m, K.z - n) < 13 + e || meets(K.x, K.z, 7.5, m, n, e, a, b, iso ? 27 : 34, loose) || meets(K.x, K.z, 8, m, n, e, d.x / q, d.z / q, Math.min(70, 10 * q / Math.max(d.y, 1e-3)), 0) || Math.hypot(bx - m, bz - n) < 8 + e || meets(bx, bz, 4, m, n, e, a, b, iso ? 14 : 34, loose);
+    let walk = false;
+    if (Q.mirror !== 'off') {
+      const far = iso ? 120 : 260, rise = iso ? .35 : 0, lz = U.lz.value; if (e > 20) { if (edgeAt(m, n) < far + e + 24) for (let i = -e; !walk && i <= far + e; i += 24) for (let j = -e; j <= e; j += 24) if (topAt(m + a * i - b * j, n + b * i + a * j - lz) > rise * Math.max(0, i - e)) { walk = true; break; } }
+      else if (edgeAt(m, n) < far + 24) for (let i = 0; !walk && i <= far; i += 16) { const o = i * (iso ? .35 : .5), t = rise * Math.max(0, i - e); walk = topAt(m + a * i, n + b * i - lz) > t || topAt(m + a * i - b * o, n + b * i + a * o - lz) > t || topAt(m + a * i + b * o, n + b * i - a * o - lz) > t; }
+    }
+    return boat + 2 * walk;
   };
-  // the step in the middle of the mesh, in metres: about five dots of the picture from above, never finer than 3.2 * gap.x
-  const seaStep = () => { const g = U.gap.value; g.y = Math.max(3.2, (iso ? .004 * tallOf() : .02 * (camera.position.y - K.wl)) / g.x); };
+  const seaF = new T.Frustum(), seaM = new T.Matrix4(), seaCull = () => {
+    const g = water.geometry, { x, y } = U.off.value, s = U.gap.value.y, w = 2 + Hs * 1.7, h = 1.5 + Hs * 1.4; let end = -1, was = -1; g.clearGroups(); seaF.setFromProjectionMatrix(seaM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
+    const planes = seaF.planes.map(({ normal: n, constant: c }) => [n.x, n.y, n.z, -(c + n.x * x + n.z * y + Math.hypot(n.x, n.z) * w + Math.abs(n.y) * h)]), seen = p => planes.every(([a, b, c, d]) => { for (let i = 0; i < 15; i += 3) if ((a * p[i] + b * p[i + 1] * s + c * p[i + 2]) * s > d) return true; return false; });
+    for (const [at, n, p, m, o, e] of g.userData.blocks) { if (!seen(p)) continue; const kind = seaKind(m * s + x, o * s + y, e * s + w); if (at === end && kind === was) g.groups.at(-1).count += n; else g.addGroup(at, n, kind); end = at + n; was = kind; }
+  };
+  // the step in the middle of the mesh, in metres: about ten dots of the picture from above, never finer than 3.2 * gap.x
+  const seaStep = () => { const g = U.gap.value; g.y = Math.max(3.2, (iso ? .007 * tallOf() : .02 * (camera.position.y - K.wl)) / g.x); };
   // metres to the nearest island's edge (1.4 radii from its middle; dry land ends 14 m outside it at most, the slope of the sea bed 95 m), every 16 m: tells the sea where it can leave out the work that islands make
   const RF = 64, reefs = new Uint16Array(RF * RF), tReef = new T.DataTexture(reefs, RF, RF, T.RedFormat, T.HalfFloatType), nReef = texture(tReef); tReef.minFilter = tReef.magFilter = T.LinearFilter;
-  const reef = (list, mid) => { for (let j = 0, v = 0; j < RF; j++) for (let i = 0; i < RF; i++, v++) { const x = (i + .5) * LN / RF - LN / 2, z = (j + .5) * LN / RF - LN / 2 + mid; let d = 2000; for (const [a, b, r] of list) d = Math.min(d, Math.hypot(x - a, z - b) - r * 1.4); reefs[v] = T.DataUtils.toHalfFloat(d); } tReef.needsUpdate = true; };
+  // tops: the highest dry ground or tree in the 48 m round each of those places, 0 where there is none, so that seaKind can tell where no island is mirrored
+  const edges = new Float32Array(RF * RF), tops = new Float32Array(RF * RF), cell = v => Math.min(RF - 1, Math.max(0, Math.floor((v / LN + .5) * RF))), edgeAt = (x, z) => edges[cell(z - U.lz.value) * RF + cell(x)], topAt = (x, z) => Math.abs(x) > LN / 2 || Math.abs(z) > LN / 2 ? 0 : tops[cell(z) * RF + cell(x)];
+  const reef = (list, mid) => {
+    for (let j = 0, v = 0; j < RF; j++) for (let i = 0; i < RF; i++, v++) { const x = (i + .5) * LN / RF - LN / 2, z = (j + .5) * LN / RF - LN / 2 + mid; let d = 2000; for (const [a, b, r] of list) d = Math.min(d, Math.hypot(x - a, z - b) - r * 1.4); reefs[v] = T.DataUtils.toHalfFloat(edges[v] = d); } tReef.needsUpdate = true;
+    tops.fill(0); for (let j = 0; j < RF; j++) for (let i = 0; i < RF; i++) {
+      if (edges[j * RF + i] > 26) continue; let h = 0; for (let b = 2; b < 16; b += 4) for (let a = 2; a < 16; a += 4) h = Math.max(h, groundAt(i * 16 + a - LN / 2, j * 16 + b - LN / 2 + mid));
+      if (h > 0) for (let b = Math.max(0, j - 1); b <= Math.min(RF - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(RF - 1, i + 1); a++) tops[b * RF + a] = Math.max(tops[b * RF + a], h + 7);
+    }
+  };
   reef(ISL, 0);
-  const gridXZ = varying(attribute('position', 'vec3').xz.mul(U.gap.y).add(U.off));
-  const wm = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); wm.toneMapped = true; wm.fog = false;
-  wm.positionNode = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: attribute('position', 'vec3').xz.mul(U.gap.y).add(U.off), r: attribute('rad', 'float').mul(U.gap.y), L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y, shelf: U.shelf, lz: U.lz });
-  wm.colorNode = wgslFn(src('wgsl-frag'), [lib])({ v0: X[0][1], v1: X[1][1], v2: X[2][1], v3: X[3][1], m0: X[0][2], m1: X[1][2], m2: X[2][2], m3: X[3][2], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, land: nLand, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC, lz: U.lz, s1: sampler(X[0][0]), air: varying(wgslFn(src('wgsl-air'), [lib])({ wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, ink: U.ink, reef: nReef, sm: sampler(nReef), r: attribute('rad', 'float').mul(U.gap.y), gap: U.gap, lz: U.lz })) });
-  const water = new T.Mesh(seaMesh(QA.rings || Q.rings, QA.segs || Q.segs), [wm]); water.renderOrder = 1; water.frustumCulled = false; scene.add(water);
+  const seaXZ = attribute('position', 'vec3').xz.mul(U.gap.y).add(U.off), seaR = attribute('rad', 'float').mul(U.gap.y), gridXZ = varying(seaXZ), airF = wgslFn(src('wgsl-air'), [lib]), bedF = wgslFn(src('wgsl-bed')), roughF = wgslFn(src('wgsl-rough'));
+  const seaAt = wgslFn(src('wgsl-vert'))({ d0: X[0][0], d1: X[1][0], d2: X[2][0], rip: nRip, sm: sampler(X[0][0]), xz: seaXZ, r: seaR, L: U.L, rc: U.rc, land: nLand, nn: U.nn, gap: U.gap, t: U.W.y, shelf: U.shelf, lz: U.lz });
+  const seaIn = { v0: X[0][1], v1: X[1][1], v2: X[2][1], m3: X[3][1], sky: nLo, rip: nRip, lace: nLace, sm: sampler(X[0][1]), xz: gridXZ, wp: positionWorld, cam: cameraPosition, sun: U.sun, sunE: U.sunE, L: U.L, k: U.k, ba: U.ba, bb: U.bb, rc: U.rc, inv: U.inv, W: U.W, fl: U.fl, mir: nMir, mvp: U.mvp, bc: U.bc, lens: U.lens, nn: U.nn, isl: U.isl, ink: U.ink, vis: nVis, cr: U.cr, sA: U.sA, sB: U.sB, sC: U.sC, lz: U.lz, s1: sampler(X[0][0]), an: U.an, air: varying(airF({ wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, ink: U.ink, reef: nReef, sm: sampler(nReef), r: seaR, gap: U.gap, lz: U.lz })),
+    bed: varying(bedF({ wp: positionWorld, xz: seaXZ, land: nLand, vis: nVis, lace: nLace, sm: sampler(X[0][0]), r: seaR, gap: U.gap, lz: U.lz })), rough: varying(roughF({ d0: X[0][0], d1: X[1][0], d2: X[2][0], sm: sampler(X[0][0]), wp: positionWorld, cam: cameraPosition, lens: U.lens, kz: U.k.z })) };
+  const seas = [0, 1, 2, 3].map(k => { const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); m.fog = false; m.positionNode = seaAt; m.colorNode = wgslFn(src('wgsl-frag').replaceAll('BOAT)', `${k % 2 > 0})`).replaceAll('BOAT ||', `${k % 2 > 0} ||`).replaceAll('WALK)', `${k > 1})`), [lib])(seaIn); return m; });      // 1: near the boat or the buoy, 2: near an island, 3: both
+  const water = new T.Mesh(seaMesh(QA.rings || Q.rings, QA.segs || Q.segs), seas); water.renderOrder = 1; water.frustumCulled = false; scene.add(water);
 
   const dm = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false }); dm.fog = false;
   dm.colorNode = wgslFn(src('wgsl-dome'), [lib])({ lo: nLo, h0: nHa, h1: nHb, sm: sampler(nLo), dir: positionWorld.sub(cameraPosition), sun: U.sun, ready: U.ready, blend: U.blend, fl: U.fl, ink: U.ink });
@@ -2057,7 +2114,7 @@ async function main() {
   const rnM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), rainC = uniform(new T.Vector3());
   { const c = attribute('position', 'vec3').xy, q = varying(c); rnM.positionNode = wgslFn(src('wgsl-rain'))({ c, s: attribute('seed', 'vec4'), cam: cameraPosition, W: U.W, mid: U.mid, lens: U.lens }); rnM.colorNode = rainC; rnM.opacityNode = smoothstep(.5, .1, q.x.abs()).mul(smoothstep(.5, .1, q.y.abs())).mul(.27); }
   const drG = quad(3600); drG.setAttribute('seed', new T.InstancedBufferAttribute(new Float32Array(3600 * 4).map(() => Math.random()), 4)); const drM = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), drA = uniform(0);
-  { const c = attribute('position', 'vec3').xy, q = varying(c), v = wgslFn(src('wgsl-drift'))({ c, s: attribute('seed', 'vec4'), d0: X[0][0], d1: X[1][0], m0: X[0][2], m1: X[1][2], land: nLand, sm: sampler(X[0][0]), L: U.L, W: U.W, cam: cameraPosition, mid: vec4(U.off, 0, 0), nn: U.nn, amt: drA, hs: U.k.w, lz: U.lz }), a = varying(v.w), sd = varying(attribute('seed', 'vec4').x), puff = mx_noise_float(vec3(q.mul(vec2(5, 4)).add(sd.mul(40)), sd.mul(9))).mul(.8).add(mx_noise_float(vec3(q.mul(vec2(13, 9)).add(sd.mul(70)), sd.mul(5))).mul(.6)).add(.55).clamp(0, 1); drM.positionNode = v.xyz; drM.colorNode = spC; drM.opacityNode = smoothstep(.5, .06, length(q)).mul(puff).mul(a); }
+  { const c = attribute('position', 'vec3').xy, q = varying(c), v = wgslFn(src('wgsl-drift'))({ c, s: attribute('seed', 'vec4'), d0: X[0][0], d1: X[1][0], m0: X[0][1], m1: X[1][1], land: nLand, sm: sampler(X[0][0]), L: U.L, W: U.W, cam: cameraPosition, mid: vec4(U.off, 0, 0), nn: U.nn, amt: drA, hs: U.k.w, lz: U.lz }), a = varying(v.w), sd = varying(attribute('seed', 'vec4').x), puff = mx_noise_float(vec3(q.mul(vec2(5, 4)).add(sd.mul(40)), sd.mul(9))).mul(.8).add(mx_noise_float(vec3(q.mul(vec2(13, 9)).add(sd.mul(70)), sd.mul(5))).mul(.6)).add(.55).clamp(0, 1); drM.positionNode = v.xyz; drM.colorNode = spC; drM.opacityNode = smoothstep(.5, .06, length(q)).mul(puff).mul(a); }
   const drift3 = new T.Mesh(drG, drM); drift3.frustumCulled = false; drift3.renderOrder = 5; drift3.visible = false; scene.add(drift3);
   const rainM = new T.Mesh(rnG, rnM); rainM.frustumCulled = false; rainM.renderOrder = 6; rainM.visible = false; scene.add(rainM);
 
@@ -2267,11 +2324,11 @@ async function main() {
   for (const g of [boat, buoy]) g.traverse(o => { if (!o.userData.noMirror) o.layers.enable(1); });
 
   /* ---------- islands: ground, palms, trees, shrubs, grass, boulders ---------- */
-  const nGrain = texture(ext(tGrain, 4)), hazeL = wgsl(src('wgsl-haze')), landF = wgslFn(src('wgsl-landf'), [lib, hazeL]), plantF = wgslFn(src('wgsl-plantf'), [lib, hazeL]), plantV = wgslFn(src('wgsl-plantv'));
+  const nGrain = texture(ext(tGrain, 4)), one = sampler(X[0][0]), hazeA = varying(wgslFn(src('wgsl-hazeat'), [lib])({ wp: positionWorld, cam: cameraPosition, kz: U.k.z, lens: U.lens, fl: U.fl, ink: U.ink, sun: U.sun })), landF = wgslFn(src('wgsl-landf'), [lib]), plantF = wgslFn(src('wgsl-plantf'), [lib]), plantV = wgslFn(src('wgsl-plantv')), plantS = wgslFn(src('wgsl-plants'));
   let dice = 20; const rnd = () => { const s = dice = dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rr = (a, b) => a + rnd() * (b - a);
   const shade = new Uint8Array(LN * LN), tShade = new T.DataTexture(shade, LN, LN, T.RedFormat); tShade.minFilter = T.LinearMipmapLinearFilter; tShade.magFilter = T.LinearFilter; tShade.generateMipmaps = true; const nShade = texture(tShade);
   const gm = new T.MeshBasicNodeMaterial(); gm.fog = false;
-  gm.colorNode = landF({ T: nLand, G: nGrain, can: nShade, vis: nVis, sm: sampler(nGrain), wp: positionWorld, cam: cameraPosition, sun: U.sun, W: U.W, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
+  gm.colorNode = landF({ T: nLand, G: nGrain, can: nShade, vis: nVis, sm: sampler(nGrain), s1: one, wp: positionWorld, cam: cameraPosition, sun: U.sun, W: U.W, fl: U.fl, lens: U.lens, ink: U.ink, air: hazeA });
   const isles = new T.Group(), wayIsles = new T.Group(); scene.add(isles, wayIsles);   // free sailing's, and the voyage's
   const raise = (group, list, at, step) => {
     for (const m of group.children) { m.geometry.dispose(); m.userData.twin.geometry.dispose(); m.visible = false; m.userData.half = -1e9; }       // used again: three.js would hold on to a mesh that was thrown away
@@ -2382,7 +2439,8 @@ async function main() {
       if (!g) return null; const d = new T.InstancedInterleavedBuffer(new Float32Array(list.length * 8), 8); d.setUsage(T.DynamicDrawUsage); g.setAttribute('iA', new T.InterleavedBufferAttribute(d, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(d, 4, 4)); g.instanceCount = 0;
       const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }), A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), lf = attribute('lf', 'vec4'); m.fog = false;
       m.positionNode = plantV({ p: attribute('position', 'vec3'), lf, A, B, W: U.W });
-      m.colorNode = plantF({ G: nGrain, sm: sampler(nGrain), vis: nVis, n0: varying(attribute('normal', 'vec3')), lf: varying(lf), yaw: varying(A.w), tint: vec3(...tint), wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, vary0: varying(B.w), ink: U.ink });
+      const n0 = attribute('normal', 'vec3'), co = A.w.cos(), si = A.w.sin(), n = vec3(co.mul(n0.x).sub(si.mul(n0.z)), n0.y, si.mul(n0.x).add(co.mul(n0.z)));
+      m.colorNode = plantF({ G: nGrain, sm: one, n: varying(n), lf: varying(lf), tint: vec3(...tint), wp: positionWorld, sun: U.sun, fl: U.fl, vary0: varying(B.w), ink: U.ink, air: hazeA, sky: varying(plantS({ vis: nVis, sm: one, lf, wp: positionWorld, cam: cameraPosition, sun: U.sun, lens: U.lens })) });
       const o = new T.Mesh(g, m); o.frustumCulled = false; o.visible = false; scene.add(o); return { o, g, d, m };
     });
     // the mirror is coarse and the waves bend it, so it shows each plant plainer: the same places, another shape
@@ -2499,7 +2557,7 @@ async function main() {
   // everything in the scene made ready for its two pictures, the view and the mirror, a little at a time: drawn without this, the page stands still until the last shader is done
   const prime = async tell => {
     const both = Q.mirror === 'off' ? [[sp.renderTarget, camera]] : [[sp.renderTarget, camera], [mirT, mirC]]; sp.renderTarget.samples = sp.options.samples; renderer.info.calls++;      // three.js looks at the lights once for each call it counts, and would not see that the shadows have changed
-    for (const [i, [to, eye]] of both.entries()) { renderer.setRenderTarget(to); renderer.depth = true; /* the page needs no depth, these two do, and three.js asks here */ const job = renderer.compileAsync(scene, eye, null, e => tell((i + e.loaded / Math.max(1, e.total)) / both.length)); renderer.setRenderTarget(null); renderer.depth = false; await job; }
+    for (const [i, [to, eye]] of both.entries()) { water.geometry.clearGroups(); seas.forEach((_, k) => water.geometry.addGroup(0, 3, k)); /* all four shaders of the sea */ renderer.setRenderTarget(to); renderer.depth = true; /* the page needs no depth, these two do, and three.js asks here */ const job = renderer.compileAsync(scene, eye, null, e => tell((i + e.loaded / Math.max(1, e.total)) / both.length)); renderer.setRenderTarget(null); renderer.depth = false; await job; }
   };
   setPost(); buildLand(Q.step);
 
@@ -2597,7 +2655,7 @@ async function main() {
     ps.setPipeline(pEvo); ps.dispatchWorkgroups(N / 8, N / 8, C);
     ps.setPipeline(pX); ps.dispatchWorkgroups(N, C); ps.setPipeline(pY); ps.dispatchWorkgroups(N, C);
     ps.setPipeline(pFin); for (const c of casc) { ps.setBindGroup(1, c.g); ps.dispatchWorkgroups(N / 8, N / 8); }
-    for (const c of casc) mips3(ps, c);
+    for (const c of casc.slice(0, 3)) mips2(ps, c); mips(ps, casc[3].t[1]);
     if (dt) { ps.setPipeline(pRip); ps.setBindGroup(0, gRip[flip]); ps.dispatchWorkgroups(RN / 8, RN / 8); flip ^= 1; mips(ps, tRip); brush.fill(0); brush[2] = brush[6] = 1; }
     ps.setPipeline(pPr); ps.setBindGroup(0, gPr); ps.dispatchWorkgroups(1); ps.end();
     const r = back.find(x => x.free); if (r) { r.free = false; en.copyBufferToBuffer(oPr, 0, r.b, 0, 160); }
