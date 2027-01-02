@@ -1,5 +1,5 @@
 // The menus with the real page and sea. One test per run, about a minute.
-//   node tools/menu.js chart      the small chart turns with the ship, the large one does not
+//   node tools/menu.js chart      the small chart turns with the camera in every view, the large one does not
 //   node tools/menu.js lists      the game's own lists: languages and graphics, by finger and by keys
 //   node tools/menu.js flow       title, free sailing, pause, settings, voyage and back, with fingers, mouse and keys
 //   node tools/menu.js fit        every page of the settings, plain and with large text; what the choices do
@@ -12,12 +12,18 @@ const ready = p => p.waitForFunction(() => document.documentElement.classList.co
 const still = p => p.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))]).then(() => 0));      // pages have finished turning
 const WIDE = process.argv.slice(3).map(Number).filter(Boolean);        // node tools/menu.js pictures 390 looks at this width alone
 const tests = {
-  // the small chart lies as the ship does, and so does the wind on it; the large one has north up
+  // the small chart lies as the camera looks, and so does the wind on it; the large one has north up
   async chart() {
+    const VIEWS = ['chase', 'deck', 'iso'], to = async v => { for (let i = 0; i < 3 && await p.evaluate(() => __qa.host.view) !== v; i++) { await p.tap('#cam'); await frames(p, 3); } };
     const g = await open({ width: 402, height: 874, touch: true, scale: 2, qa: { ...small, mode: 'free' } }), p = g.p; await ready(p); await frames(p, 4);
     const vane = () => p.evaluate(() => +document.getElementById('vane').getAttribute('transform').match(/-?\d+/)[0]), lie = h => p.evaluate(async h => { const { K } = __qa, t = performance.now(); while (performance.now() - t < 2500) { K.x = 120; K.z = 40; K.h = h; K.r = 0; await new Promise(requestAnimationFrame); } }, h), apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-    const r = {}; for (const [n, h] of [['north', -Math.PI / 2], ['east', 0], ['south', Math.PI / 2], ['west', Math.PI]]) { await lie(h); r[n] = await vane(); await p.locator('#nav').screenshot({ path: path.join(OUT, `chart-${n}.png`) }); }
-    check(apart(r.north - 90, r.east) < 25 && apart(r.north - 180, r.south) < 25 && apart(r.north + 90, r.west) < 25, 'the wind turns on the page as the ship turns: ' + JSON.stringify(r)); await p.tap('#chart'); await p.waitForTimeout(600); check(apart(await vane(), r.north) < 25, 'the large chart has north up');
+    const all = [['north', -Math.PI / 2], ['east', 0], ['south', Math.PI / 2], ['west', Math.PI]], seen = {}, looks = {};
+    for (const v of VIEWS) { await to(v); const r = seen[v] = {}; for (const [n, h] of all) { await lie(h); r[n] = await vane(); await p.locator('#nav').screenshot({ path: path.join(OUT, `chart-${v}-${n}.png`) }); } const said = `${v}: ` + JSON.stringify(r);
+      // astern of her the camera swings round only while she sails, so there it is measured against the camera itself
+      const eye = await p.evaluate(() => { const c = __qa.C; return Math.atan2(c.t[2] - c.p[2], c.t[0] - c.p[0]) * 180 / Math.PI; }); check(v === 'deck' ? apart(r.north - 90, r.east) < 25 && apart(r.north - 180, r.south) < 25 && apart(r.north + 90, r.west) < 25 : all.every(([n]) => apart(r[n], r.north) < 25), (v === 'deck' ? 'the page turns with the camera. ' : 'the camera stands still, and so does the page. ') + said); looks[v] = r.west + eye; }
+    check(apart(looks.chase, looks.iso) < 25, 'up on the page is up on the screen, astern and from above');
+    await to('iso'); await lie(0); const was = await vane(); await p.mouse.move(150, 420); await p.mouse.down(); await p.mouse.move(300, 420, { steps: 8 }); await p.mouse.up(); await lie(0); check(apart(await vane(), was) > 5, `a hand on the camera turns the page too: ${was}, then ${await vane()}`);
+    await p.tap('#chart'); await p.waitForTimeout(600); check(apart(await vane(), seen.deck.north) < 25, 'the large chart has north up');
     return g;
   },
   // the lists: drawn by the game, never by the device

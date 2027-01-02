@@ -1325,13 +1325,12 @@ const plotter = (() => {
     for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) { const o = j * R + i, q = band(h[o]), r = i < R - 1 ? band(h[o + 1]) : q, d = j < R - 1 ? band(h[o + R]) : q, line = q !== r || q !== d ? (Math.max(q, r, d) === 3 ? .95 : .3) : 0; for (let c = 0; c < 3; c++) { const f = q === 3 ? L[c] : q === 2 ? B[c] : q === 1 ? (B[c] + P[c]) / 2 : P[c]; im.data[o * 4 + c] = f + (I[c] - f) * line; } im.data[o * 4 + 3] = 255; }
     b.putImageData(im, 0, 0);
   };
-  let worn = '', ink = {}, body = '', turn = null;
+  let worn = '', ink = {}, body = '', look = null, level = false, last = [9, 9];
   const dress = () => { const css = getComputedStyle(root); worn = root.className; for (const k of ['paper', 'line', 'soft', 'ink']) ink[k] = css.getPropertyValue('--' + k).trim(); body = getComputedStyle(document.body).fontFamily; };
-  // the small chart lies as the ship does, her bow up the page, with more of it ahead than astern. The large one is the chart of the whole water, north up
+  // the small chart lies as the camera looks: what is up on the screen is up the page, in every view and however it is turned. Her arrow shows where she heads. The large one is the chart of the whole water, north up
   const draw = (p = at) => {
     at = p; const w = cv.clientWidth, d = Math.min(devicePixelRatio || 1, 2), big = $('nav').classList.contains('big'), n = Math.round(w * d); if (!w) return; if (cv.width !== n) cv.width = cv.height = n; paint(); if (worn !== root.className || !ink.ink) dress();
-    const off = Math.atan2(Math.sin(p.h - turn), Math.cos(p.h - turn)); turn = turn === null || Math.abs(off) > 1.2 ? p.h : turn + off * .3;      // the page follows the bow a moment later
-    const a = big ? 0 : -turn - Math.PI / 2, span = big ? 1024 : 420, s = w / span, qx = big ? 0 : p.x, qz = big ? 0 : p.z, cx = w / 2, cy = big ? w / 2 : w * .6, reach = big ? 512 : span * .87, X = x => (x - qx) * s, Z = z => (z - qz) * s;
+    const a = big ? 0 : -(look ?? p.h) - Math.PI / 2, span = big ? 1024 : 420, s = w / span, qx = big ? 0 : p.x, qz = big ? 0 : p.z, cx = w / 2, cy = big || level ? w / 2 : w * .6 /* behind her, more of it lies ahead */, reach = big ? 512 : span * .87, X = x => (x - qx) * s, Z = z => (z - qz) * s;
     g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = ink.paper; g.fillRect(0, 0, w, w); g.save(); g.translate(cx, cy); g.rotate(a); if (ground) g.drawImage(base, X(-512), Z(-512), 1024 * s, 1024 * s);
     g.strokeStyle = ink.line; g.lineWidth = 1; g.beginPath(); for (let l = Math.ceil((qx - reach) / 200) * 200; l < qx + reach; l += 200) { g.moveTo(X(l), -reach * s); g.lineTo(X(l), reach * s); } for (let l = Math.ceil((qz - reach) / 200) * 200; l < qz + reach; l += 200) { g.moveTo(-reach * s, Z(l)); g.lineTo(reach * s, Z(l)); } g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1345,7 +1344,7 @@ const plotter = (() => {
     let nx = w - 14, ny = 19; if (!big) { const r = w / 2 - 15; nx = w / 2 + Math.sin(a) * r; ny = w / 2 - Math.cos(a) * r; const ex = nx - 18, ey = ny - w + 18, e = Math.hypot(ex, ey) || 1; if (e < 31) { nx = 18 + ex / e * 31; ny = w - 18 + ey / e * 31; } }
     g.fillStyle = ink.ink; g.font = '18px "Storm Log", serif'; g.save(); g.translate(nx, ny); g.rotate(a); g.beginPath(); g.moveTo(0, -15); g.lineTo(5, -4); g.lineTo(-5, -4); g.fill(); g.restore(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx - Math.sin(a) * 6, ny + Math.cos(a) * 6);
   };
-  return { draw, follow: k => { if (!$('nav').classList.contains('big') && (turn === null || Math.abs(Math.sin((k.h - turn) / 2)) > .002)) draw({ x: k.x, z: k.z, h: k.h }); }, survey: f => { ground = f; draw(); }, track: p => { const l = trail[trail.length - 1]; if (l && Math.hypot(l[0] - p.x, l[1] - p.z) > 60) trail.length = 0; if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 6) { trail.push([p.x, p.z]); if (trail.length > 160) trail.shift(); } draw(p); }, forget: () => { trail.length = 0; } };
+  return { draw, follow: (k, to, flat) => { look = to; level = flat; if (!$('nav').classList.contains('big') && Math.abs(Math.sin((to - last[0]) / 2)) + Math.abs(Math.sin((k.h - last[1]) / 2)) > .002) { last = [to, k.h]; draw({ x: k.x, z: k.z, h: k.h }); } }, survey: f => { ground = f; draw(); }, track: p => { const l = trail[trail.length - 1]; if (l && Math.hypot(l[0] - p.x, l[1] - p.z) > 60) trail.length = 0; if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 6) { trail.push([p.x, p.z]); if (trail.length > 160) trail.shift(); } draw(p); }, forget: () => { trail.length = 0; } };
 })();
 const hud = o => {
   const deg = Math.round((o.h * 180 / Math.PI + 90) % 360 + 360) % 360, d = Math.max(0, o.depth);
@@ -2742,7 +2741,7 @@ async function main() {
     if (!calmly || QA.pace) slow += (Math.min(raw, 200) - slow) * .05; else tick = Math.min(tick, (QA.beat || 60) - 9);      // a rate held back on purpose says nothing about the device
     if (++tick % 8 === 0 || QA.manual) hud({ x: K.x, z: K.z, h: K.h, u: K.u, depth: K.wl - groundAt(K.x, K.z), waves: Hs * lull(K.x, K.z), fps: Math.round(1000 / slow), res: `${Math.round(innerWidth * scale)} × ${Math.round(tall() * scale)}`, rig, tw: windAt(K.x, K.z) });
     if (sails() && tick % 2 === 0) dialUp(rig);
-    if (go && !QA.manual && tick % 3 === 0 && !away()) plotter.follow(K);
+    if (!QA.manual && tick % 2 === 0 && !away()) { const e = camera.matrixWorld.elements, d = e[9] > 0 ? 1 : 0; plotter.follow(K, Math.atan2(e[6] * d - e[10], e[4] * d - e[8]), iso); }       // what is up on the screen, laid on the water: still right when it looks straight down
     if (tick >= (QA.beat || 60)) {
       tick = 0;
       const cap = gfx.cap === '30', lag = cap ? 37 : 20, span = cap ? 33 : 16.6, work = QA.pace ? 1 : load, easy = !phone || work < span * .6, well = slow < (cap ? 34 : 17.5), top = Math.min(topS(), lid); lid = Math.min(9, lid * 1.002);
