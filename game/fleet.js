@@ -17,7 +17,7 @@ fn fleetUnder(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, sm:
 export const SEAT = `
 fn fleetSeat(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, land: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler, A: vec4f, p: vec3f, foot: vec2f, ride: f32, L: vec4f, nn: f32, gap: f32, shelf: f32, t: f32, off: vec2f, rc: vec2f, lz: f32) -> vec4f {
   let f = vec2f(cos(A.z), sin(A.z)); let s = vec2f(-f.y, f.x); let b = foot*A.w; var q = A.xy; if (ride > 1.5) { q += (f*p.x+s*p.z)*A.w; }
-  let sp = max(gap*(distance(q, off)+0.8), b.x*0.4); let l = max(log2(sp*nn/L.xyz), vec3f(0.0)); let h = 0.5/nn;
+  let sp = max(gap*(distance(q, off)+3.2), b.x*0.4); let l = max(log2(sp*nn/L.xyz), vec3f(0.0)); let h = 0.5/nn;
   var a = 1.0; var swash = 0.0; let lu = q/1024.0;                                                           // waves shrink over the shallows, as in wgsl-vert
   if (max(abs(lu.x), abs(lu.y-lz/1024.0)) < 0.49) { let lo = 0.1*min(1.0, 9.0/shelf); a = lo+(1.0-lo)*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, lu+0.5, 0.0).x); swash = (1.0-a)*0.11*sin(t*0.85+(q.x+q.y)*0.045); }
   let x = fleetUnder(d0, d1, d2, sm, q, L, h, l, a);
