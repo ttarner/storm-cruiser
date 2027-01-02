@@ -114,7 +114,8 @@ jobs:
           version=$(node app/prepare.js version)
           node app/notes.js > notes.md
           node app/altstore.js notes.md > altstore.json
-          cp pictures/pictures-android/android.png out/picture-android.png; [ ! -f pictures/pictures-ios/ios.png ] || cp pictures/pictures-ios/ios.png out/picture-ios.png
+          # without an IPA there is one set of pictures, and it comes without a folder of its own
+          for p in android ios; do f=$(find pictures -name "$p.png" | head -1); [ -z "$f" ] || cp "$f" "out/picture-$p.png"; done
           cd out && ls -l && sha256sum storm-cruiser-* > SHA256SUMS.txt && mv ../altstore.json .
           if gh release view "$version" >/dev/null 2>&1; then
             gh release upload "$version" --clobber ./*
