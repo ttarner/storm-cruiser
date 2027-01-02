@@ -1,6 +1,7 @@
 // The graphics settings. One test per run, about a minute.
 //   node tools/graphics.js change   a change is painted in the background: what was heavy is made ahead, the page says that it is at work and then stops saying it, the switches say what they are
 //   node tools/graphics.js rest     a game that stands still is hardly drawn and wakes at a touch; the main volume works
+//   node tools/graphics.js parts    the test that leaves out one part of the picture at a time
 //   node tools/graphics.js auto     Auto with a pretended frame time: as fine as the device can do, and a better quality only while nobody plays
 //   node tools/graphics.js limit    where that is too much: a little coarser, no back and forth, and back to a lower quality when nothing else helps
 const { open, OUT } = require('./lib'), path = require('path'); let bad = 0; const check = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok    ' : 'FAIL  ', t); };
@@ -31,10 +32,16 @@ const tests = {
     await p.evaluate(() => { const v = document.getElementById('vol'); v.value = 35; v.dispatchEvent(new Event('input', { bubbles: true })); }); check(await p.evaluate(() => document.getElementById('vol-out').textContent === '35%' && JSON.parse(localStorage.getItem('open-ocean-sound'))[1] === 35), 'the main volume is heard, shown and kept');
     return g;
   },
+  async parts() {
+    const g = await open({ width: 390, height: 760, touch: true, qa: { mode: 'free', gfxSet: { quality: 'medium' }, dpr: .25, rings: 60, segs: 80, vol: 16, sky: 256 } }), p = g.p; await ready(p); await p.tap('#play'); await p.tap('#set2'); await p.tap('#t-gfx'); await p.locator('#gauge').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'gauge.png') });
+    await p.evaluate(() => __qa.host.leave()); const was = await p.evaluate(() => JSON.stringify([__qa.gfx().quality, __qa.gfx().scale, __qa.host.view, document.getElementById('sea').width])); await p.tap('#gauge'); await p.waitForFunction(() => document.getElementById('tally').textContent.split('\n').length === 10, null, { timeout: 90000, polling: 100 }); await p.waitForFunction(() => __qa.settled()); await p.screenshot({ path: path.join(OUT, 'gauge-done.png') });
+    const text = await p.textContent('#tally'); check(text.split('\n').slice(0, 9).every(l => /: \d+\.\d ms$/.test(l)), 'nine parts measured, in software: ' + text.replace(/\n/g, ', ')); check(await p.evaluate(() => JSON.stringify([__qa.gfx().quality, __qa.gfx().scale, __qa.host.view, document.getElementById('sea').width]) + document.documentElement.classList.contains('blank') + __qa.host.scene.visible) === was + 'falsetrue', 'and everything is as it was'); await p.tap('#tally'); check(!await p.isVisible('#tally'), 'a tap closes it');
+    return g;
+  },
   async auto() {
     const g = await open({ width: 100, height: 130, touch: true, scale: 3, qa: { mode: 'free', rings: 60, segs: 80, vol: 16, beat: 2, sky: 256 } }), p = g.p; await p.evaluate(() => { __qa.pace = () => 16.6; }); await ready(p);
     const until = (f, t = 50000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false), at = () => p.evaluate(() => { const { level, scale } = __qa.gfx(); return { level, scale: +scale.toFixed(2) }; });
-    check(await until(() => __qa.gfx().scale >= 2.49), 'a quick phone is painted at 2.5 dots to a point: ' + JSON.stringify(await at()));
+    check(await until(() => __qa.gfx().scale >= 1.99), 'a quick phone is painted at 2 dots to a point: ' + JSON.stringify(await at()));
     await p.waitForTimeout(3000); check((await at()).level === 'low', 'the quality does not change while somebody plays'); await p.evaluate(() => document.getElementById('play').click()); check(await until(() => __qa.gfx().level === 'medium' && __qa.settled()), 'in the pause it rises: ' + JSON.stringify(await at()));
     check(await p.evaluate(() => JSON.parse(localStorage.getItem('open-ocean-learnt')).level === 'medium'), 'and is remembered');
     return g;

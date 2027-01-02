@@ -21,6 +21,14 @@ The sea, weather, wind, islands and boats are in one file, `index.html`; new gam
 
 **Sea.** `wgsl-ocean` makes a JONSWAP wind sea plus a swell, runs the FFT over four patches (`LS` = 900, 130, 23 and 5.1 m) and accumulates foam where the surface folds. `seaState()` fills its settings `dSea` and works out `Hs`, the significant wave height; `sim()` runs the passes. `wgsl-vert` displaces the mesh, `wgsl-frag` (`oceanColor`) shades it, `wgsl-ripple` is the 128 m map of wakes around the boat, `wgsl-drift` is spray torn off crests in a big sea. `wgsl-probe` samples the water at a few points and reads them back into `probe`, a few frames late: that is the only wave height the CPU knows. `boatPts` sets the five points under the boat; `sim()` adds three at the buoy and one at the camera.
 
+**What a frame costs.** `node tools/cost.js` counts draws, triangles and passes and times each pass in software, good only for comparing. What keeps it low, and must stay so:
+- The sea mesh is an index in blocks; `seaCull` draws only those in the picture. Its step is `gap * (r + 3.2)`, which `wgsl-vert`, `wgsl-air`, `SEAT` in `game/fleet.js` and `tools/fleet.js` share.
+- `wgsl-air` works out at the corners of the mesh what changes slowly: haze colour, and the distance to the nearest island (`reef`, redrawn whenever `U.lz` or the islands change). `oceanColor` reads the land, shadow and ripple maps and walks the reflected ray only where that distance allows.
+- In `oceanColor`, sampler `sm` is the fine one for slanted views, for the slopes only; `s1` is the plain one. All four cascades are needed: the finest makes the sparkle and the ragged edge of the sun's path.
+- Order: boats, plants and ships, then the sea, the land, the sky dome last. No `discard` on solid things: under water is cut by the mirror's slanted near plane, and only the sea inside a hull is discarded.
+- In `wgsl-paint` call `mood()` with constants only, so that a driver can work it out once a draw.
+- The boat's shadow map is drawn once a frame, for the view; the mirror uses the last one. At Low and Medium the mirror and the sky strips take every second frame (`skip`, `rest`).
+
 **Sky and weather.** `wgsl-sky` ray-marches clouds into sky maps a strip at a time, `wgsl-dome` draws them, `runSky()` restarts them, `drift()` moves them with the wind. `thunder()` runs lightning, `wgsl-rain` the rain, `meter()` the exposure.
 
 **Wind.** `windStep` (pure function) turns `wind.dir`, `wind.gust` and the slower `wind.sea`. `vane()` applies it each frame and asks for a new spectrum when the sea has turned. `windAt(x, z)` is the wind at a place, with gusts and the calm behind islands. `S.from` is the compass bearing the wind comes from, in degrees; `wind.dir` is where it blows towards, in radians. Never hard-code a wind direction.
