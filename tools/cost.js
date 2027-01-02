@@ -28,6 +28,6 @@ const { open } = require('./lib');
   console.log(`${o.quality}, ${o.view}, ${o.weather}, ${o.boat}, ${o.w}x${o.h}. Each figure is for one frame; ms of the software renderer, compare only with the same scene`);
   console.log('pass'.padEnd(24), 'passes'.padStart(7), 'draws'.padStart(7), 'triangles'.padStart(10), 'ms'.padStart(8), '  size'); let sum = 0;
   for (const [k, q] of rows) { const few = q.n / o.n <= 2, ms = few ? mid(q.ms) * q.n / o.n : q.ms.reduce((a, b) => a + b, 0) / o.n; sum += ms || 0; console.log(k.padEnd(24), (q.n / o.n).toFixed(1).padStart(7), (q.draws / o.n).toFixed(1).padStart(7), String(Math.round(q.tris / o.n)).padStart(10), (ms ? ms.toFixed(1) : '-').padStart(8), ' ', q.size); }      // the middle of the runs, unless a frame has many such passes
-  console.log('all'.padEnd(50), sum.toFixed(1).padStart(8)); console.log('plants in view, near middle far:', r.kinds.map(([k, , ...l]) => `${k} ${l.map(x => x[0] ?? 0).join(' ')}`).join(', '));
+  console.log('all'.padEnd(50), sum.toFixed(1).padStart(8)); console.log('plants in view, from the finest shape to the plainest:', r.kinds.map(([k, , ...l]) => `${k} ${l.map(x => x[0] ?? 0).join(' ')}`).join(', '));
   const bad = [...g.errors, ...await g.p.evaluate(() => __qa.errors.map(String))]; if (bad.length) console.error(bad[0]); await g.close(); process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.error(e.message.slice(0, 500)); process.exit(1); });
