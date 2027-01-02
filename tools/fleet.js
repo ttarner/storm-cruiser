@@ -21,8 +21,8 @@ const tests = {
       const list = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const a = i * 2.4, d = i ? 75 * Math.sqrt(i / N) : 0; list.set([K.x + K.vx * .03 + Math.cos(a) * d, K.z + K.vz * .03 + Math.sin(a) * d, a, 1], i * 4); }
       const A = instancedArray(list, 'vec4'), O = instancedArray(N, 'vec4'), Q = instancedArray(N, 'vec4'), a = A.element(instanceIndex);
       // where the sea's own vertex shader puts the point of water that the fleet found for this place
-      const tex = 'd0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, land: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler', seaAt = wgslFn(`fn seaAt(${tex}, q: vec2f, L: vec4f, nn: f32, gap: f32, shelf: f32, t: f32, off: vec2f, foot: f32) -> vec3f {
-        let sp = max(gap*(distance(q, off)+3.2), foot*0.4); let l = max(log2(sp*nn/L.xyz), vec3f(0.0)); let lo = 0.1*min(1.0, 9.0/shelf); let a = lo+(1.0-lo)*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, q/1024.0+0.5, 0.0).x);
+      const tex = 'd0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, land: texture_2d<f32>, rip: texture_2d<f32>, sm: sampler', seaAt = wgslFn(`fn seaAt(${tex}, q: vec2f, L: vec4f, nn: f32, gap: vec2f, shelf: f32, t: f32, off: vec2f, foot: f32) -> vec3f {
+        let sp = max(gap.x*(distance(q, off)+gap.y), foot*0.4); let l = max(log2(sp*nn/L.xyz), vec3f(0.0)); let lo = 0.1*min(1.0, 9.0/shelf); let a = lo+(1.0-lo)*smoothstep(0.0, shelf, -textureSampleLevel(land, sm, q/1024.0+0.5, 0.0).x);
         let x = fleetUnder(d0, d1, d2, sm, q, L, 0.5/nn, l, a); return oceanVertex(d0, d1, d2, rip, sm, x, distance(x, off), L, vec2f(1e6), land, nn, gap, t, shelf, 0.0); }`, [F.waterOf(tsl), wgsl(src('wgsl-vert'))]);
       const at = { d0: sea.d[0], d1: sea.d[1], d2: sea.d[2], land: sea.land, rip: sea.wakes, sm: sampler(sea.d[0]), q: a.xy, L: U.L, nn: U.nn, gap: U.gap, shelf: U.shelf, t: U.W.y, off: U.off };
       const place = ride => wgslFn(F.PLACE)({ seat: F.seatOf(host, a, vec3(0), vec2(3.5, 1), float(ride)).toVar(), A: a, B: vec4(0, 1, 1, 0), p: vec3(0), ride: float(ride) });
