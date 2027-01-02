@@ -718,9 +718,15 @@ fn hullHalf(x: f32, y: f32) -> f32 {
   if (y<yc) { return bc*(y-yk)/max(yc-yk, 1e-3); }
   return mix(bc, bs, pow(min((y-yc)/max(ys-yc, 1e-3), 1.0), 1.0+0.8*t));
 }
-fn sailHit(o: vec3f, d: vec3f, A: vec3f, B: vec3f, C: vec3f) -> vec2f {   // distance along the ray, and how squarely it meets the sail
+fn sailMeet(o: vec3f, d: vec3f, A: vec3f, B: vec3f, C: vec3f) -> vec2f {   // distance along the ray, and how far inside the sail's edges it passes, as a part of the sail
   let e1 = B-A; let e2 = C-A; let p = cross(d, e2); let k = dot(e1, p); if (abs(k) < 1e-4) { return vec2f(-1.0, 0.0); }
-  let s = (o-A)/k; let u = dot(s, p); let q = cross(s, e1); let v = dot(d, q); return vec2f(dot(e2, q), smoothstep(-0.10, 0.03, min(min(u, v), 1.0-u-v)));
+  let s = (o-A)/k; let u = dot(s, p); let q = cross(s, e1); let v = dot(d, q); return vec2f(dot(e2, q), min(min(u, v), 1.0-u-v));
+}
+fn sailHit(o: vec3f, d: vec3f, A: vec3f, B: vec3f, C: vec3f) -> vec2f { let m = sailMeet(o, d, A, B, C); return vec2f(m.x, smoothstep(-0.10, 0.03, m.y)); }
+// shadow of the sail, the softer and wider the larger w, 0 to 1. Edge-on to the sun it is next to nothing: a thin black line would be all there is
+fn sailShade(o: vec3f, d: vec3f, A: vec3f, B: vec3f, C: vec3f, w: f32) -> f32 {
+  let m = sailMeet(o, d, A, B, C); if (m.x <= 0.0) { return 0.0; } let n = cross(B-A, C-A);
+  return smoothstep(-0.10-0.20*w, 0.03+0.25*w, m.y)*smoothstep(0.05, 0.40, abs(dot(n, d))/max(length(n), 1e-4));
 }
 // sailing boat, same space: half width at a given station and height
 fn yachtHalf(x: f32, y: f32) -> f32 {
@@ -754,13 +760,10 @@ fn boatRay(o: vec3f, d: vec3f, yac: bool, gal: bool) -> f32 {
   let z = select(-o.z/d.z, -1.0, abs(d.z) < 1e-3); let x = o.x+d.x*z; let e = clamp(select(o.x, x, z > 0.0), -4.4, 4.4); let h = max(dot(d.xz, d.xz), 1e-3);
   return max(select(((e-o.x)*d.x-o.z*d.z)/h, z, z > 0.0 && abs(x) < 4.4), 0.05);
 }
-fn eggSoft(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> f32 { let p = (o-c)/r; let q = normalize(d/r); let m = p-q*dot(p,q); return 1.0-smoothstep(0.7, 1.0, length(m)); }
+// shadow of an egg, the softer and wider the larger w, 0 to 1
+fn eggShade(o: vec3f, d: vec3f, c: vec3f, r: vec3f, w: f32) -> f32 { let p = (o-c)/r; let q = normalize(d/r); let g = dot(p, q); return (1.0-smoothstep(0.7-0.5*w, 1.0+0.6*w, length(p-q*g)))*smoothstep(0.0, -0.2, g); }
 // does the ray touch this egg at all, also when it starts inside
 fn eggMeets(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> bool { let p = (o-c)/r; let q = d/r; let a = dot(q,q); let b = dot(p,q); let h = b*b-a*(dot(p,p)-1.0); return h >= 0.0 && sqrt(max(h, 0.0)) > b; }
-fn eggHit(o: vec3f, d: vec3f, c: vec3f, r: vec3f) -> vec4f {
-  let p = (o-c)/r; let q = d/r; let a = dot(q,q); let b = dot(p,q); let h = b*b-a*(dot(p,p)-1.0);
-  if (h<0.0) { return vec4f(-1.0); } let t = (-b-sqrt(h))/a; return vec4f(t, normalize((p+q*t)/r));
-}
 </script>
 <script type="text/wgsl" id="wgsl-sprayv">
 // camera-facing droplet, stretched along its flight
@@ -1019,20 +1022,15 @@ fn seaRough(d0: texture_2d<f32>, d1: texture_2d<f32>, d2: texture_2d<f32>, sm: s
   else if (gal) { if (abs(lp.x) < 4.5 && lp.y < 1.3 && abs(lp.z) < galleyHalf(lp.x, lp.y)-0.02) { discard; } }
   else if (!brd && abs(lp.x) < 5.0 && lp.y < 2.2 && abs(lp.z) < hullHalf(lp.x, lp.y)-0.025) { discard; }   // no sea inside the boat
 
-  // hull shadow: direct sun blocked by hull and wheelhouse. Only where a ray to the sun passes near the boat
-  let ax = lp-sl*dot(lp, sl);
-  if (dot(ax, ax) > select(64.0, 196.0, yac)) {
-  } else if (yac) { if (dot(lp.xz, lp.xz) < 4900.0) {
-    let st = sailHit(wp, sun, sA, sB, sC); if (st.x > 0.0) { sh = st.y*0.8; }
-    for (var i = 0; i < 2; i++) { let c = select(vec3f(0.8,1.2,0.0), vec3f(0.1,0.3,0.0), i == 0); let q = select(vec3f(1.7,0.45,0.75), vec3f(4.3,0.85,1.3), i == 0); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
-  } } else if (brd && dot(lp.xz, lp.xz) < 2500.0) {
-    let st = sailHit(wp, sun, sA, sB, sC); if (st.x > 0.0) { sh = st.y*0.78; }
-    { let c = vec3f(0.0,0.04,0.0); let q = vec3f(1.25,0.12,0.31); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
-  } else if (gal) { if (dot(lp.xz, lp.xz) < 2500.0) {
-    for (var i = 0; i < 2; i++) { let c = select(vec3f(-3.4,1.2,0.0), vec3f(0.0,0.35,0.0), i == 0); let q = select(vec3f(0.8,0.8,0.65), vec3f(4.5,0.6,1.25), i == 0); if (eggHit(lp, sl, c, q).x > -0.5) { sh = max(sh, eggSoft(lp, sl, c, q)); } }
-  } } else if (dot(lp.xz, lp.xz) < 2500.0) {
-    if (eggHit(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)).x > -0.5) { sh = eggSoft(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6)); }
-    if (eggHit(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35)).x > -0.5) { sh = max(sh, eggSoft(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35))); }
+  // hull shadow: direct sun blocked by hull, cabin and sail. It belongs to the boat: with the distance sw it gets softer, wider and fainter, and it ends at 22 m (11 for the board), sooner in
+  // rough water, whatever the height of the sun. Away from the hull a low or clouded sun leaves less of it. seaKind counts on these 22 m. Only where a ray to the sun passes near the boat
+  let ax = lp-sl*dot(lp, sl); let sw = clamp((length(lp.xz)-select(4.0, 1.0, brd))*(1.0+0.12*k.w)/select(18.0, 10.0, brd), 0.0, 1.0);
+  if (sw < 1.0 && dot(ax, ax) < select(64.0, 225.0, yac)) {
+    if (yac) { sh = max(sailShade(wp, sun, sA, sB, sC, sw)*0.8, max(eggShade(lp, sl, vec3f(0.1,0.3,0.0), vec3f(4.3,0.85,1.3), sw), eggShade(lp, sl, vec3f(0.8,1.2,0.0), vec3f(1.7,0.45,0.75), sw))); }
+    else if (brd) { sh = max(sailShade(wp, sun, sA, sB, sC, sw)*0.78, eggShade(lp, sl, vec3f(0.0,0.04,0.0), vec3f(1.25,0.12,0.31), sw)); }
+    else if (gal) { sh = max(eggShade(lp, sl, vec3f(0.0,0.35,0.0), vec3f(4.5,0.6,1.25), sw), eggShade(lp, sl, vec3f(-3.4,1.2,0.0), vec3f(0.8,0.8,0.65), sw)); }
+    else { sh = max(eggShade(lp, sl, vec3f(-0.1,0.35,0.0), vec3f(4.9,1.0,1.6), sw), eggShade(lp, sl, vec3f(-0.4,1.7,0.0), vec3f(2.7,1.4,1.35), sw)); }
+    sh *= (1.0-smoothstep(0.0, 1.0, sw))*mix(1.0, (0.5+0.5*smoothstep(0.02, 0.30, sun.y))*(1.0-0.5*ink.w)*bed.x, min(sw*4.0, 1.0));
   }
   if (dot(lp.xz, lp.xz) < 400.0) {
     if (brd) { hd = max(length(bq)-1.0, 0.0)*0.9; }
@@ -1676,7 +1674,7 @@ async function main() {
   const meets = (x, z, r, m, n, e, a, b, reach, open) => { const u = x - m, v = z - n, w = r + e, on = u * a + v * b; return on > -w && on < reach + w && Math.abs(u * b - v * a) < w + open * Math.max(on, 0); };
   const seaKind = (m, n, e) => {
     const dx = m - camera.position.x, dz = n - camera.position.z, l = Math.hypot(dx, dz) || 1, a = dx / l, b = dz / l, d = U.sun.value, q = Math.hypot(d.x, d.z) || 1e-3, bx = U.ba.value.x, bz = U.ba.value.z, loose = iso ? .4 : l < e * 1.5 ? 9 : .6;
-    const boat = Math.hypot(K.x - m, K.z - n) < 13 + e || meets(K.x, K.z, 7.5, m, n, e, a, b, iso ? 27 : 34, loose) || meets(K.x, K.z, 8, m, n, e, d.x / q, d.z / q, Math.min(70, 10 * q / Math.max(d.y, 1e-3)), 0) || Math.hypot(bx - m, bz - n) < 8 + e || meets(bx, bz, 4, m, n, e, a, b, iso ? 14 : 34, loose);
+    const boat = Math.hypot(K.x - m, K.z - n) < 13 + e || meets(K.x, K.z, 7.5, m, n, e, a, b, iso ? 27 : 34, loose) || meets(K.x, K.z, 8, m, n, e, d.x / q, d.z / q, Math.min(22, 10 * q / Math.max(d.y, 1e-3)), 0) || Math.hypot(bx - m, bz - n) < 8 + e || meets(bx, bz, 4, m, n, e, a, b, iso ? 14 : 34, loose);
     let walk = false;
     if (Q.mirror !== 'off') {
       const far = iso ? 120 : 260, rise = iso ? .35 : 0, lz = U.lz.value; if (e > 20) { if (edgeAt(m, n) < far + e + 24) for (let i = -e; !walk && i <= far + e; i += 24) for (let j = -e; j <= e; j += 24) if (topAt(m + a * i - b * j, n + b * i + a * j - lz) > rise * Math.max(0, i - e)) { walk = true; break; } }
