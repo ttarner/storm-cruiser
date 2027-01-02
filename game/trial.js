@@ -35,14 +35,14 @@ export function createTrial(host, out) {
   const PARTS = () => [['', tr('Everything')], ['ships', tr('{0} ships', 10)], ['isle', tr('By an island')], ['brush', tr('No strokes')], ['bed', tr('Coarser scene')], ['scene', tr('No scene')], ['mirror', tr('No reflections')], ['sim', tr('No waves')], ['', tr('Everything')]], nap = ms => new Promise(r => setTimeout(r, ms));
   let run = 0;
   const parts = async (trial, long = 4000) => {
-    trial.set(-1); const me = ++run, lines = [tr('Pictures a second (late)')], seen = [], fleet10 = createFleet(host, { geometry: longboat(T), length: 7, width: 2 }); let away = null; host.frame = (dt, now) => { seen.push(now); }; out.textContent = tr('Measure each part');
+    trial.set(-1); const me = ++run, lines = [tr('Frames a second, late')], seen = [], fleet10 = createFleet(host, { geometry: longboat(T), length: 7, width: 2 }); let away = null; host.frame = (dt, now) => { seen.push(now); }; out.textContent = tr('Measure each part');
     const back = () => { if (away) { [K.x, K.z, K.h] = away; away = null; K.vx = K.vz = 0; host.place(); } }, end = () => { back(); fleet10.dispose(); host.leave(); };
     for (let i = 0; !host.settled || i < 4; i++) { await nap(250); if (me !== run) return end(); }
     for (const [what, name] of PARTS()) {
       back(); host.leave(what); fleet10.count = what === 'ships' ? 10 : 0; for (let i = 0; i < fleet10.count; i++) { const a = i * .628, r = 16 + i % 3 * 10; fleet10.set(i, K.x + Math.cos(a) * r, K.z + Math.sin(a) * r, a); } fleet10.commit();
       if (what === 'isle') { away = [K.x, K.z, K.h]; [K.x, K.z, K.h] = ISLE; K.vx = K.vz = 0; host.place(); }
       await nap(lines.length > 1 ? 900 : 1800); seen.length = 0; let t = 0; while (t < long || seen.length < 2) { await nap(100); if (me !== run) return end(); if (!document.hidden && host.playing) t += 100; else seen.length = t = 0; }
-      const gaps = seen.slice(1).map((t, i) => t - seen[i]), due = host.span * 1.5; lines.push(`${name}: ${Math.round(gaps.length * 1000 / (seen.at(-1) - seen[0]))} (${gaps.filter(g => g > due).length})`); out.textContent = lines.join('\n');
+      const gaps = seen.slice(1).map((t, i) => t - seen[i]), due = host.span * 1.5; lines.push(`${name}: ${Math.round(gaps.length * 1000 / (seen.at(-1) - seen[0]))}, ${gaps.filter(g => g > due).length}`); out.textContent = lines.join('\n');
     }
     run = 0; end(); trial.set(0); host.frame = null; out.textContent = [...lines, tr('Tap to close')].join('\n');
   };
