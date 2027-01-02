@@ -226,7 +226,7 @@ const FX = {
   // lightning from the storm down to the water; tall is its number
   fork: `
     let y = p.y/16.0; let s = B.y*17.0; let x = p.x-((fxNoise(vec2f(p.y*0.35, s))-0.5)*5.0+(fxNoise(vec2f(p.y*1.2, s+4.0))-0.5)*2.0)*smoothstep(0.0, 0.25, y); let x2 = p.x-((fxNoise(vec2f(p.y*0.45, s+8.0))-0.5)*9.0)*smoothstep(0.75, 0.2, y)-((fxNoise(vec2f(p.y*0.35, s))-0.5)*5.0); let d = abs(x); let core = exp(-d*d*9.0); let side = exp(-x2*x2*24.0)*0.5*smoothstep(0.8, 0.6, y);
-    let e = smoothstep(1.0, 0.75, y); return vec4f(vec3f(1.12,1.43,1.95)*(core+side)+vec3f(0.30,0.48,0.80)*exp(-d*0.8)*0.45, core*0.5)*e*B.z;`,
+    let e = smoothstep(1.0, 0.75, y)*smoothstep(0.01, 0.2, y); return vec4f(vec3f(1.12,1.43,1.95)*(core+side)+vec3f(0.30,0.48,0.80)*exp(-d*0.8)*0.45, core*0.5)*e*B.z;`,
   // the light of one mooring buoy, and its chain to the next. seen is how far along x the next one lies, below zero where the lantern is dark; flash how far along z; tall falls to 0 as the chain goes under
   mooring: `
     let lit = step(0.0, B.z); let burn = 0.86+0.14*sin(t*5.3+A.x)*sin(t*3.1+A.x*1.7);

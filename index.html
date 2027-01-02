@@ -105,8 +105,14 @@ input::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radi
 select{-webkit-appearance:none;appearance:none;border:0;border-radius:0;height:38px;width:min(172px,43vw);padding:0 22px 0 8px;cursor:pointer;font-weight:700;clip-path:polygon(0 0,100% 0,99.4% 34%,100% 70%,98.6% 100%,0 100%);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.500 6 6.500 11 1' fill='none' stroke='%231d1410' stroke-width='2'/%3E%3C/svg%3E") calc(100% - 9px) 55%/11px no-repeat,linear-gradient(0deg,#c9b17c 0 1px,transparent 2px),linear-gradient(90deg,transparent,#f6eac9 82%,#e6d4a6 97%)}
 .pull{display:block;transform:rotate(-.45deg);filter:drop-shadow(1px 4px 2px #2f1a0880);transition:transform .16s,filter .16s}.pull:active{transform:none;filter:drop-shadow(0 1px 1px #2f1a0880);transition-duration:.05s}
 option{background:var(--paper)}
-input[type=checkbox]{-webkit-appearance:none;appearance:none;width:34px;height:34px;margin:5px 0;border:0;border-radius:50%;background:radial-gradient(circle,#1b0f07 0 11px,#bb9862 12px 15px,#6b4c28 16px 17px,transparent 17px);cursor:pointer;position:relative}
-input[type=checkbox]::before{content:"";position:absolute;inset:6px;border-radius:50%;box-shadow:inset 0 3px 3px #000}input[type=checkbox]:checked::before{inset:4px;background:radial-gradient(circle at 40% 32%,#fff2cf,#d9bd86 45%,#94713d);box-shadow:0 0 0 1.500px #1b0f07,0 4px 3px #1b0f0799;transform:translateY(-3px)}input[type=checkbox]:checked:active::before{transform:none}
+.peg{display:grid;grid-template-columns:auto 34px;align-items:center;gap:4px;position:relative;cursor:pointer;min-height:44px}
+/* yes or no: one hole, with its treenail in or beside it, and the word. Drawn next to the box and not on it, because iOS 26 leaves a box of our own blank */
+.peg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}.peg i{justify-self:center;width:18px;height:18px;border-radius:50%;background:#1b0f07;box-shadow:inset 0 3px 3px #000,0 0 0 2px #bb9862,0 0 0 4px #6b4c28}
+.peg b{grid-area:1/1;justify-self:end;font-size:var(--t-note);visibility:hidden}.peg i{grid-area:1/2}.peg :not(:checked)~.no,.peg :checked~.yes{visibility:visible}.peg .no{color:var(--soft)}
+.peg :checked~i{background:radial-gradient(circle at 40% 32%,#fff2cf,#d9bd86 45%,#94713d);box-shadow:0 0 0 1.500px #1b0f07,0 5px 3px #1b0f0799;transform:scale(1.15) translateY(-2px)}.peg :active~i{transform:translateY(1px)}.peg :focus-visible~i{outline:3px solid var(--focus);outline-offset:6px}
+/* the sea is being painted again after a change: a wet stroke that grows with the work. It takes the place of the version, at the foot of the page */
+#wet{display:none;margin:12px 10px 0;font-size:var(--t-note);align-items:center;gap:12px;grid-template-columns:auto 1fr}#wet i{height:12px;background:linear-gradient(#5a40242e,#5a40242e) 0 50%/100% 4px no-repeat;overflow:hidden}#wet i::before{content:"";display:block;height:100%;background:var(--ink);-webkit-mask:url(game/hud/dry.webp) 0 0/100% 100%;mask:url(game/hud/dry.webp) 0 0/100% 100%;transform:translateX(calc(var(--w,0)*100% - 100%));transition:transform .3s}
+.wet #wet{display:grid}.wet #made{display:none}
 #installtip{margin-top:12px}#made{margin:12px 10px 0;color:var(--soft);font-size:var(--t-note);font-variant-numeric:lining-nums tabular-nums;user-select:text;-webkit-user-select:text}
 .act{display:grid;gap:8px;margin-top:14px}
 .act button{padding:0 14px;text-align:left;font:400 var(--t-m)/1.05 var(--old);justify-self:start}
@@ -115,7 +121,7 @@ input[type=checkbox]::before{content:"";position:absolute;inset:6px;border-radiu
 
 kbd{font:inherit;font-weight:700;display:inline-grid;place-content:center;min-width:30px;height:30px;padding:0 7px;margin-right:3px;border:2px solid currentColor;border-bottom-width:4px}
 #fps{margin:0 0 10px;color:var(--soft)}
-#tally{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));min-height:0;padding:2px 6px;white-space:pre;text-align:left;line-height:1.3;font-variant-numeric:lining-nums tabular-nums}#trialtip{margin:4px 0 0;color:var(--soft)}
+#tally{right:calc(var(--g) + var(--sr));top:calc(80px + var(--st));min-height:0;padding:2px 6px;white-space:pre;text-align:left;line-height:1.3;font-variant-numeric:lining-nums tabular-nums}#trialtip{margin:4px 0 0;color:var(--soft)}#trialbox .row{grid-template-columns:1fr}
 #show{right:calc(var(--g) + var(--sr));top:calc(var(--g) + var(--st));padding:0 8px}
 .bare #ui>:not(#show){display:none}
 #note{left:50%;top:38%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px));margin:0;z-index:8}
@@ -237,14 +243,14 @@ fillScreen(); for (const t of [100, 500, 1500]) setTimeout(fillScreen, t); addEv
   <section id="sheet" class="page" aria-label="Settings" hidden>
     <header><h2>Settings</h2><button id="shut" class="board" type="button">Done</button></header>
     <div id="tabs" role="tablist" aria-label="Settings"><button id="t-snd" type="button" role="tab" aria-controls="p-snd" aria-selected="true">Sound</button><button id="t-gfx" type="button" role="tab" aria-controls="p-gfx" aria-selected="false" tabindex="-1">Graphics</button><button id="t-boat" type="button" role="tab" aria-controls="p-boat" aria-selected="false" tabindex="-1">Sailing</button><button id="t-keys" type="button" role="tab" aria-controls="p-keys" aria-selected="false" tabindex="-1">Keys</button><button id="t-fit" type="button" role="tab" aria-controls="p-fit" aria-selected="false" tabindex="-1">Comfort</button></div>
-    <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="sailset"><label class="row" for="trim">Trim the sail yourself<input type="checkbox" id="trim"></label><p id="trimtip"></p></div>
+    <div id="p-boat" class="tab" role="tabpanel" aria-labelledby="t-boat" hidden><div id="sailset"><label class="row" for="trim">Trim the sail yourself<span class="peg"><input type="checkbox" id="trim"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><p id="trimtip"></p></div>
       <h2>How to sail</h2><ul id="how"><li>The arrow on the helm shows where the wind comes from. You cannot sail into the shaded wedge.</li><li>Turn side-on to the wind, then hold up to pull in the sail. The ring fills as the sail pulls harder.</li><li>A little downwind of side-on is fastest. The windsurfer lifts out and planes; the sailing boat leans over and needs more room to turn.</li><li>To go upwind, zigzag: sail beside the wedge, then steer through it to the other side.</li><li>Islands block the wind, so keep clear of their sheltered side.</li></ul></div>
-    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd"><div class="row vol"><label for="vol">Volume</label><output id="vol-out" for="vol"></output><input type="checkbox" id="sndon" aria-label="Sound" checked><input type="range" id="vol" min="0" max="100" step="5"></div><div class="parts"><label class="row" for="v-sea">Sea and weather<output id="o-sea" for="v-sea"></output><input type="range" id="v-sea" min="0" max="100" step="5"></label><label class="row" for="v-fx">Ship and fight<output id="o-fx" for="v-fx"></output><input type="range" id="v-fx" min="0" max="100" step="5"></label><label class="row" for="v-music">Music<output id="o-music" for="v-music"></output><input type="range" id="v-music" min="0" max="100" step="5"></label></div>
+    <div id="p-snd" class="tab" role="tabpanel" aria-labelledby="t-snd"><div class="row vol"><label for="vol">Volume</label><output id="vol-out" for="vol"></output><span class="peg"><input type="checkbox" id="sndon" aria-label="Sound" checked><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span><input type="range" id="vol" min="0" max="100" step="5"></div><div class="parts"><label class="row" for="v-sea">Sea and weather<output id="o-sea" for="v-sea"></output><input type="range" id="v-sea" min="0" max="100" step="5"></label><label class="row" for="v-fx">Ship and fight<output id="o-fx" for="v-fx"></output><input type="range" id="v-fx" min="0" max="100" step="5"></label><label class="row" for="v-music">Music<output id="o-music" for="v-music"></output><input type="range" id="v-music" min="0" max="100" step="5"></label></div>
       <div class="act"><button id="install" class="board" type="button" hidden>Install as an app</button></div><p id="installtip" hidden></p></div>
     <div id="p-gfx" class="tab" role="tabpanel" aria-labelledby="t-gfx" hidden><p id="fps">Measuring frame rate</p><div id="opts"></div><div id="trialbox"><h2>Test</h2><div class="row" role="radiogroup" aria-label="Ship trial"><span>Ship trial</span><div class="seg" id="trial"><label><input type="radio" name="trial" value="0" checked><span>Off</span></label><label><input type="radio" name="trial" value="-1"><span>Sea only</span></label><label><input type="radio" name="trial" value="10"><span>10</span></label><label><input type="radio" name="trial" value="20"><span>20</span></label><label><input type="radio" name="trial" value="40"><span>40</span></label></div></div><p id="trialtip">Ships sail round you at low quality, to test this device.</p></div></div>
-    <div id="p-fit" class="tab" role="tabpanel" aria-labelledby="t-fit" hidden><div class="row" role="radiogroup" aria-label="Text"><span>Text</span><div class="seg" id="f-text"><label><input type="radio" name="f-text" value="normal"><span>Normal</span></label><label><input type="radio" name="f-text" value="large"><span>Large</span></label></div></div><div class="row" role="radiogroup" aria-label="Helm"><span>Helm</span><div class="seg" id="f-helm"><label><input type="radio" name="f-helm" value="left"><span>Left</span></label><label><input type="radio" name="f-helm" value="right"><span>Right</span></label></div></div><label class="row" for="f-calm">Less motion<input type="checkbox" id="f-calm"></label><label class="row" for="f-soft">Softer flashes<input type="checkbox" id="f-soft"></label><label class="row" for="f-buzz">Buzz when struck<input type="checkbox" id="f-buzz"></label><div class="act"><button id="f-notes" class="board" type="button">Show the notes again</button></div></div>
+    <div id="p-fit" class="tab" role="tabpanel" aria-labelledby="t-fit" hidden><div class="row" role="radiogroup" aria-label="Text"><span>Text</span><div class="seg" id="f-text"><label><input type="radio" name="f-text" value="normal"><span>Normal</span></label><label><input type="radio" name="f-text" value="large"><span>Large</span></label></div></div><div class="row" role="radiogroup" aria-label="Helm"><span>Helm</span><div class="seg" id="f-helm"><label><input type="radio" name="f-helm" value="left"><span>Left</span></label><label><input type="radio" name="f-helm" value="right"><span>Right</span></label></div></div><label class="row" for="f-calm">Less motion<span class="peg"><input type="checkbox" id="f-calm"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><label class="row" for="f-soft">Softer flashes<span class="peg"><input type="checkbox" id="f-soft"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><label class="row" for="f-buzz">Buzz when struck<span class="peg"><input type="checkbox" id="f-buzz"><b class="no" aria-hidden="true">Off</b><b class="yes" aria-hidden="true">On</b><i></i></span></label><div class="act"><button id="f-notes" class="board" type="button">Show the notes again</button></div></div>
     <div id="p-keys" class="tab" role="tabpanel" aria-labelledby="t-keys" hidden><dl id="keys"></dl></div>
-    <p id="made" hidden></p>
+    <p id="wet" role="status"><span>Repainting the sea</span><i></i></p><p id="made" hidden></p>
   </section>
   <button id="tally" class="plate" type="button" hidden></button>
   <button id="show" class="plate" type="button" hidden>Show interface</button>
@@ -1382,7 +1388,10 @@ const CHOICES = {
   water: ['Water detail', [...lmh, ['ultra', 'Ultra']]], mirror: ['Reflections', [['off', 'Sky only'], ['boat', 'Sky and boat'], ['all', 'Everything']]],
   plants: ['Plants', [['few', 'Few'], ['normal', 'Normal|plants'], ['dense', 'Dense']]], clouds: ['Clouds', lmh], shadows: ['Shadows', onOff], aa: ['Smooth edges', onOff], glow: ['Glow', onOff],
 };
-const gfx = { quality: 'auto', res: 'auto', cap: 'none' }; let borrowed = null, level = phone ? 'low' : 'high', retune = () => { Q = resolveGfx(); showGfx(); };
+const gfx = { quality: 'auto', res: 'auto', cap: 'none' }; const START = phone ? 'low' : 'high', learnt = { most: 'high' };      // what Auto has found out about this device
+try { const l = JSON.parse(localStorage.getItem('open-ocean-learnt')); for (const k of ['level', 'most']) if (LEVELS.includes(l?.[k])) learnt[k] = l[k]; if (l?.scale >= .5 && l.scale <= 3) learnt.scale = l.scale; } catch { /* as below */ }
+const learn = d => { if (QA.manual || Object.keys(d).every(k => learnt[k] === d[k])) return; Object.assign(learnt, d); try { localStorage.setItem('open-ocean-learnt', JSON.stringify(learnt)); } catch { /* as below */ } };
+let borrowed = null, level = learnt.level || START, retune = () => { Q = resolveGfx(); showGfx(); };
 const setGfx = d => { for (const [k, v] of Object.entries(d || {})) if (CHOICES[k]?.[1].some(o => o[0] === v)) gfx[k] = v; };
 try { setGfx(JSON.parse(localStorage.getItem('open-ocean-graphics'))); } catch { /* storage is blocked in some embeds, settings then last for the visit */ }
 setGfx(window.claude?.hot?.data?.gfx); setGfx(QA.gfxSet);
@@ -1393,7 +1402,7 @@ const resolveGfx = () => {
 };
 let Q = resolveGfx();
 const flip = o => o === onOff, trio = o => o === lmh;
-$('opts').innerHTML = Object.entries(CHOICES).map(([k, [n, o]]) => [k, [tr(n), o]]).map(([k, [n, o]]) => `${k === 'water' ? `<h2>${tr('Fine tuning')}</h2>` : ''}${trio(o) ? `<div class="row" role="radiogroup" aria-label="${n}"><span>${n}</span><div class="seg">${o.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${tr(t)}</span></label>`).join('')}</div></div>` : `<label class="row" for="g-${k}">${n}${flip(o) ? `<input type="checkbox" id="g-${k}" name="${k}">` : `<span class="pull"><select id="g-${k}" name="${k}">${o.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join('')}</select></span>`}</label>`}`).join('');
+$('opts').innerHTML = Object.entries(CHOICES).map(([k, [n, o]]) => [k, [tr(n), o]]).map(([k, [n, o]]) => `${k === 'water' ? `<h2>${tr('Fine tuning')}</h2>` : ''}${trio(o) ? `<div class="row" role="radiogroup" aria-label="${n}"><span>${n}</span><div class="seg">${o.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${tr(t)}</span></label>`).join('')}</div></div>` : `<label class="row" for="g-${k}">${n}${flip(o) ? `<span class="peg"><input type="checkbox" id="g-${k}" name="${k}"><b class="no" aria-hidden="true">${tr('Off')}</b><b class="yes" aria-hidden="true">${tr('On')}</b><i></i></span>` : `<span class="pull"><select id="g-${k}" name="${k}">${o.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join('')}</select></span>`}</label>`}`).join('');
 const showGfx = () => { for (const k in CHOICES) { const o = CHOICES[k][1]; if (trio(o)) $('opts').querySelector(`[name=${k}][value=${gfx[k]}]`).checked = true; else if (flip(o)) $('g-' + k).checked = gfx[k] === 'on'; else $('g-' + k).value = gfx[k]; } $('g-quality').options[0].textContent = `${tr('Auto')} (${tr(CHOICES.quality[1].find(o => o[0] === level)[1]).toLowerCase()})`; };
 $('opts').addEventListener('change', e => { const k = e.target.name, v = e.target.type === 'checkbox' ? (e.target.checked ? 'on' : 'off') : e.target.value; for (const g of borrowed ? [gfx, borrowed] : [gfx]) { g[k] = v; if (k in LEVEL.high) g.quality = 'custom'; } try { localStorage.setItem('open-ocean-graphics', JSON.stringify(borrowed || gfx)); } catch { /* as above */ } retune(); });
 showGfx();
@@ -2387,10 +2396,15 @@ async function main() {
   /* post */
   const post = new T.RenderPipeline(renderer); let sp = null, glow = null, art = null;
   const setPost = () => {
-    sp?.dispose(); glow?.dispose(); art?.dispose(); sp = pass(scene, camera, { samples: Q.aa ? 4 : 0 }); const col = sp.getTextureNode();
+    const aa = Q.aa ? 4 : 0; if (!sp || sp.options.samples !== aa) { sp?.dispose(); sp = pass(scene, camera, { samples: aa }); } glow?.dispose(); art?.dispose(); const col = sp.getTextureNode();
     const vig = float(1).sub(smoothstep(.35, 1.05, length(screenUV.sub(.5).mul(vec2(1.25, 1)))).mul(.32));
     glow = Q.glow ? bloom(col, .014, .5, 1) : null; const b = vec4(wgslFn(src('wgsl-brush'))({ T: col, sm: sampler(col), uv: screenUV, px: U.px }), 1);
     art = rtt((glow ? b.add(glow) : b).mul(vec4(vig.pow(1.9), vig.pow(1.7), vig.pow(1.35), 1)), null, null, { depthBuffer: false }); post.outputNode = art; post.needsUpdate = true;     // painted at its own size, then laid on the page
+  };
+  // everything in the scene made ready for its two pictures, the view and the mirror, a little at a time: drawn without this, the page stands still until the last shader is done
+  const prime = async tell => {
+    const both = Q.mirror === 'off' ? [[sp.renderTarget, camera]] : [[sp.renderTarget, camera], [mirT, mirC]]; sp.renderTarget.samples = sp.options.samples; renderer.info.calls++;      // three.js looks at the lights once for each call it counts, and would not see that the shadows have changed
+    for (const [i, [to, eye]] of both.entries()) { renderer.setRenderTarget(to); const job = renderer.compileAsync(scene, eye, null, e => tell((i + e.loaded / Math.max(1, e.total)) / both.length)); renderer.setRenderTarget(null); await job; }
   };
   setPost(); buildLand(Q.step);
 
@@ -2522,8 +2536,8 @@ async function main() {
   cv.addEventListener('pointermove', e => { if (deck && down?.id === e.pointerId) { lookX += (e.clientX - down[2]) * .003; lookY = T.MathUtils.clamp(lookY + (e.clientY - down[3]) * .002, -.7, .7); down[2] = e.clientX; down[3] = e.clientY; } if (!down && e.pointerType !== 'touch') poke(e, .32, -.35); });
 
   /* ---------- resolution follows the frame rate ---------- */
-  const dpr = devicePixelRatio || 1; let slow = 16, tick = 0, strain = 0;
-  const topS = () => Math.min(dpr, phone ? 1.6 : 2), pickS = () => QA.dpr || (gfx.res === 'auto' ? Math.min(dpr, phone ? 1.1 : 1.5) : gfx.res * Math.min(dpr, 2)); let scale = pickS(), paper = 0, stale = true;
+  const dpr = devicePixelRatio || 1, full = Math.min(dpr, phone ? 3 : 2); let slow = 16, tick = 0, strain = 0, room = 0, rose = 0, lid = 9;      // full: 100% in the settings, every dot of a phone's screen. lid: the finest that was found too much, for a while
+  const topS = () => Math.min(dpr, phone ? 2.5 : 2), pickS = () => QA.dpr || (gfx.res === 'auto' ? Math.min(topS(), learnt.scale || (phone ? 1.4 : 1.5)) : gfx.res * full); let scale = pickS(), paper = 0, stale = true;
   const sheet = () => QA.dpr || (gfx.res === 'auto' ? topS() : scale);         // the canvas itself: as fine as it may ever need to be, and then left alone
   const mp = new T.Vector3(), md = new T.Vector3();
   const mirror = () => {                                                      // the scene as seen from under the surface
@@ -2540,7 +2554,7 @@ async function main() {
   /* ---------- what the files under game/ may use. They are loaded only when wanted, and if one fails the sea goes on ---------- */
   const host = {
     T, tsl, scene, camera, K, U, S, presets, groundAt, windAt, windFrom: () => compass(bearing(wind.dir)), src, lib, sea: { d: [X[0][0], X[1][0], X[2][0]], land: nLand, wakes: nRip },
-    get craft() { return craft; }, get view() { return view; }, get playing() { return playing; }, get resolution() { return scale / Math.min(dpr, 2); },   // 1 is the 100% of the settings
+    get craft() { return craft; }, get view() { return view; }, get playing() { return playing; }, get resolution() { return scale / full; },   // 1 is the 100% of the settings
     setCraft: v => setCraft(v, false), setWeather: d => { Object.assign(S, d); vane(0); dirtySea = dirtySky = true; show(); }, easeWeather: easeSky, borrowView, borrowQuality: borrowGfx,      // easeWeather: for many small steps on the way, cheap; it leaves the sun alone
     land,                                                                     // a voyage's own islands, see above
     magic, wind, boat, aim: ctl.target, pause, place: () => drive(0), still: false, hear: (e, run, mid) => { if (sound.on && sound.cx?.state === 'running') sound.kit?.hear(e, run, mid); },   // hear: an event of the voyage for the ears. place: puts the boat where K says, also while paused. still: the game stands, as in a pause, while the player chooses. K.side is the helm, K.aground whether she touches the ground
@@ -2599,7 +2613,7 @@ async function main() {
   const frame = now => {
     if (lost || building || busy > (QA.dt ? 0 : 2)) return;
     if (gfx.cap === '30' && !QA.dt && now - prev < 30) return;
-    const raw = now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
+    const raw = QA.pace?.(scale) || now - prev; prev = now; const real = Math.min(raw / 1000, .05), dt = QA.dt || real * S.speed;
     if (dirtySky) { dirtySky = false; runSky(); }
     stepHi(); if (QA.n && !frames) { while (fresh) stepHi(); U.ready.value = 1; }
     const go = playing && !host.still; if (go || !frames) { time += dt; vane(dt); float3(dt, time); drive(dt); thunder(dt); listen(); moveCam(real); if (!QA.rest || frames % QA.rest === 0) sim(dt, time); fly(dt); } else { listen(); moveCam(real); }
@@ -2620,9 +2634,17 @@ async function main() {
     if (sails() && tick % 2 === 0) dialUp(rig);
     if (tick >= (QA.beat || 60)) {
       tick = 0;
-      if (!QA.dpr && !document.hidden && gfx.res === 'auto') { const lag = gfx.cap === '30' ? 40 : 24, s = slow > lag ? Math.max(.5, scale * .85) : slow < (gfx.cap === '30' ? 34 : 17.5) && scale < topS() && !strain ? Math.min(topS(), scale * 1.08) : scale; if (Math.abs(s - scale) > .02) { scale = s; grain(); } }
-      // still behind with the resolution as low as it goes: step the whole quality level down
-      if (gfx.quality === 'auto' && !document.hidden && !QA.n) { strain = slow > (gfx.cap === '30' ? 42 : 26) && (scale <= .72 || gfx.res !== 'auto') ? strain + 1 : 0; const i = LEVELS.indexOf(level); if (strain >= 3 && i > 0) { strain = 0; level = LEVELS[i - 1]; retune(); } }
+      const cap = gfx.cap === '30', lag = cap ? 37 : 20, well = slow < (cap ? 34 : 17.5), top = Math.min(topS(), lid); lid = Math.min(9, lid * 1.002);
+      if (!QA.dpr && !document.hidden && gfx.res === 'auto') {
+        let s = scale; if (slow > lag) { s = Math.max(.5, scale * .85); lid = Math.max(s, scale * .96); rose = 0; } else if (rose && slow > (cap ? 36 : 18.6)) { lid = s = rose; rose = 0; } else if (well && scale < top && !strain) { rose = scale; s = Math.min(top, scale * 1.08); } else rose = 0;
+        if (Math.abs(s - scale) > .02) { scale = s; grain(); } if (gfx.quality === 'auto') learn({ scale });
+      }
+      if (gfx.quality === 'auto' && !document.hidden && !QA.n) {
+        // still behind with the resolution as low as it may go: step the whole quality level down, and do not try the finer one again
+        const i = LEVELS.indexOf(level), low = i > LEVELS.indexOf(START) ? 1.3 : .72; strain = slow > (cap ? 42 : 26) && (scale <= low || gfx.res !== 'auto') ? strain + 1 : 0; if (strain >= 3 && i > 0) { strain = room = 0; learn({ most: level = LEVELS[i - 1], level }); retune(); }
+        // quick and sharp for half a minute: the next level, but only where no game is going on
+        room = well && (gfx.res !== 'auto' || scale >= topS() - .03) ? room + 1 : Math.max(0, room - 2); const next = LEVELS[i + 1]; if (room >= 30 && next && i < LEVELS.indexOf(learnt.most) && (!playing || root.classList.contains('title'))) { room = 0; learn({ level: level = next }); retune(); }
+      }
     }
     frames++; busy++;
     dev.queue.onSubmittedWorkDone().then(() => { busy--; if (++done === 3 && !lost) ready(); QA.frames = done; }, () => {});
@@ -2632,22 +2654,24 @@ async function main() {
   let building = false, again = false;
   retune = async () => {
     if (building) { again = true; return; } const o = Q; Q = resolveGfx(); showGfx();
-    building = true;
+    building = true; const tell = w => $('wet').style.setProperty('--w', w.toFixed(3)), breath = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });      // a breath: the page answers and shows how far it is. No frames come to a hidden page
+    tell(.04); root.classList.add('wet'); await breath();
     try {
-      if (o.N !== Q.N || o.RN !== Q.RN || o.an !== Q.an) { await makeSim(Q.N, Q.RN, Q.an); rip.was = null; }
+      if (o.N !== Q.N || o.RN !== Q.RN || o.an !== Q.an) { await makeSim(Q.N, Q.RN, Q.an); rip.was = null; tell(.2); await breath(); }
       if (o.sky !== Q.sky) makeSky(Q.sky);
-      if (o.rings !== Q.rings || o.segs !== Q.segs) { water.geometry.dispose(); water.geometry = seaMesh(Q.rings, Q.segs); }
-      if (o.step !== Q.step) buildLand(Q.step);
-      if (o.aa !== Q.aa || o.glow !== Q.glow) setPost();
-      tune(); scale = pickS(); size(); slow = 16; tick = -(QA.beat || 60);
+      if (o.rings !== Q.rings || o.segs !== Q.segs) { water.geometry.dispose(); water.geometry = seaMesh(Q.rings, Q.segs); await breath(); }
+      if (o.step !== Q.step) { buildLand(Q.step); tell(.3); await breath(); }
+      tune(); if (o.aa !== Q.aa || o.glow !== Q.glow) setPost();
+      lid = 9; rose = 0; scale = pickS(); size(); if (o.aa !== Q.aa || o.shadows !== Q.shadows || o.mirror !== Q.mirror) await prime(w => tell(.3 + w * .6)); tell(.95); slow = 16; tick = -(QA.beat || 60);
     } finally { building = false; prev = performance.now(); }
-    if (again) { again = false; retune(); }
+    if (again) { again = false; return void retune(); }
+    const seen = done + 2, late = performance.now() + 15000, dry = () => { if (building) return; if (done < seen && performance.now() < late && !document.hidden) return void setTimeout(dry, 60); tell(1); setTimeout(() => building || root.classList.remove('wet'), 350); }; dry();
   };
   const tune = () => { U.isl.value = Q.mirror === 'all' ? 1 : Q.mirror === 'boat' ? 0 : -1; sunL.castShadow = Q.shadows; rnG.instanceCount = Q.drops; drG.instanceCount = Q.drops * .4; };
   if (craft !== 'cruiser') recraft();
   tune(); cull(); QA.kinds = () => kinds.map(k => [k.k, k.list.length, ...k.lods.map(l => l ? [l.g.instanceCount, l.g.getAttribute('position').count / 3] : 0)]); QA.ground = groundAt; QA.gfx = () => ({ ...gfx, level, scale, slow, N, RN, HW });
   loaded(80, 'Painting the first frame');
-  await renderer.compileAsync(scene, camera); loaded(100);
+  await prime(() => {}); loaded(100);
   if (QA.manual) {                                                            // test hook: render one chosen condition, on demand
     const idle = () => dev.queue.onSubmittedWorkDone().then(() => new Promise(r => setTimeout(r, 30)));
     QA.presets = presets; QA.light = () => ({ sky: [...probe.slice(36, 39)].map(v => +v.toFixed(3)), sun: U.sunE.value.toArray().map(v => +v.toFixed(2)), y: +sunDir.y.toFixed(3), expo: +expoT.toFixed(3) }); QA.shoot = async (set, pose, v) => {

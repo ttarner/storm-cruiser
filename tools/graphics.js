@@ -1,0 +1,42 @@
+// The graphics settings. One test per run, about a minute.
+//   node tools/graphics.js change   a change is painted in the background: what was heavy is made ahead, the page says that it is at work and then stops saying it, the switches say what they are
+//   node tools/graphics.js auto     Auto with a pretended frame time: as fine as the device can do, and a better quality only while nobody plays
+//   node tools/graphics.js limit    where that is too much: a little coarser, no back and forth, and back to a lower quality when nothing else helps
+const { open, OUT } = require('./lib'), path = require('path'); let bad = 0; const check = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok    ' : 'FAIL  ', t); };
+const ready = p => p.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 60000, polling: 100 });
+const tests = {
+  async change() {
+    const g = await open({ width: 390, height: 760, touch: true, qa: { mode: 'free', gfxSet: { quality: 'low' }, dpr: .25, rings: 90, segs: 120, vol: 16 } }), p = g.p;
+    await ready(p); await p.tap('#play'); await p.tap('#set2'); await p.tap('#t-gfx');
+    const r = await p.evaluate(async () => {
+      const made = [], out = {}, nap = t => new Promise(r => setTimeout(r, t)), sync = GPUDevice.prototype.createRenderPipeline, later = GPUDevice.prototype.createRenderPipelineAsync; let ahead = 0;
+      GPUDevice.prototype.createRenderPipeline = function (d) { made.push(d.label || ''); return sync.call(this, d); }; GPUDevice.prototype.createRenderPipelineAsync = function (d) { ahead++; return later.call(this, d); };
+      const wet = document.documentElement.classList;
+      for (const k of ['shadows', 'aa']) {
+        made.length = ahead = 0; const t = performance.now(); document.getElementById('g-' + k).click(); await nap(100); const shown = wet.contains('wet') && document.getElementById('wet').checkVisibility() && !document.getElementById('made').checkVisibility(), stroke = () => +document.getElementById('wet').style.getPropertyValue('--w'); let most = 0, back = false;
+        while (wet.contains('wet') && performance.now() - t < 40000) { const w = stroke(); if (w < most) back = true; most = w; await nap(30); }
+        out[k] = { shown, gone: !wet.contains('wet'), most, back, ahead, late: made.filter(l => /Mesh/.test(l)) };
+      }
+      return out;
+    });
+    for (const [k, o] of Object.entries(r)) { check(o.shown && o.gone, `${k}: the page says that it is painting, and stops when it is done`); check(o.most === 1 && !o.back, `${k}: the stroke only grows, to its end`); check(o.ahead > 5 && !o.late.length, `${k}: ${o.ahead} made ahead, ${o.late.length} while the page waits`); }
+    const word = id => p.$eval('#' + id, e => [...e.parentNode.querySelectorAll('b')].filter(b => getComputedStyle(b).visibility === 'visible').map(b => b.textContent).join()); check(await word('g-shadows') === 'On' && await word('g-glow') === 'Off', 'a switch says On or Off'); await p.locator('#g-glow').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'graphics.png') }); await p.tap('#g-glow'); await p.waitForTimeout(60); check(await word('g-glow') === 'On', 'and a finger turns it'); await p.screenshot({ path: path.join(OUT, 'graphics-wet.png') });
+    return g;
+  },
+  async auto() {
+    const g = await open({ width: 100, height: 130, touch: true, scale: 3, qa: { mode: 'free', rings: 60, segs: 80, vol: 16, beat: 2, sky: 256 } }), p = g.p; await p.evaluate(() => { __qa.pace = () => 16.6; }); await ready(p);
+    const until = (f, t = 50000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false), at = () => p.evaluate(() => { const { level, scale } = __qa.gfx(); return { level, scale: +scale.toFixed(2) }; });
+    check(await until(() => __qa.gfx().scale >= 2.49), 'a quick phone is painted at 2.5 dots to a point: ' + JSON.stringify(await at()));
+    await p.waitForTimeout(3000); check((await at()).level === 'low', 'the quality does not change while somebody plays'); await p.evaluate(() => document.getElementById('play').click()); check(await until(() => __qa.gfx().level === 'medium' && __qa.settled()), 'in the pause it rises: ' + JSON.stringify(await at()));
+    check(await p.evaluate(() => JSON.parse(localStorage.getItem('open-ocean-learnt')).level === 'medium'), 'and is remembered');
+    return g;
+  },
+  async limit() {
+    const g = await open({ width: 100, height: 130, touch: true, scale: 3, qa: { mode: 'free', rings: 60, segs: 80, vol: 16, beat: 2, sky: 256 } }), p = g.p; await p.evaluate(() => localStorage.setItem('open-ocean-learnt', '{"level":"medium","most":"high","scale":2}')); await p.reload(); await p.evaluate(() => { __qa.pace = () => 16.6; }); await ready(p);
+    const until = (f, t = 50000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false); check(await p.evaluate(() => __qa.gfx().level === 'medium'), 'what was learnt is there again');
+    await p.evaluate(() => { __qa.pace = s => s > 1.9 ? 22 : 16.6; __qa.seen = []; const w = setInterval(() => __qa.seen.push(+__qa.gfx().scale.toFixed(2)), 100); __qa.stop = () => clearInterval(w); }); await until(() => __qa.gfx().scale <= 1.9); await p.waitForTimeout(6000); const seen = await p.evaluate(() => { __qa.stop(); return __qa.seen.slice(-45); }); const turns = seen.filter((s, i) => i && s !== seen[i - 1]).length; check(turns <= 2 && seen.at(-1) <= 1.9 && seen.at(-1) > 1.5, `where finer would be too slow it stays put: ${[...new Set(seen)].join(', ')}, ${turns} changes`);
+    await p.evaluate(() => { __qa.pace = () => 45; }); check(await until(() => __qa.gfx().level === 'low'), 'a phone that cannot keep up steps back'); check(await p.evaluate(() => JSON.parse(localStorage.getItem('open-ocean-learnt')).most === 'low'), 'and does not try again');
+    return g;
+  },
+};
+(async () => { const t = tests[process.argv[2]]; if (!t) { console.error('Use: ' + Object.keys(tests).join(', ')); process.exit(1); } const g = await t(), errors = [...g.errors, ...await g.p.evaluate(() => __qa.errors.map(String))]; check(!errors.length, errors[0] || 'no errors'); await g.close(); process.exit(bad ? 1 : 0); })().catch(e => { console.error('FAIL  ', e.message.slice(0, 400)); process.exit(1); });

@@ -226,6 +226,7 @@ export default {
   'The harbour could not load. Check your connection and try again.': 'El puerto no se pudo cargar. Revisa la conexión e inténtalo de nuevo.',
   'The voyage could not load. Check your connection and try again.': 'El viaje no se pudo cargar. Revisa la conexión e inténtalo de nuevo.',
   'Painting the first frame': 'Se pinta la primera escena',
+  'Repainting the sea': 'Repintando el mar',
   'The last one sank the ghost ship.': 'El último hundió el barco fantasma.',
   'The last got {0} m out.': 'El último llegó a {0} m.',
   'Harbour': 'Puerto',
