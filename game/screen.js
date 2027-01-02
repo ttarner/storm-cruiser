@@ -32,12 +32,16 @@ const ISLE = all({ yard: 'Shipyard', skull: 'Ghost ship', witch: 'Tide witch', l
 const CAUSE = all({ storm: 'Lost to the storm', longboats: 'Lost to longboats', tentacles: 'Dragged under by tentacles', rocks: 'Lost on the rocks', galleons: 'Lost to a ghost galleon', ghost: 'Lost to the ghost ship', rammers: 'Split by a rammer', pack: 'Torn apart by a pack', serpents: 'Crushed by a sea serpent', witch: 'Lost to the tide witch', leviathan: 'Swallowed by the leviathan', face: 'Lost in the eye of the storm' });
 const mended = e => e.amount ? tr('Hull repaired, {0}', Math.round(e.amount)) : tr('Your hull is whole');
 const INK = 260;                                                            // ms in which the entry chosen dries and the others are struck out
-const WAIT = 400, LOW = 30, BLOW = 1.5;                                     // ms before a panel listens; hull that counts as low; hull lost at once that flashes (the storm takes it little by little)
+const GRACE = 900, WAIT = 400, LOW = 30, BLOW = 1.5;                                     // ms after the last blow in which a press still belongs to the fight; ms before a panel listens; hull that counts as low; hull lost at once that flashes (the storm takes it little by little)
 
 const CSS = `
 #vs{inset:0;bottom:calc(0px - var(--gap));z-index:4;pointer-events:none;--bad:#ff5a36;--magic:#5cf2a5;--shard:#bba2ff;color:var(--bone);touch-action:none;-webkit-touch-callout:none}
 #vs svg{display:block}#vs .pic{fill:currentColor}
 #vs button{pointer-events:auto;touch-action:manipulation}
+/* a voyage has ended and its page has not come yet: the instruments are hauled out of the picture, each to its own edge, and stay away behind the page */
+#vs.over :is(.top,.pad),#ui:has(#vs.over) #stick{transition:translate .7s cubic-bezier(.5,-.2,.7,.4),visibility 0s .7s}
+#vs.over .top{translate:0 calc(-100% - 60px);visibility:hidden}#vs.over .pad,#ui:has(#vs.over) #stick{translate:0 calc(100% + 60px);visibility:hidden}#vs.over .edge.on{opacity:0;transition:opacity 1.2s}
+#vs .through{position:absolute;inset:0;border:0;padding:0;background:none;box-shadow:none;outline-offset:-6px}#vs .through[hidden]{display:none}
 #vs .curtain{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(120% 70% at 50% 100%,#12333a,#050d12 75%);pointer-events:auto}#vs .curtain[hidden]{display:none}
 #vs .curtain .page{min-width:300px}#vs .curtain b{display:block;font:400 var(--t-xxl)/1 var(--old)}#vs .curtain p{margin:6px 0 0;font:inherit;font-size:var(--t-text);color:var(--soft)}#vs .curtain svg{height:34px;margin:0 0 14px;fill:var(--ink)}
 #vs .edge{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 60px 14px #ff5a36}
@@ -136,7 +140,7 @@ const pic = (d, into) => sv('path', { d }, sv('svg', { viewBox: '0 0 24 24', cla
 
 export function createScreen(ui, hooks) {
   const out = { dodge: 0, cast: -1, pick: null }, next = { dodge: 0, pick: null }, casts = [];
-  let shown = false, paused = false, phase = '', openAt = 0, answered = false, last = null, was = 0, flashAt = -1e9, fresh = true;
+  let shown = false, paused = false, phase = '', openAt = 0, answered = false, last = null, was = 0, flashAt = -1e9, fresh = true, going = false, goingAt = 0;
   const root = el('div'), sheet = el('style'); root.id = 'vs'; sheet.textContent = CSS;
 
   // a press counts when the finger lands. A click without one comes from a keyboard or a screen reader
@@ -155,6 +159,7 @@ export function createScreen(ui, hooks) {
 
   // while a route rises: the log turned to a new page, with one stroke for every voyage
   const curtain = el('div', 'curtain', root), leaf = el('div', 'page', curtain), count = sv('svg', { 'aria-hidden': 'true' }, leaf), strokes = sv('path', {}, count), nth = el('b', '', leaf), lastOne = el('p', '', leaf); curtain.setAttribute('role', 'status'); curtain.hidden = true;
+  const through = el('button', 'through', root), past = () => { if (going && performance.now() - goingAt >= GRACE) hooks.hurry?.(); }; through.hidden = true; through.ariaLabel = tr('Continue'); onPress(through, past);      // a tap or a key goes straight to the page
   const wetEdge = el('div', 'edge on', root), flash = el('div', 'edge', root); wetEdge.ariaHidden = flash.ariaHidden = 'true';
 
   // top: hull, the line, pause
@@ -302,7 +307,7 @@ export function createScreen(ui, hooks) {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code, inPanel = veil && e.target.tagName === 'BUTTON' && veil.contains(e.target);
     if (c === 'Space' && !inPanel) e.preventDefault();
     if (e.type === 'keyup' || e.repeat) { if (e.repeat && inPanel && (c === 'Space' || c === 'Enter')) e.preventDefault(); return; }
-    if (c === 'KeyJ') press(0); else if (c === 'KeyK') press(1); else if (c === 'Space') jump();
+    if (going && (c === 'Space' || c === 'Enter')) { e.preventDefault(); past(); } else if (c === 'KeyJ') press(0); else if (c === 'KeyK') press(1); else if (c === 'Space') jump();
     else if (opts.length) { const n = c === 'Digit1' || c === 'Numpad1' ? 0 : c === 'Digit2' || c === 'Numpad2' ? 1 : c === 'Digit3' || c === 'Numpad3' ? 2 : -1; if (n >= 0 && n < opts.length && opts[n] !== null) choose(opts[n]); }
   }
   const clear = () => { next.dodge = 0; next.pick = null; casts.length = 0; };
@@ -338,7 +343,8 @@ export function createScreen(ui, hooks) {
     draw(run, dt, points, read) {
       if (!shown) return;
       if (run !== last) { last = run; was = run.hull; phase = ''; own.setAttribute('d', ICON[run.craft] || ICON.boat); }
-      if (run.phase !== phase) { phase = run.phase; shut(); clear(); shownOffer = null; if (phase === 'choosing') offer(run); else if (phase === 'won' || phase === 'sunk') end(run); }
+      if (run.phase !== phase) { phase = run.phase; shut(); clear(); shownOffer = null; if (phase === 'choosing') offer(run); else if (phase === 'won' || phase === 'sunk') { going = !(hooks.ended?.() ?? true); goingAt = performance.now(); if (!going) end(run); } else going = false; through.hidden = !going; root.classList.toggle('over', phase === 'won' || phase === 'sunk'); }
+      else if (going && hooks.ended()) { going = false; through.hidden = true; end(run); }
       if (phase === 'choosing' && run.offer && run.offer !== shownOffer) { shut(); clear(); offer(run); }
       const halted = dt === 0 && phase === 'sailing';
       if (halted !== paused) { paused = halted; if (halted) clear(); }        // the page has the pause menu

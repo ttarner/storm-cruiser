@@ -67,7 +67,7 @@ export function createMusic({ play, now }) {
     // o: mood 'free'|'menu'|'voyage'|'won'|'under', heat 0..1, storm 0..1, boss its kind or '', flow which way the witch's water runs, route, still 0..1
     update(o) {
       const t = now(), way = o.mood !== 'free' && o.mood !== 'menu' && WAYS[o.route] || WAYS.shoals; s = o; steps = way[0]; heat += (o.heat - heat) * (o.heat > heat ? .05 : .012);                                    // danger is felt at once and forgotten slowly
-      if (o.mood !== mood) { const old = mood; mood = o.mood; if (mood === 'won' || mood === 'under') { if (done !== mood) ending(mood === 'won' ? 'won' : 'under', 0); done = mood; when = t + 12; piece = null; rest = 3; return; } done = ''; if (old && old !== 'free' && mood !== 'menu' || !when) { when = max(when, t + .4); piece = null; rest = mood === 'free' ? 4 : 1; heat = o.heat; } }
+      if (o.mood !== mood) { const old = mood; mood = o.mood; if (mood === 'won' || mood === 'under') { if (done !== mood) ending(mood === 'won' ? 'won' : 'under', mood === 'won' ? 2.4 : 0); done = mood; when = t + 12; piece = null; rest = 3; return; } done = ''; if (old && old !== 'free' && mood !== 'menu' || !when) { when = max(when, t + .4); piece = null; rest = mood === 'free' ? 4 : 1; heat = o.heat; } }
       if (mood === 'won' || mood === 'under') return; if (when < t - 1) when = t + .1;
       while (when < t + .35) { const bpm = mood === 'voyage' ? 66 + 34 * heat + way[1] + (COLOUR[o.boss]?.pace || 0) : 58, b = 60 / bpm, at = max(0, when - t); oneBar(at, b, i => (i === 4 ? 4.12 : i) * b); bar++; when += 5 * b; }
     },
