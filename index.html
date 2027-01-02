@@ -2619,8 +2619,10 @@ async function main() {
     }
     U.ready.value = Math.min(1, U.ready.value + .06);
     if (!playing) return;
-    if (iso) { const i = frames % 240; if (i < 4) { if (!i) drift(); loStrip(i); } return; }      // from above there is no sky in the picture, only its light on the water
-    const rest = Q.rest || 1; if (tile < TILES) U.blend.value = Math.min(1, U.blend.value + 1 / TILES / rest); if (frames % rest) return;      // on a phone a strip every second frame: the clouds do not show it, the battery does
+    // on a phone the mirror takes the even pictures, so the strips and the finest patch of the sea take the odd ones: no picture much dearer than the next
+    const rest = Q.rest || 1, turn = frames % rest === rest - 1;
+    if (iso) { const i = (frames % 240 - rest + 1) / rest; if (turn && i < 4) { if (!i) drift(); loStrip(i); } return; }      // from above there is no sky in the picture, only its light on the water
+    if (tile < TILES) U.blend.value = Math.min(1, U.blend.value + 1 / TILES / rest); if (!turn) return;      // on a phone a strip every second frame: the clouds do not show it, the battery does
     if (loTile < 4) loStrip(loTile++);
     if (tile < TILES) return strip();
     const [a, b, c] = order; nHa.value = nHb.value; nHb.value = xHi[c]; order = [b, c, a].includes(xHi.indexOf(nHa.value)) ? [xHi.indexOf(nHa.value), c, 3 - xHi.indexOf(nHa.value) - c] : [b, c, a];
@@ -2652,8 +2654,8 @@ async function main() {
   let age = 9;                                                                  // pictures since the finest patch was last worked out
   const sim = (dt, t) => {
     const respec = dirtySea && seaState(); dirtySea = false;
-    // the finest patch is only sparkle and moves nothing, so while pictures come quickly it takes every second one. It keeps nothing from one time to the next: no sum has to be caught up
-    const n = respec || dt > .022 || age > 0 ? C : C - 1; age = n === C ? 0 : age + 1;
+    // the finest patch is only sparkle and moves nothing, so while pictures come quickly it takes every second one, the odd ones, see stepHi. It keeps nothing from one time to the next: no sum has to be caught up
+    const n = respec || dt > .022 || age > 1 || age && frames % 2 ? C : C - 1; age = n === C ? 0 : age + 1;
     dSea[0] = t; dSea[1] = dt; dev.queue.writeBuffer(uSea, 0, dSea);
     const cs = [K.x, K.z, Math.cos(K.h), Math.sin(K.h)], tl = 128 / RN, fastU = K.u * magic.boost, ahead = Math.min(34, Math.max(0, fastU) * 3), gx = Math.round((K.x - cs[2] * ahead) / tl) * tl, gz = Math.round((K.z - cs[3] * ahead) / tl) * tl, ease = Math.min(1, dt * 1.5);
     const cx = rip.was ? Math.round((rip.x + K.vx * magic.boost * dt + (gx - rip.x) * ease) / tl) * tl : gx, cz = rip.was ? Math.round((rip.z + K.vz * magic.boost * dt + (gz - rip.z) * ease) / tl) * tl : gz;
