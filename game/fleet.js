@@ -61,6 +61,7 @@ fn fxCloud(p: vec2f) -> f32 { return fxNoise(p)*0.55+fxNoise(p*2.13+17.7)*0.29+f
 fn ringColor(k: f32) -> vec3f { if (k < 0.5) { return vec3f(1.15,0.62,0.16); } if (k < 1.5) { return vec3f(0.62,0.40,1.45); } if (k < 2.5) { return vec3f(0.12,0.80,0.75); } if (k < 3.5) { return vec3f(0.62,0.85,0.06); } return vec3f(1.30,0.88,0.34); }
 fn fxLine(p: vec2f, a: vec2f, b: vec2f) -> f32 { let q = p-a; let d = b-a; return length(q-d*clamp(dot(q,d)/max(dot(d,d),1e-5), 0.0, 1.0)); }
 `;
+const LEAN = 'fn fleetLean(p: vec3f, a: vec2f) -> vec3f { let c = cos(a); let s = sin(a); let q = vec3f(p.x, p.y*c.y-p.z*s.y, p.y*s.y+p.z*c.y); return vec3f(q.x*c.x-q.y*s.x, q.x*s.x+q.y*c.x, q.z); }';
 const SWAY = 'fn fleetSway(p: vec3f, A: vec4f, t: f32, much: f32) -> vec3f { let k = max(p.y, 0.0); let s = much*k*k*0.012; let q = t*1.9+A.x*0.7+atan2(p.z, p.x)*1.3-k*0.35; return p+vec3f(sin(q)*s, sin(q*0.7)*s*0.35, cos(q*0.83)*s); }';
 let noise = null;
 
@@ -71,14 +72,15 @@ let noise = null;
    ride      'tilt' leans with the waves (ships), 'up' only rises and falls (tentacles, shots), 'drape' lies on the water vertex by vertex (shadows, rings, the rogue wave)
    fx        WGSL that paints the shape itself instead of color and emissive, see NOISE   front  true draws only the side that faces the eye   sway  how much it writhes, more the higher up
    tint      true hands fx the shape's own colour too, as C: red, green, blue, glow. A geometry with a 'pick' attribute draws each part marked 0, and of the others only those whose number is this one's seen
+   lean   true lets each one pitch and roll by itself, see set, and lets a flash below zero put out its glow: for wrecks
    depth  true for an fx that is solid: it hides what is behind it, and leaves a gap with discard instead of cover 0
    length, width  how much water a tilting thing rests on   lift  metres added to every height */
-export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0, tint = false, depth = !fx && opacity === 1 }) {
+export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 0, 0], max = 40, ride = 'tilt', length = 6, width = 2, lift = 0, opacity = 1, fx = '', front = false, sway = 0, tint = false, lean = false, depth = !fx && opacity === 1 }) {
   const { T, tsl, U, scene } = host, { attribute, wgslFn, wgsl, varying, vec2, vec3, float, positionWorld, cameraPosition } = tsl;
   const g = new T.InstancedBufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); if (geometry.index) g.setIndex(geometry.index);
-  const data = new Float32Array(max * 8), buf = new T.InstancedInterleavedBuffer(data, 8); buf.setUsage(T.DynamicDrawUsage);
-  g.setAttribute('iA', new T.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
-  const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), p = attribute('position', 'vec3'), mode = float(['up', 'tilt', 'drape'].indexOf(ride));
+  const W = lean ? 12 : 8, data = new Float32Array(max * W), buf = new T.InstancedInterleavedBuffer(data, W); buf.setUsage(T.DynamicDrawUsage);
+  g.setAttribute('iA', new T.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new T.InterleavedBufferAttribute(buf, 4, 4)); if (lean) g.setAttribute('iC', new T.InterleavedBufferAttribute(buf, 2, 8)); g.instanceCount = 0;
+  const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), tip = v => lean ? wgslFn(LEAN)({ p: v, a: attribute('iC', 'vec2') }) : v, p = tip(attribute('position', 'vec3')), mode = float(['up', 'tilt', 'drape'].indexOf(ride));
   const body = sway ? wgslFn(SWAY)({ p, A, t: U.W.y, much: float(sway) }).toVar() : 'pick' in geometry.attributes ? p.mul(tsl.select(attribute('pick', 'float').mul(attribute('pick', 'float').sub(B.z)).abs().lessThan(.1), 1, 0)) : p;
   const seat = seatOf(host, A, p, vec2(length / 2, width / 2), mode).toVar();                                    // kept, so that the waves are read once per vertex
   const m = new T.MeshBasicNodeMaterial({ side: front ? T.FrontSide : T.DoubleSide, transparent: !!fx || opacity < 1, depthWrite: depth }); m.fog = false;
@@ -89,13 +91,13 @@ export function createFleet(host, { geometry, color = [1, 1, 1], emissive = [0, 
     noise ??= wgsl(NOISE); m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor;
     const f = wgslFn(`fn fleetFx(p: vec3f, A: vec4f, B: vec4f, w: vec3f, N: vec3f, V: vec3f, t: f32${tint ? ', C: vec4f' : ''}) -> vec4f {${fx}}`, [noise])({ p: varying(p), A: varying(A), B: b, w: positionWorld, N: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), V: cameraPosition.sub(positionWorld).normalize(), t: U.W.y, ...(tint ? { C: varying(tsl.vec4(attribute('color', 'vec3'), attribute('glow', 'float'))) } : {}) }).toVar();
     m.outputNode = tsl.vec4(f.xyz.mul(U.ink.y), f.w);
-  } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ n0: varying(wgslFn(TURN)({ seat, A, n: attribute('normal', 'vec3') })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(varying(attribute('glow', 'float')))) : vec3(...emissive), flash: b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
+  } else m.colorNode = wgslFn(COLOR, [host.lib, wgsl(host.src('wgsl-haze'))])({ n0: varying(wgslFn(TURN)({ seat, A, n: tip(attribute('normal', 'vec3')) })), alb0: alb, em: 'glow' in geometry.attributes ? vec3(...emissive).add(alb.mul(lean ? varying(attribute('glow', 'float')).mul(b.w.add(1).clamp(0, 1)) : varying(attribute('glow', 'float')))) : vec3(...emissive), flash: lean ? b.w.max(0) : b.w, wp: positionWorld, cam: cameraPosition, sun: U.sun, fl: U.fl, kz: U.k.z, lens: U.lens, ink: U.ink });
   if (!fx && opacity < 1) m.opacityNode = b.z.mul(opacity);
   const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);               // not on the mirror's layer, so never drawn twice
   return {
     mesh, max, count: 0,
-    // place number i. size scales it all; tall its height alone; up lifts it; seen fades it if it is see-through; flash turns it white (0 to 1)
-    set(i, x, z, h = 0, size = 1, up = 0, tall = 1, seen = 1, flash = 0) { if (i >= max) return; const o = i * 8; data[o] = x; data[o + 1] = z; data[o + 2] = h; data[o + 3] = size; data[o + 4] = up + lift; data[o + 5] = tall; data[o + 6] = seen; data[o + 7] = flash; },
+    // place number i. size scales it all; tall its height alone; up lifts it; seen fades it if it is see-through; flash turns it white (0 to 1). pitch, bow up, and roll, to starboard, are for those that lean
+    set(i, x, z, h = 0, size = 1, up = 0, tall = 1, seen = 1, flash = 0, pitch = 0, roll = 0) { if (i >= max) return; const o = i * W; if (lean) { data[o + 8] = pitch; data[o + 9] = roll; } data[o] = x; data[o + 1] = z; data[o + 2] = h; data[o + 3] = size; data[o + 4] = up + lift; data[o + 5] = tall; data[o + 6] = seen; data[o + 7] = flash; },
     // after the places of a frame are set, and count is how many to draw
     commit() { const n = Math.min(this.count, max); g.instanceCount = n; mesh.visible = n > 0; if (n) buf.needsUpdate = true; },
     dispose() { scene.remove(mesh); g.dispose(); m.dispose(); },
